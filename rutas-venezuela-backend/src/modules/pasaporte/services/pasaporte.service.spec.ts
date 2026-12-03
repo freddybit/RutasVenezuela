@@ -201,4 +201,81 @@ describe('PasaporteService', () => {
     );
     expect(spyObtener).toHaveBeenCalledWith(1, { id: 1, rol: Rol.ADMINISTRADOR });
   });
+
+  it('debe estampar sello en paso y traducir duplicado uq_paso_clave a 409 Conflict', async () => {
+    const spyPasaporte = vi
+      .spyOn(service, 'obtenerPasaporteVisitante')
+      .mockResolvedValue({} as never);
+
+    queryMock
+      .mockResolvedValueOnce([{ id_hito: '4', estado_operativo: 'disponible' }])
+      .mockResolvedValueOnce([{ id_paso: '15' }])
+      .mockResolvedValueOnce([
+        {
+          id_paso: '15',
+          id_visitante: '1',
+          nombre_visitante: 'María Rojas',
+          id_hito: '4',
+          nombre_hito: 'Panteón Nacional',
+          categorias: ['histórico'],
+          nombre_parroquia: 'Altagracia',
+          nombre_municipio: 'Libertador',
+          nombre_estado: 'Distrito Capital',
+          latitud: '10.5117',
+          longitud: '-66.9122',
+          elevacion_sobre_nivel_mar: '920',
+          altura_dentro_estructura: '0',
+          fecha_paso: '2026-12-03T00:00:00.000Z',
+          hora_paso: '14:30:00',
+          validado: true,
+        },
+      ]);
+
+    const res = await service.registrarSello(
+      { idHito: 4, fechaPaso: '2026-12-03', horaPaso: '14:30' },
+      { id: 1, rol: Rol.VISITANTE },
+    );
+
+    expect(res.sello.id).toBe(15);
+    expect(spyPasaporte).toHaveBeenCalledWith(1, { id: 1, rol: Rol.VISITANTE });
+
+    queryMock
+      .mockResolvedValueOnce([{ id_hito: '4', estado_operativo: 'disponible' }])
+      .mockRejectedValueOnce({ code: '23505', driverError: { code: '23505' } });
+
+    await expect(
+      service.registrarSello({ idHito: 4 }, { id: 1, rol: Rol.VISITANTE }),
+    ).rejects.toThrow(ConflictException);
+  });
+
+  it('debe invalidar sello por auditoría y completar recorrido del visitante', async () => {
+    queryMock.mockResolvedValueOnce([{ id_paso: '9' }]);
+    const inv = await service.invalidarSello(9);
+    expect(inv.validado).toBe(false);
+
+    vi.spyOn(service, 'obtenerPasaporteVisitante').mockResolvedValueOnce({} as never);
+    queryMock
+      .mockResolvedValueOnce([{ id_ruta_turistica: '1', estado_ruta: 'activa' }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ total: '1' }])
+      .mockResolvedValueOnce([
+        {
+          id_ruta_turistica: '1',
+          nombre_recorrido: 'Ruta Bolivariana',
+          nombre_municipio: 'Libertador',
+          nombre_estado: 'Distrito Capital',
+          nivel_dificultad: 'baja',
+          id_visitante_creador: null,
+          hitos_totales: '2',
+          hitos_sellados: '2',
+          completado: true,
+          fecha_completado: '2026-12-03T15:00:00.000Z',
+        },
+      ])
+      .mockResolvedValueOnce([]);
+
+    const rec = await service.completarRecorrido(1, {}, { id: 1, rol: Rol.VISITANTE });
+    expect(rec.recorrido.completado).toBe(true);
+    expect(rec.recorrido.porcentajeAvance).toBe(100);
+  });
 });

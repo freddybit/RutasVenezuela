@@ -77,6 +77,21 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         ruta: '/rutas',
         icono: 'route',
       },
+      {
+        etiqueta: 'Credenciales digitales',
+        ruta: '/credenciales',
+        icono: 'qr_code_2',
+      },
+      {
+        etiqueta: 'Validar credencial',
+        ruta: '/validar-credencial',
+        icono: 'qr_code_scanner',
+      },
+      {
+        etiqueta: 'Reseñas y moderación',
+        ruta: '/resenas',
+        icono: 'reviews',
+      },
     ],
   },
   {
@@ -123,6 +138,11 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         icono: 'route',
       },
       {
+        etiqueta: 'Reseñas verificadas',
+        ruta: '/resenas',
+        icono: 'reviews',
+      },
+      {
         etiqueta: 'Cronogramas de actividades',
         ruta: '/hitos/cronogramas',
         icono: 'calendar_month',
@@ -157,9 +177,8 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Mis credenciales',
         ruta: '/credenciales',
         icono: 'qr_code_2',
-        deshabilitado: true,
       },
-      { etiqueta: 'Mis reseñas', ruta: '/resenas', icono: 'reviews', deshabilitado: true },
+      { etiqueta: 'Mis reseñas', ruta: '/resenas', icono: 'reviews' },
       {
         etiqueta: 'Perfil y accesibilidad',
         ruta: '/perfil',
@@ -176,7 +195,11 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Validar credencial',
         ruta: '/validar-credencial',
         icono: 'qr_code_scanner',
-        deshabilitado: true,
+      },
+      {
+        etiqueta: 'Reseñas verificadas',
+        ruta: '/resenas',
+        icono: 'reviews',
       },
       {
         etiqueta: 'Experiencias promocionales',
@@ -200,7 +223,11 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Validar credencial',
         ruta: '/validar-credencial',
         icono: 'qr_code_scanner',
-        deshabilitado: true,
+      },
+      {
+        etiqueta: 'Reseñas verificadas',
+        ruta: '/resenas',
+        icono: 'reviews',
       },
       {
         etiqueta: 'Experiencias promocionales',

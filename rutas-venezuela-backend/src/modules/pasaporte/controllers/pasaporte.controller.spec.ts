@@ -15,6 +15,11 @@ describe('PasaporteController', () => {
     obtenerPasaporteVisitante: vi.fn(),
     recalcularPasaporte: vi.fn(),
     listarSellos: vi.fn(),
+    listarHitosSellables: vi.fn(),
+    registrarSello: vi.fn(),
+    invalidarSello: vi.fn(),
+    listarRecorridos: vi.fn(),
+    completarRecorrido: vi.fn(),
     listarRangos: vi.fn(),
     crearRango: vi.fn(),
     actualizarRango: vi.fn(),
@@ -47,6 +52,9 @@ describe('PasaporteController', () => {
       Rol.VISITANTE,
     ]);
     expect(rolesDe('recalcularPasaporte')).toEqual([Rol.ADMINISTRADOR]);
+    expect(rolesDe('registrarSello')).toEqual([Rol.VISITANTE, Rol.ADMINISTRADOR]);
+    expect(rolesDe('invalidarSello')).toEqual([Rol.ADMINISTRADOR, Rol.ENTE_PUBLICO]);
+    expect(rolesDe('completarRecorrido')).toEqual([Rol.VISITANTE]);
     expect(rolesDe('crearRango')).toEqual([Rol.ADMINISTRADOR]);
     expect(rolesDe('crearInsignia')).toEqual([Rol.ADMINISTRADOR]);
     expect(rolesDe('listarRutasCatalogo')).toEqual([Rol.ADMINISTRADOR]);

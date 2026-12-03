@@ -33,6 +33,16 @@
     }
   </div>
 
+  @if (toastExito(); as toast) {
+    <div
+      role="status"
+      class="flex items-center gap-2 rounded-md border border-success/30 bg-success-bg px-4 py-3 text-sm text-success"
+    >
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+      <span>{{ toast }}</span>
+    </div>
+  }
+
   @if (error(); as err) {
     <div
       role="alert"
@@ -99,9 +109,26 @@
               }
             </p>
           } @else {
-            <p class="text-xs font-semibold text-success">
-              ¡Ya tienes sello presencial válido en todos los hitos de esta ruta!
-            </p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-semibold text-success">
+                {{
+                  cob.recorridoCompletado
+                    ? '¡Recorrido completado y registrado en tu pasaporte!'
+                    : '¡Ya tienes sello presencial válido en todos los hitos de esta ruta!'
+                }}
+              </p>
+              @if (esVisitante() && !cob.recorridoCompletado) {
+                <button
+                  type="button"
+                  (click)="completarRecorrido()"
+                  [disabled]="completandoRecorrido()"
+                  class="inline-flex min-h-8 items-center gap-1 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 px-3 text-xs font-semibold text-white"
+                >
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">task_alt</span>
+                  <span>{{ completandoRecorrido() ? 'Registrando…' : 'Completar recorrido' }}</span>
+                </button>
+              }
+            </div>
           }
         </div>
       }

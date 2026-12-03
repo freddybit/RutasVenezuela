@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -19,6 +20,9 @@ export type SortSello = (typeof SORT_SELLOS)[number];
 
 export const SORT_RANGOS = ['sellosMinimos', 'nombreRango', 'totalPasaportes', 'id'] as const;
 export type SortRango = (typeof SORT_RANGOS)[number];
+
+export const SORT_RECORRIDOS = ['ruta', 'completado', 'fechaCompletado', 'avance', 'id'] as const;
+export type SortRecorrido = (typeof SORT_RECORRIDOS)[number];
 
 export const SORT_INSIGNIAS = [
   'titulo',
@@ -231,4 +235,67 @@ export class ActualizarInsigniaDto {
   @IsInt({ message: 'idRutaTuristica debe ser un número entero.' })
   @Min(1, { message: 'idRutaTuristica debe ser mayor o igual a 1.' })
   idRutaTuristica?: number | null;
+}
+
+/** Parámetros para consultar hitos sellables. */
+export class ConsultarHitosSellablesDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'idVisitante debe ser un número entero.' })
+  @Min(1, { message: 'idVisitante debe ser mayor o igual a 1.' })
+  idVisitante?: number;
+}
+
+/** Cuerpo para estampar un sello presencial en `paso` (`[REQ-20]`). */
+export class CrearSelloDto {
+  @Type(() => Number)
+  @IsInt({ message: 'idHito debe ser un número entero.' })
+  @Min(1, { message: 'idHito debe ser mayor o igual a 1.' })
+  idHito!: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'idVisitante debe ser un número entero.' })
+  @Min(1, { message: 'idVisitante debe ser mayor o igual a 1.' })
+  idVisitante?: number;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'fechaPaso debe tener formato YYYY-MM-DD.' })
+  fechaPaso?: string;
+
+  @IsOptional()
+  @IsString({ message: 'horaPaso debe ser texto.' })
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, {
+    message: 'horaPaso debe tener formato HH:MM o HH:MM:SS.',
+  })
+  horaPaso?: string;
+}
+
+/** Parámetros de consulta paginada para recorridos del visitante (`[REQ-20]`). */
+export class ConsultarRecorridosDto extends PaginacionDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'idVisitante debe ser un número entero.' })
+  @Min(1, { message: 'idVisitante debe ser mayor o igual a 1.' })
+  idVisitante?: number;
+
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsIn(['true', 'false'], { message: 'completado debe ser true o false.' })
+  completado?: 'true' | 'false';
+
+  @IsOptional()
+  @IsIn(SORT_RECORRIDOS, {
+    message: 'sortBy debe ser ruta, completado, fechaCompletado, avance o id.',
+  })
+  override sortBy?: SortRecorrido = 'avance';
+}
+
+/** Cuerpo opcional para cerrar un recorrido completado (`[RR-47]`). */
+export class CompletarRecorridoDto {
+  @IsOptional()
+  @IsDateString({}, { message: 'fechaCompletado debe tener formato fecha ISO.' })
+  fechaCompletado?: string;
 }

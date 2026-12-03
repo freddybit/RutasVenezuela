@@ -137,3 +137,51 @@ export interface MensajeEliminacionCatalogo {
   mensaje: string;
   id: number;
 }
+
+export interface HitoSellableItem {
+  id: number;
+  nombre: string;
+  parroquia: string;
+  municipio: string;
+  estado: string;
+  estadoOperativo: string;
+  categorias: string[];
+  yaSellado: boolean;
+}
+
+export interface CrearSelloRespuesta {
+  sello: SelloBitacoraItem;
+  pasaporteActualizado: PasaporteCompleto;
+}
+
+export interface InvalidarSelloRespuesta {
+  id: number;
+  validado: boolean;
+  mensaje: string;
+}
+
+export interface RecorridoHitoFaltante {
+  idHito: number;
+  nombreHito: string;
+  orden: number;
+}
+
+export interface RecorridoResumenItem {
+  idRuta: number;
+  nombreRecorrido: string;
+  municipio: string;
+  estado: string;
+  nivelDificultad: string;
+  esFija: boolean;
+  hitosTotales: number;
+  hitosSellados: number;
+  porcentajeAvance: number;
+  completado: boolean;
+  fechaCompletado: string | null;
+  hitosFaltantes: RecorridoHitoFaltante[];
+}
+
+export interface CompletarRecorridoRespuesta {
+  recorrido: RecorridoResumenItem;
+  pasaporteActualizado: PasaporteCompleto;
+}

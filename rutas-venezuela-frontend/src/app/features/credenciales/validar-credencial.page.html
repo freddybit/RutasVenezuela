@@ -1,0 +1,231 @@
+<div class="space-y-6">
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+      Punto de control / Verificación ([REQ-17], [REQ-29])
+    </p>
+    <h1 class="text-2xl font-bold text-text mt-0.5">Validar y Canjear Credencial Digital</h1>
+  </div>
+
+  @if (toastExito(); as toast) {
+    <div
+      role="status"
+      class="flex items-center gap-2 rounded-md border border-success/30 bg-success-bg px-4 py-3 text-sm text-success"
+    >
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+      <span>{{ toast }}</span>
+    </div>
+  }
+
+  <!-- Verificador en tiempo real -->
+  <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-4">
+    <form
+      (ngSubmit)="verificarCodigo()"
+      class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end"
+    >
+      <div class="flex-1">
+        <label for="validar-codigo-input" class="block text-xs font-semibold text-text mb-1">
+          Código único de credencial
+        </label>
+        <input
+          id="validar-codigo-input"
+          name="codigoBusqueda"
+          type="text"
+          [ngModel]="codigoBusqueda()"
+          (ngModelChange)="codigoBusqueda.set($event)"
+          placeholder="Ej. CRED-2026-0001"
+          class="w-full min-h-10 rounded-md border border-border-strong bg-surface px-3 font-mono text-sm uppercase"
+        />
+      </div>
+      <button
+        type="submit"
+        [disabled]="verificando()"
+        class="min-h-10 inline-flex items-center justify-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 px-4 text-sm font-medium text-white"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_scanner</span>
+        <span>{{ verificando() ? 'Verificando…' : 'Verificar código' }}</span>
+      </button>
+    </form>
+
+    @if (errorVerificacion(); as errVer) {
+      <div role="alert" class="rounded-md border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger">
+        {{ errVer }}
+      </div>
+    }
+
+    @if (resultado(); as res) {
+      <div
+        [class]="
+          res.puedeCanjear
+            ? 'rounded-lg border-2 border-success/40 bg-success-bg/30 p-5 space-y-4'
+            : res.credencial.estadoPase === 'canjeado'
+              ? 'rounded-lg border-2 border-warning/40 bg-warning-bg/30 p-5 space-y-4'
+              : 'rounded-lg border-2 border-danger/30 bg-danger-bg/30 p-5 space-y-4'
+        "
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="font-mono text-lg font-bold text-text">{{ res.credencial.codigoCredencial }}</p>
+            <p class="text-xs text-text-muted">
+              {{
+                res.credencial.tipoDestino === 'hito'
+                  ? 'Hito pagado: ' + (res.credencial.nombreHito ?? '')
+                  : 'Experiencia promocional: ' + (res.credencial.tituloExperiencia ?? '')
+              }}
+            </p>
+          </div>
+
+          <span
+            [class]="
+              res.puedeCanjear
+                ? 'rounded-full bg-success-bg px-3 py-1 text-xs font-bold text-success'
+                : 'rounded-full bg-danger-bg px-3 py-1 text-xs font-bold text-danger uppercase'
+            "
+          >
+            {{ res.puedeCanjear ? 'Válida para canje' : res.credencial.estadoPase }}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="rounded-md border border-border bg-surface p-3.5 space-y-1.5">
+            <p class="font-semibold text-text">Titular y accesibilidad</p>
+            <p class="text-text">
+              {{ res.titular.nombres }} {{ res.titular.apellidos }}
+              <span class="font-mono text-text-muted">({{ res.titular.cedulaPasaporte }})</span>
+            </p>
+            <p class="text-text-muted">
+              Programada:
+              <span class="font-mono text-text">
+                {{ res.credencial.fechaCredencial | date: 'dd/MM/yyyy' : 'UTC' }} · {{ res.credencial.horaCredencial }}
+              </span>
+              · {{ res.credencial.cantidadBeneficiarios }} beneficiario(s)
+            </p>
+            <p class="flex items-center gap-1.5 text-primary font-medium pt-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">accessible</span>
+              <span>{{ res.titular.especificacionesAccesibilidad || 'Sin requerimientos especiales' }}</span>
+            </p>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-3.5 space-y-1.5">
+            @if (res.credencial.tipoDestino === 'hito') {
+              <p class="font-semibold text-text">Horarios autorizados del hito ([RR-36])</p>
+              @if (res.horariosHito.length === 0) {
+                <p class="text-text-muted">No hay horarios asociados en cuenta_con.</p>
+              } @else {
+                <ul class="space-y-0.5 text-text-muted">
+                  @for (ho of res.horariosHito; track $index) {
+                    <li class="font-mono">
+                      {{ ho.diaEspecial ? ('Especial ' + ho.fecha) : ho.diaSemana }}: {{ ho.horaApertura }} - {{ ho.horaCierre }}
+                    </li>
+                  }
+                </ul>
+              }
+            } @else if (res.responsableExperiencia; as resp) {
+              <p class="font-semibold text-text">Responsables autorizados ([RR-35])</p>
+              <p class="text-text-muted">Guía: <strong class="text-text">{{ resp.guiaEtiqueta }}</strong></p>
+              <p class="text-text-muted">Comercio: <strong class="text-text">{{ resp.comercioRazonSocial }}</strong></p>
+              <p class="text-text-muted">Ruta: {{ resp.nombreRecorrido }}</p>
+            }
+          </div>
+        </div>
+
+        @if (res.promocionesVigentes.length > 0) {
+          <div class="rounded-md border border-border bg-surface p-3.5 space-y-2 text-xs">
+            <p class="font-semibold text-text">Promociones vigentes asociadas ([REQ-29])</p>
+            <ul class="space-y-1">
+              @for (promo of res.promocionesVigentes; track promo.idExperiencia) {
+                <li class="flex flex-wrap items-center justify-between gap-2 text-text-muted">
+                  <span>
+                    <strong class="text-text">{{ promo.titulo }}</strong> · {{ promo.comercioRazonSocial }}
+                  </span>
+                  <span class="font-mono text-primary font-semibold">
+                    {{ promo.porcentajeDescuento }}% desc.
+                    {{ promo.codigoPromocional ? '· ' + promo.codigoPromocional : '' }}
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (errorCanje(); as errC) {
+          <div role="alert" class="rounded-md bg-danger-bg px-3 py-2 text-xs text-danger">
+            {{ errC }}
+          </div>
+        }
+
+        @if (res.motivoBloqueo) {
+          <p class="text-xs font-medium text-danger">{{ res.motivoBloqueo }}</p>
+        }
+
+        @if (res.puedeCanjear && puedeEjecutarCanje()) {
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-border">
+            <div class="space-y-1.5">
+              <label class="inline-flex items-center gap-2 text-xs text-text cursor-pointer">
+                <input
+                  type="checkbox"
+                  [ngModel]="usarFechaPersonalizada()"
+                  (ngModelChange)="usarFechaPersonalizada.set($event)"
+                  class="rounded border-border-strong"
+                />
+                <span>Ajustar fecha/hora de canje para prueba en fecha programada</span>
+              </label>
+
+              @if (usarFechaPersonalizada()) {
+                <div>
+                  <label for="validar-fecha-manual" class="sr-only">Fecha y hora manual de canje</label>
+                  <input
+                    id="validar-fecha-manual"
+                    type="datetime-local"
+                    [ngModel]="fechaHoraCanjeManual()"
+                    (ngModelChange)="fechaHoraCanjeManual.set($event)"
+                    class="min-h-8 rounded-md border border-border-strong bg-surface px-2.5 font-mono text-xs"
+                  />
+                </div>
+              }
+            </div>
+
+            <button
+              type="button"
+              (click)="confirmarCanje()"
+              [disabled]="canjeando()"
+              class="min-h-10 inline-flex items-center justify-center gap-1.5 rounded-md bg-success hover:brightness-95 disabled:opacity-60 px-5 text-sm font-semibold text-white"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span>
+              <span>{{ canjeando() ? 'Canjeando…' : 'Confirmar canje' }}</span>
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Historial de credenciales asociadas -->
+  <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-4">
+    <div>
+      <h2 class="text-base font-bold text-text">Historial de credenciales y canjes</h2>
+      <p class="text-xs text-text-muted">
+        Registro auditable de credenciales vinculadas a tus experiencias o validadas en punto de control.
+      </p>
+    </div>
+
+    <app-data-table
+      [datos]="historial()"
+      [columnas]="columnasHistorial"
+      tituloTabla="Historial de credenciales"
+      [total]="total()"
+      [page]="page()"
+      [limit]="limit()"
+      [sortBy]="sortBy()"
+      [order]="order()"
+      [busqueda]="q()"
+      placeholderBusqueda="Buscar por código, visitante o destino…"
+      [cargando]="cargandoHistorial()"
+      [error]="errorHistorial()"
+      mensajeVacio="No hay credenciales asociadas para mostrar."
+      (cambioPaginacion)="alCambiarPaginacion($event)"
+      (cambioOrden)="alCambiarOrden($event)"
+      (cambioBusqueda)="alBuscarHistorial($event)"
+      (reintentar)="cargarHistorial()"
+    />
+  </section>
+</div>

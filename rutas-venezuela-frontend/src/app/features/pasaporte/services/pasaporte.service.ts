@@ -4,12 +4,18 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { OrdenDireccion, RespuestaPaginada } from '../../../shared/models/paginacion.model';
 import {
+  CompletarRecorridoRespuesta,
+  CrearSelloPayload,
+  CrearSelloRespuesta,
   GuardarInsigniaPayload,
   GuardarRangoPayload,
+  HitoSellableItem,
   InsigniaCatalogoItem,
+  InvalidarSelloRespuesta,
   MensajeEliminacionCatalogo,
   PasaporteCompleto,
   RangoExploradorCatalogoItem,
+  RecorridoResumenItem,
   RutaCatalogoLigera,
   SelloBitacoraItem,
   TipoReglaInsignia,
@@ -25,6 +31,16 @@ export interface FiltrosSellosConsulta {
   validado?: 'true' | 'false' | '';
   desde?: string;
   hasta?: string;
+}
+
+export interface FiltrosRecorridosConsulta {
+  page?: number;
+  limit?: number;
+  sortBy?: string;
+  order?: OrdenDireccion;
+  q?: string;
+  idVisitante?: number;
+  completado?: 'true' | 'false' | '';
 }
 
 export interface FiltrosCatalogoConsulta {
@@ -87,6 +103,67 @@ export class PasaporteService {
     }
 
     return this.http.get<RespuestaPaginada<SelloBitacoraItem>>(`${this.baseUrl}/sellos`, { params });
+  }
+
+  listarHitosSellables(idVisitante?: number): Observable<HitoSellableItem[]> {
+    let params = new HttpParams();
+    if (idVisitante !== undefined) {
+      params = params.set('idVisitante', idVisitante);
+    }
+    return this.http.get<HitoSellableItem[]>(`${this.baseUrl}/catalogos/hitos-sellables`, {
+      params,
+    });
+  }
+
+  registrarSello(payload: CrearSelloPayload): Observable<CrearSelloRespuesta> {
+    return this.http.post<CrearSelloRespuesta>(`${this.baseUrl}/sellos`, payload);
+  }
+
+  invalidarSello(idPaso: number): Observable<InvalidarSelloRespuesta> {
+    return this.http.patch<InvalidarSelloRespuesta>(
+      `${this.baseUrl}/sellos/${idPaso}/invalidar`,
+      {},
+    );
+  }
+
+  listarRecorridos(
+    filtros: FiltrosRecorridosConsulta = {},
+  ): Observable<RespuestaPaginada<RecorridoResumenItem>> {
+    let params = new HttpParams();
+    if (filtros.page !== undefined) {
+      params = params.set('page', filtros.page);
+    }
+    if (filtros.limit !== undefined) {
+      params = params.set('limit', filtros.limit);
+    }
+    if (filtros.sortBy) {
+      params = params.set('sortBy', filtros.sortBy);
+    }
+    if (filtros.order) {
+      params = params.set('order', filtros.order);
+    }
+    if (filtros.q?.trim()) {
+      params = params.set('q', filtros.q.trim());
+    }
+    if (filtros.idVisitante !== undefined) {
+      params = params.set('idVisitante', filtros.idVisitante);
+    }
+    if (filtros.completado) {
+      params = params.set('completado', filtros.completado);
+    }
+    return this.http.get<RespuestaPaginada<RecorridoResumenItem>>(`${this.baseUrl}/recorridos`, {
+      params,
+    });
+  }
+
+  completarRecorrido(
+    idRuta: number,
+    fechaCompletado?: string,
+  ): Observable<CompletarRecorridoRespuesta> {
+    return this.http.post<CompletarRecorridoRespuesta>(
+      `${this.baseUrl}/recorridos/${idRuta}/completar`,
+      fechaCompletado ? { fechaCompletado } : {},
+    );
   }
 
   listarRangos(

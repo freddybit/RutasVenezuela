@@ -38,7 +38,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | `09-red-vial-y-transporte` | Diego | Por iniciar | No | Pendiente | `RR-21`, `RR-23`, `RR-25` (+ cruce `RR-17`) + seguridad | No |
 | `10-experiencias-promocionales` | Freddy | Por iniciar | No | Pendiente | `RR-28` + seguridad en `freddy_fernandez_*.sql` | No |
 | `11-incidencias-en-ruta` | Freddy | Por iniciar | No | Pendiente | `RR-42`…`RR-45` + seguridad en `freddy_fernandez_*.sql` | No |
-| `12-recorridos-credenciales-y-resenas` | Gabriel | Por iniciar | No | Pendiente | Completo en `gabriel_bracho_*.sql` | No |
+| `12-recorridos-credenciales-y-resenas` | Gabriel | Implementada (`feature/12-recorridos-credenciales-y-resenas`) | Sí (`Completada`) | Sí (`recorridos-credenciales-y-resenas.md`) | Completo en `gabriel_bracho_*.sql` (`D-28`) | Listo |
 | `13-reportes-cobertura-e-historial` | Freddy | Por iniciar | No | Pendiente (`REP-04`…`06`) | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
 | `14-reportes-pasaporte-y-rutas` | Gabriel | Por iniciar | No | Pendiente (`REP-01`…`03`) | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
 | `15-reportes-infraestructura-y-liquidacion` | Diego | Por iniciar | No | Pendiente (`REP-07`…`09` sobre `M-09`…`M-11`) | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
@@ -138,10 +138,12 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
   - Spec, diseño UI (reporte ciudadano/guía y panel de verificación/prórroga/cierre para `ente_publico`), Backend y Frontend.
 
 ### `feature/12-recorridos-credenciales-y-resenas` (Gabriel Bracho)
-- **Cubre:** `[REQ-16]`, `[REQ-17]`, `[REQ-29]` (validación de pases), `[REQ-20]`, `[REQ-21]`, tablas `credencial_digital`, `recorrido`, `paso`, `evaluacion_experiencia`.
-- **SQL:** Completo en `gabriel_bracho_triggers.sql` y `gabriel_bracho_seguridad.sql`.
-- **Pendiente:**
-  - Spec (evaluar dividir en `12a-credenciales` y `12b-recorridos-y-resenas` si resulta muy grande), diseño UI, Backend y Frontend.
+- **Cubre:** `[REQ-16]`, `[REQ-17]`, `[REQ-29]` (validación de pases y promociones vigentes), `[REQ-20]`, `[REQ-21]`, tablas `credencial_digital`, `recorrido`, `paso`, `evaluacion_experiencia`.
+- **Estado:** Implementada en `feature/12-recorridos-credenciales-y-resenas` (`docs/specs/12-recorridos-credenciales-y-resenas.md`, `docs/design/pantallas/recorridos-credenciales-y-resenas.md`, `PasaporteModule` ampliado, `CredencialesModule`, `ResenasModule`, `/pasaporte`, `/rutas/:id`, `/credenciales`, `/validar-credencial`, `/resenas`).
+- **SQL:** Completo y activo en Supabase (`gabriel_bracho_triggers.sql` y `gabriel_bracho_seguridad.sql`, `D-28`).
+- **Mejoras futuras (ronda de pulido UX):**
+  - En el modal de emitir credencial (`/credenciales`), sugerir automáticamente el próximo día/horario abierto del hito según `cuenta_con` y mostrar aviso preventivo si la fecha elegida cae en un día cerrado (`[RR-36]`).
+  - Pulido general de filtros y selectores en tablas/formularios para acotar combinaciones y evitar selecciones o resultados imposibles.
 
 ### `feature/13-reportes-cobertura-e-historial` (Freddy Fernández)
 - **Cubre:** `[REP-04]` Cobertura Territorial del Catálogo Patrimonial, `[REP-05]` Cobertura de Realidad Aumentada, `[REP-06]` Historial del Visitante.
