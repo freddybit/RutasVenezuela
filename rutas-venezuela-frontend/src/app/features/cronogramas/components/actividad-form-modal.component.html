@@ -1,0 +1,238 @@
+@if (abierto()) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-0 sm:p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-actividad"
+      class="w-full h-full sm:h-auto sm:max-w-[640px] sm:rounded-lg bg-surface border border-border shadow-modal flex flex-col max-h-screen sm:max-h-[90vh]"
+    >
+      <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-border shrink-0">
+        <div>
+          <h2 id="titulo-modal-actividad" class="text-lg font-semibold text-text">
+            {{ esEdicion() ? 'Editar actividad' : 'Nueva actividad' }}
+          </h2>
+          @if (fechaMin() && fechaMax()) {
+            <p class="text-xs text-text-muted mt-0.5">
+              Periodo del cronograma:
+              <span class="font-mono">{{ formatearFecha(fechaMin()) }} — {{ formatearFecha(fechaMax()) }}</span>
+            </p>
+          }
+        </div>
+        <button
+          type="button"
+          aria-label="Cerrar formulario de actividad"
+          [disabled]="guardando()"
+          class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-md text-text-muted hover:text-text hover:bg-bg"
+          (click)="cerrar.emit()"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="p-6 overflow-y-auto space-y-4" (ngSubmit)="enviar()">
+        @if (resumenError(); as err) {
+          <div
+            role="alert"
+            class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm"
+          >
+            {{ err }}
+          </div>
+        }
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label for="act-nombre" class="block text-sm font-medium text-text">
+              Nombre de la actividad <span class="text-xs text-text-muted">(obligatorio)</span>
+            </label>
+            <span class="text-xs font-mono text-text-muted">{{ nombre().length }}/100</span>
+          </div>
+          <input
+            id="act-nombre"
+            name="nombre"
+            type="text"
+            maxlength="100"
+            required
+            class="w-full h-11 md:h-9 px-3 rounded-md border bg-surface text-sm text-text"
+            [class.border-danger]="!!erroresCampo()['nombre']"
+            [class.border-border-strong]="!erroresCampo()['nombre']"
+            [ngModel]="nombre()"
+            (ngModelChange)="nombre.set($event); limpiarErrorCampo('nombre')"
+          />
+          @if (erroresCampo()['nombre']; as errNombre) {
+            <p class="text-xs text-danger">{{ errNombre }}</p>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1">
+            <label for="act-tipo" class="block text-sm font-medium text-text">
+              Tipo de actividad <span class="text-xs text-text-muted">(obligatorio)</span>
+            </label>
+            <input
+              id="act-tipo"
+              name="tipo"
+              type="text"
+              maxlength="50"
+              list="tipos-actividad-sugeridos"
+              required
+              placeholder="Ej. concierto, taller, visita guiada"
+              class="w-full h-11 md:h-9 px-3 rounded-md border bg-surface text-sm text-text"
+              [class.border-danger]="!!erroresCampo()['tipo']"
+              [class.border-border-strong]="!erroresCampo()['tipo']"
+              [ngModel]="tipo()"
+              (ngModelChange)="tipo.set($event); limpiarErrorCampo('tipo')"
+            />
+            <datalist id="tipos-actividad-sugeridos">
+              @for (t of tiposSugeridos(); track t) {
+                <option [value]="t">{{ capitalizarTipo(t) }}</option>
+              }
+            </datalist>
+            @if (erroresCampo()['tipo']; as errTipo) {
+              <p class="text-xs text-danger">{{ errTipo }}</p>
+            }
+          </div>
+
+          <div class="space-y-1">
+            <label for="act-fecha" class="block text-sm font-medium text-text">
+              Fecha <span class="text-xs text-text-muted">(obligatorio)</span>
+            </label>
+            <input
+              id="act-fecha"
+              name="fecha"
+              type="date"
+              [min]="fechaMin()"
+              [max]="fechaMax()"
+              required
+              class="w-full h-11 md:h-9 px-3 rounded-md border bg-surface font-mono text-sm text-text"
+              [class.border-danger]="!!erroresCampo()['fecha']"
+              [class.border-border-strong]="!erroresCampo()['fecha']"
+              [ngModel]="fecha()"
+              (ngModelChange)="fecha.set($event); limpiarErrorCampo('fecha')"
+            />
+            @if (erroresCampo()['fecha']; as errFecha) {
+              <p class="text-xs text-danger">{{ errFecha }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="space-y-1">
+            <label for="act-hora-inicio" class="block text-sm font-medium text-text">
+              Hora de inicio <span class="text-xs text-text-muted">(obligatorio)</span>
+            </label>
+            <input
+              id="act-hora-inicio"
+              name="horaInicio"
+              type="time"
+              required
+              class="w-full h-11 md:h-9 px-3 rounded-md border bg-surface font-mono text-sm text-text"
+              [class.border-danger]="!!erroresCampo()['horaInicio']"
+              [class.border-border-strong]="!erroresCampo()['horaInicio']"
+              [ngModel]="horaInicio()"
+              (ngModelChange)="horaInicio.set($event); limpiarErrorCampo('horaInicio')"
+            />
+            @if (erroresCampo()['horaInicio']; as errHi) {
+              <p class="text-xs text-danger">{{ errHi }}</p>
+            }
+          </div>
+
+          <div class="space-y-1">
+            <label for="act-hora-fin" class="block text-sm font-medium text-text">
+              Hora de fin <span class="text-xs text-text-muted">(obligatorio)</span>
+            </label>
+            <input
+              id="act-hora-fin"
+              name="horaFin"
+              type="time"
+              required
+              class="w-full h-11 md:h-9 px-3 rounded-md border bg-surface font-mono text-sm text-text"
+              [class.border-danger]="!!erroresCampo()['horaFin']"
+              [class.border-border-strong]="!erroresCampo()['horaFin']"
+              [ngModel]="horaFin()"
+              (ngModelChange)="horaFin.set($event); limpiarErrorCampo('horaFin')"
+            />
+            @if (erroresCampo()['horaFin']; as errHf) {
+              <p class="text-xs text-danger">{{ errHf }}</p>
+            }
+          </div>
+
+          <div class="space-y-1">
+            <label for="act-cupo" class="block text-sm font-medium text-text">Cupo máximo</label>
+            <input
+              id="act-cupo"
+              name="cupoMaximo"
+              type="number"
+              min="1"
+              max="999999"
+              step="1"
+              placeholder="Sin límite"
+              class="w-full h-11 md:h-9 px-3 rounded-md border bg-surface font-mono text-sm text-text"
+              [class.border-danger]="!!erroresCampo()['cupoMaximo']"
+              [class.border-border-strong]="!erroresCampo()['cupoMaximo']"
+              [ngModel]="cupoMaximo()"
+              (ngModelChange)="cupoMaximo.set($event); limpiarErrorCampo('cupoMaximo')"
+            />
+            @if (erroresCampo()['cupoMaximo']; as errCupo) {
+              <p class="text-xs text-danger">{{ errCupo }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="pt-1 space-y-2">
+          <label class="inline-flex items-center gap-2 text-sm font-medium text-text cursor-pointer">
+            <input
+              type="checkbox"
+              name="entradaLibre"
+              [checked]="entradaLibre()"
+              (change)="alCambiarEntradaLibre($any($event.target).checked)"
+            />
+            <span>Entrada libre (costo Bs. 0,00)</span>
+          </label>
+
+          <div class="space-y-1">
+            <label for="act-costo" class="block text-sm font-medium text-text">
+              Costo de entrada (Bs.)
+            </label>
+            <input
+              id="act-costo"
+              name="costoEntrada"
+              type="number"
+              min="0"
+              step="0.01"
+              [disabled]="entradaLibre()"
+              placeholder="Déjalo vacío si aún no se define"
+              class="w-full h-11 md:h-9 px-3 rounded-md border bg-surface font-mono text-sm text-text disabled:bg-bg disabled:text-text-muted"
+              [class.border-danger]="!!erroresCampo()['costoEntrada']"
+              [class.border-border-strong]="!erroresCampo()['costoEntrada']"
+              [ngModel]="costoEntrada()"
+              (ngModelChange)="costoEntrada.set($event); limpiarErrorCampo('costoEntrada')"
+            />
+            <p class="text-xs text-text-muted">Déjalo vacío si aún no se define.</p>
+            @if (erroresCampo()['costoEntrada']; as errCosto) {
+              <p class="text-xs text-danger">{{ errCosto }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-border">
+          <button
+            type="button"
+            [disabled]="guardando()"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg"
+            (click)="cerrar.emit()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            [disabled]="guardando()"
+            [attr.aria-busy]="guardando()"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+          >
+            {{ guardando() ? 'Guardando…' : esEdicion() ? 'Guardar cambios' : 'Crear actividad' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

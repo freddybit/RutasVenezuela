@@ -30,7 +30,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | `01b-administradores` | Diego | Por iniciar | No | Pendiente (`M-01`…`M-04`) | Completo en `diego_mirabal_*.sql` (`dfe6f68`) | No |
 | `02-territorio-y-entes` | Diego | Integrada en `develop` (`eb156a7`) | Sí (`Completada`) | Sí (`M-05-territorio-y-horarios.md`, `entes-publicos.md`) | Completo en `diego_mirabal_*.sql` (`dfe6f68`) | Listo |
 | `03-hitos-patrimoniales` | Gabriel | Implementada (`feature/03-hitos-patrimoniales`) | Sí (`Completada`) | Sí (`M-06-hitos-patrimoniales.md`, `M-05`) | Completo en `gabriel_bracho_*.sql` + `paso.validado` (`D-25`) | Listo |
-| `04-cronogramas-culturales` | Freddy | Diseño listo | No | `M-08-cronogramas.md` | Completo en `freddy_fernandez_*.sql` | No |
+| `04-cronogramas-culturales` | Freddy | Implementada (`feature/04-cronogramas-culturales`) | Sí (`Completada`) | `M-08-cronogramas.md` (cerrado `D-26`) | Completo en `freddy_fernandez_*.sql` | Listo |
 | `05-visitantes-y-pasaporte` | Gabriel | Por iniciar | No | Pendiente (`M-07`, Perfil) | Completo en `gabriel_bracho_*.sql` | No |
 | `06-realidad-aumentada` | Diego | Por iniciar | No | Pendiente | `GRANT`/`REVOKE` `punto_geoespacial` en `diego_mirabal_seguridad.sql` | No |
 | `07-guias-y-comercios` | Freddy | Por iniciar | No | Pendiente | `RR-56`…`RR-59` + seguridad en `freddy_fernandez_*.sql` | No |
@@ -83,12 +83,10 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
   - Ejecutar prueba E2E contra PostgreSQL/Supabase vivo (`CA-14`) validando en runtime los triggers `[RR-05]`, `[RR-06]`, `[RR-12]` y privilegios `GRANT`/`REVOKE`.
 
 ### `feature/04-cronogramas-culturales` (Freddy Fernández)
-- **Cubre:** `[VA-02]`, `[REQ-04]`, `[REQ-32]`, `[M-08]`, `D-05`, `D-17`, `D-18`, tablas `cronograma`, `actividad`.
-- **SQL y Diseño:** SQL completo (`freddy_fernandez_triggers.sql`, `freddy_fernandez_seguridad.sql`) y diseño completo en `docs/design/pantallas/M-08-cronogramas.md`.
+- **Cubre:** `[VA-02]`, `[REQ-04]`, `[REQ-32]`, `[M-08]`, `D-05`, `D-17`, `D-18`, `D-26`, tablas `cronograma`, `actividad`.
+- **Estado:** Implementada en `feature/04-cronogramas-culturales` (`docs/specs/04-cronogramas-culturales.md`, `docs/design/pantallas/M-08-cronogramas.md` §12 cerrado, `CronogramasModule`, `features/cronogramas/`, accesos desde `ShellComponent`, `/hitos` y `/hitos/:id`).
 - **Pendiente:**
-  - Spec `docs/specs/04-cronogramas.md` (cerrar la decisión pendiente del §12 de `M-08-cronogramas.md` en `docs/decisiones.md`, ya reflejada en `D-17`/`D-18`).
-  - Backend `CronogramasModule` (incluyendo tarea programada o invocación periódica a `fn_finalizar_cronogramas_vencidos()`).
-  - Frontend (`/hitos/:idHito/cronogramas`, calendario/lista, modales, vista de solo lectura `/agenda`), reutilizando `CatalogoTerritorialService` (`02`) y endpoints de `HitosModule` (`03`).
+  - Ejecutar prueba E2E contra PostgreSQL/Supabase vivo (`CA-14`) validando en runtime los triggers `[RR-08]`…`[RR-13]`, `fn_finalizar_cronogramas_vencidos()` y privilegios `GRANT`/`REVOKE`.
 
 ### `feature/05-visitantes-y-pasaporte` (Gabriel Bracho)
 - **Cubre:** `[REQ-22]`, `[VA-01]`, `[REQ-31]`, `[M-07]`, tablas `visitante`, `rango_explorador`, `pasaporte_turistico`, `insignia_turistica`, `logro`.

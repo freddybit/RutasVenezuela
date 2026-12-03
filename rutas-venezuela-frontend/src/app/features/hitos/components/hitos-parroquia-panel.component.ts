@@ -232,6 +232,7 @@ export class HitosParroquiaPanelComponent {
           },
           outputs: {
             ver: (hito) => void this.router.navigate(['/hitos', hito.id]),
+            cronogramas: (hito) => void this.router.navigate(['/hitos', hito.id, 'cronogramas']),
             editar: (hito) => void this.router.navigate(['/hitos', hito.id, 'editar']),
             cambiarEstado: (hito) => this.hitoParaEstado.set(hito),
             cerrar: (hito) => {

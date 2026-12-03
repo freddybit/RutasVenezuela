@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { createTypeOrmOptions } from './config/typeorm.config.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CronogramasModule } from './modules/cronogramas/cronogramas.module.js';
 import { EntesModule } from './modules/entes/entes.module.js';
 import { HitosModule } from './modules/hitos/hitos.module.js';
 import { TerritorioModule } from './modules/territorio/territorio.module.js';
@@ -21,6 +22,7 @@ import { TerritorioModule } from './modules/territorio/territorio.module.js';
     TerritorioModule,
     EntesModule,
     HitosModule,
+    CronogramasModule,
   ],
   controllers: [AppController],
 })

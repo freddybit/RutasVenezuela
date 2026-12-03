@@ -17,6 +17,16 @@ import { HitoResumen } from '../models/hito.model';
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
       </button>
 
+      <button
+        type="button"
+        class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md text-text-muted hover:text-primary hover:bg-primary-soft transition-colors"
+        [attr.aria-label]="'Ver cronogramas de ' + hito().nombre"
+        [title]="'Ver cronogramas de ' + hito().nombre"
+        (click)="cronogramas.emit(hito())"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span>
+      </button>
+
       @if (puedeEditar()) {
         <button
           type="button"
@@ -73,6 +83,7 @@ export class HitoAccionesCellComponent {
   readonly puedeCerrar = input<boolean>(false);
 
   readonly ver = output<HitoResumen>();
+  readonly cronogramas = output<HitoResumen>();
   readonly editar = output<HitoResumen>();
   readonly cambiarEstado = output<HitoResumen>();
   readonly cerrar = output<HitoResumen>();
