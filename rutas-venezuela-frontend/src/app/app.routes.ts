@@ -104,6 +104,24 @@ export const routes: Routes = [
             (m) => m.VisitantesAdminPageComponent,
           ),
       },
+      {
+        path: 'rutas',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['administrador', 'ente_publico', 'visitante', 'guia', 'comercio'],
+        },
+        loadComponent: () =>
+          import('./features/rutas/rutas.page').then((m) => m.RutasPageComponent),
+      },
+      {
+        path: 'rutas/:id',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['administrador', 'ente_publico', 'visitante', 'guia', 'comercio'],
+        },
+        loadComponent: () =>
+          import('./features/rutas/ruta-detalle.page').then((m) => m.RutaDetallePageComponent),
+      },
     ],
   },
   {

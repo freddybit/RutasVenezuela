@@ -34,7 +34,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | `05-visitantes-y-pasaporte` | Gabriel | Implementada (`feature/05-visitantes-y-pasaporte`) | Sí (`Completada`) | Sí (`M-07-pasaporte.md`) | Blindado y aplicado en Supabase (`gabriel_bracho_*.sql`, `D-26`) | Listo |
 | `06-realidad-aumentada` | Diego | Por iniciar | No | Pendiente | `GRANT`/`REVOKE` `punto_geoespacial` en `diego_mirabal_seguridad.sql` | No |
 | `07-guias-y-comercios` | Freddy | Por iniciar | No | Pendiente | `RR-56`…`RR-59` + seguridad en `freddy_fernandez_*.sql` | No |
-| `08-rutas-turisticas` | Gabriel | Por iniciar | No | Pendiente | Completo en `gabriel_bracho_*.sql` | No |
+| `08-rutas-turisticas` | Gabriel | Implementada (`feature/08-rutas-turisticas`) | Sí (`Completada`) | Sí (`rutas-turisticas.md`) | Completo y activo en Supabase (`gabriel_bracho_*.sql`, `D-27`) | Listo |
 | `09-red-vial-y-transporte` | Diego | Por iniciar | No | Pendiente | `RR-21`, `RR-23`, `RR-25` (+ cruce `RR-17`) + seguridad | No |
 | `10-experiencias-promocionales` | Freddy | Por iniciar | No | Pendiente | `RR-28` + seguridad en `freddy_fernandez_*.sql` | No |
 | `11-incidencias-en-ruta` | Freddy | Por iniciar | No | Pendiente | `RR-42`…`RR-45` + seguridad en `freddy_fernandez_*.sql` | No |
@@ -113,10 +113,11 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 
 ### `feature/08-rutas-turisticas` (Gabriel Bracho)
 - **Cubre:** `[REQ-08]`, `[REQ-09]`, `[REQ-26]`, `[REQ-27]`, `[REQ-30]`, tablas `ruta_turistica`, `conforma`, `ruta_favorita`.
-- **SQL:** Completo en `gabriel_bracho_triggers.sql` (`RR-15`..`RR-19`) y `gabriel_bracho_seguridad.sql`.
-- **Pendiente:**
-  - Spec, diseño UI (rutas fijas para admin, rutas dinámicas para visitante, secuencia ordenada de hitos/paradas, favoritas y cálculo de ETA), Backend y Frontend.
-  - Coordinar con `09-red-vial-y-transporte` la regla compartida `[RR-17]` (secuencia única entre `conforma` y `usa`).
+- **Estado:** Implementada en `feature/08-rutas-turisticas` (`docs/specs/08-rutas-turisticas.md`, `docs/design/pantallas/rutas-turisticas.md`, `RutasModule`, `/rutas`, `/rutas/:id`).
+- **SQL:** Completo y activo en Supabase (`gabriel_bracho_triggers.sql` con secuencia unificada `conforma ∪ usa` `[RR-17]`/`[RR-19]` y `gabriel_bracho_seguridad.sql`).
+- **Pendiente (en features posteriores):**
+  - Reporte `[REP-02]` PDF en `feature/14-reportes-pasaporte-y-rutas`.
+  - CRUD de `infraestructura_fisica` y `parada_transporte` en `feature/09-red-vial-y-transporte`.
 
 ### `feature/09-red-vial-y-transporte` (Diego Mirabal)
 - **Cubre:** `[REQ-10]`, `[REQ-11]`, `[REQ-12]`, `[REQ-28]`, tablas `infraestructura_fisica`, `infraestructura_modo`, `se_despliega`, `parada_transporte`, `equipamiento_urbano`, `funciona`, `usa`, `cercana`.
