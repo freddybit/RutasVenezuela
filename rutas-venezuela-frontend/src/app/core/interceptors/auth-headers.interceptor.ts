@@ -6,7 +6,7 @@ import { AuthService } from '../services/auth.service';
 
 /**
  * Adjunta `X-Usuario-Id` y `X-Rol` en cada petición HTTP cuando existe sesión activa.
- * Ante `401 Unauthorized`, limpia la sesión y redirige a `/`.
+ * Ante `401 Unauthorized` (salvo en `/auth/login`), limpia la sesión y redirige a `/login`.
  */
 export const authHeadersInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
@@ -24,10 +24,12 @@ export const authHeadersInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(peticionConHeaders).pipe(
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && error.status === 401) {
+      const esEndpointLogin = req.url.includes('/auth/login');
+      if (error instanceof HttpErrorResponse && error.status === 401 && !esEndpointLogin) {
         authService.cerrarSesion();
-        const tieneRutaLogin = router.config.some((ruta) => ruta.path === 'login');
-        void router.navigate([tieneRutaLogin ? '/login' : '/']);
+        void router.navigate(['/login'], {
+          queryParams: { motivo: 'sesion-expirada' },
+        });
       }
       return throwError(() => error);
     }),

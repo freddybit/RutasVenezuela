@@ -7,7 +7,9 @@
 
 <div class="min-h-screen flex flex-col bg-bg text-text">
   <!-- Barra superior -->
-  <header class="sticky top-0 z-30 h-14 bg-surface border-b border-border px-4 md:px-6 flex items-center justify-between gap-4">
+  <header
+    class="sticky top-0 z-30 h-14 bg-surface border-b border-border px-4 md:px-6 flex items-center justify-between gap-4"
+  >
     <div class="flex items-center gap-3 min-w-0">
       <button
         type="button"
@@ -43,9 +45,14 @@
           >
             {{ inicialesUsuario() }}
           </span>
-          <div class="hidden sm:flex flex-col text-right leading-tight">
-            <span class="text-sm font-medium text-text">{{ usuario.nombre }}</span>
-            <span class="text-xs font-mono text-text-muted">{{ usuario.rol }}</span>
+          <div class="hidden sm:flex flex-col text-right leading-tight max-w-64">
+            <span class="text-sm font-medium text-text truncate">{{ usuario.nombre }}</span>
+            <span class="text-xs text-text-muted truncate">
+              {{ etiquetaRol() }}
+              @if (usuario.subtitulo) {
+                <span class="font-mono"> · {{ usuario.subtitulo }}</span>
+              }
+            </span>
           </div>
           <button
             type="button"
@@ -58,12 +65,12 @@
           </button>
         </div>
       } @else {
-        <span
-          class="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg px-3 py-1 text-xs font-medium text-text-muted"
+        <a
+          routerLink="/login"
+          class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-3 rounded-md bg-primary text-sm font-medium text-white hover:bg-primary-hover transition-colors"
         >
-          <span class="h-2 w-2 rounded-full bg-border-strong" aria-hidden="true"></span>
-          Sin sesión activa
-        </span>
+          Iniciar sesión
+        </a>
       }
     </div>
   </header>
@@ -102,25 +109,46 @@
         <nav aria-label="Navegación principal" class="flex flex-col gap-5">
           @for (seccion of seccionesVisibles(); track seccion.titulo) {
             <div class="flex flex-col gap-1">
-              <p class="px-3 py-1 text-xs font-mono font-medium uppercase tracking-wider text-text-muted">
+              <p
+                class="px-3 py-1 text-xs font-mono font-medium uppercase tracking-wider text-text-muted"
+              >
                 {{ seccion.titulo }}
               </p>
               <ul class="flex flex-col gap-0.5">
-                @for (item of seccion.items; track item.ruta) {
+                @for (item of seccion.items; track item.ruta + item.etiqueta) {
                   <li>
-                    <a
-                      [routerLink]="item.ruta"
-                      [routerLinkActiveOptions]="{ exact: item.exacto ?? false }"
-                      routerLinkActive="bg-primary-soft border-l-[3px] border-primary text-primary font-medium"
-                      ariaCurrentWhenActive="page"
-                      class="flex items-center gap-2.5 min-h-11 lg:min-h-9 px-3 py-1.5 rounded-r-md text-sm text-text hover:bg-primary-soft/60 transition-colors"
-                      (click)="cerrarMenuMovil()"
-                    >
-                      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
-                        {{ item.icono }}
+                    @if (item.deshabilitado) {
+                      <span
+                        aria-disabled="true"
+                        class="flex items-center justify-between gap-2 min-h-11 lg:min-h-9 px-3 py-1.5 rounded-r-md text-sm text-text-muted cursor-not-allowed opacity-75"
+                      >
+                        <span class="flex items-center gap-2.5 min-w-0">
+                          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">
+                            {{ item.icono }}
+                          </span>
+                          <span class="truncate">{{ item.etiqueta }}</span>
+                        </span>
+                        <span
+                          class="shrink-0 rounded-full border border-border bg-surface px-1.5 py-0.5 text-[11px] font-medium text-text-muted"
+                        >
+                          Pronto
+                        </span>
                       </span>
-                      <span>{{ item.etiqueta }}</span>
-                    </a>
+                    } @else {
+                      <a
+                        [routerLink]="item.ruta"
+                        [routerLinkActiveOptions]="{ exact: item.exacto ?? false }"
+                        routerLinkActive="bg-primary-soft border-l-[3px] border-primary text-primary font-medium"
+                        ariaCurrentWhenActive="page"
+                        class="flex items-center gap-2.5 min-h-11 lg:min-h-9 px-3 py-1.5 rounded-r-md text-sm text-text hover:bg-primary-soft/60 transition-colors"
+                        (click)="cerrarMenuMovil()"
+                      >
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
+                          {{ item.icono }}
+                        </span>
+                        <span>{{ item.etiqueta }}</span>
+                      </a>
+                    }
                   </li>
                 }
               </ul>
