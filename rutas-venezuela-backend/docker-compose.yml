@@ -15,7 +15,11 @@ services:
       - ../sql/alter.sql:/docker-entrypoint-initdb.d/02_alter.sql:ro
       - ../sql/insert.sql:/docker-entrypoint-initdb.d/03_insert.sql:ro
       - ../sql/freddy_fernandez_triggers.sql:/docker-entrypoint-initdb.d/04_freddy_fernandez_triggers.sql:ro
-      - ../sql/freddy_fernandez_seguridad.sql:/docker-entrypoint-initdb.d/05_freddy_fernandez_seguridad.sql:ro
+      - ../sql/gabriel_bracho_triggers.sql:/docker-entrypoint-initdb.d/05_gabriel_bracho_triggers.sql:ro
+      - ../sql/diego_mirabal_triggers.sql:/docker-entrypoint-initdb.d/06_diego_mirabal_triggers.sql:ro
+      - ../sql/freddy_fernandez_seguridad.sql:/docker-entrypoint-initdb.d/07_freddy_fernandez_seguridad.sql:ro
+      - ../sql/gabriel_bracho_seguridad.sql:/docker-entrypoint-initdb.d/08_gabriel_bracho_seguridad.sql:ro
+      - ../sql/diego_mirabal_seguridad.sql:/docker-entrypoint-initdb.d/09_diego_mirabal_seguridad.sql:ro
     healthcheck:
       test:
         ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-rutas_venezuela}']

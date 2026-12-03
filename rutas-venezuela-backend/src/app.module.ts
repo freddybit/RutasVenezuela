@@ -5,6 +5,7 @@ import { AppController } from './app.controller.js';
 import { createTypeOrmOptions } from './config/typeorm.config.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { EntesModule } from './modules/entes/entes.module.js';
+import { HitosModule } from './modules/hitos/hitos.module.js';
 import { TerritorioModule } from './modules/territorio/territorio.module.js';
 
 @Module({
@@ -19,6 +20,7 @@ import { TerritorioModule } from './modules/territorio/territorio.module.js';
     AuthModule,
     TerritorioModule,
     EntesModule,
+    HitosModule,
   ],
   controllers: [AppController],
 })

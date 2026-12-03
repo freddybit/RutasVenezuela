@@ -18,6 +18,22 @@
           Estados, municipios y parroquias del país, y franjas horarias oficiales de atención.
         </p>
       </div>
+
+      @if (pestanaActiva() === 'territorio') {
+        <a
+          routerLink="/hitos/nuevo"
+          [queryParams]="{
+            idEstado: estadoSeleccionado()?.id ?? null,
+            idMunicipio: municipioSeleccionado()?.id ?? null,
+            idParroquia: parroquiaSeleccionada()?.id ?? null,
+            retorno: 'territorio'
+          }"
+          class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors shrink-0"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span>Registrar hito</span>
+        </a>
+      }
     </div>
 
     <!-- Pestañas -->
@@ -699,7 +715,7 @@
         </section>
       </div>
 
-      <!-- Tarjeta inferior de Parroquia seleccionada + slot de integración 03-hitos -->
+      <!-- Tarjeta inferior de Parroquia seleccionada + panel integrado 03-hitos [M-05] -->
       @if (parroquiaSeleccionada(); as parroquia) {
         <section class="bg-surface border border-border rounded-lg shadow-card p-5 space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -710,14 +726,30 @@
               </p>
             </div>
 
-            <button
-              type="button"
-              class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-3.5 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg transition-colors"
-              (click)="abrirModalEditarParroquia(parroquia)"
-            >
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
-              <span>Editar parroquia</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-3.5 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg transition-colors"
+                (click)="abrirModalEditarParroquia(parroquia)"
+              >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                <span>Editar parroquia</span>
+              </button>
+
+              <a
+                routerLink="/hitos/nuevo"
+                [queryParams]="{
+                  idEstado: parroquia.idEstado,
+                  idMunicipio: parroquia.idMunicipio,
+                  idParroquia: parroquia.id,
+                  retorno: 'territorio'
+                }"
+                class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-3.5 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
+              >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+                <span>Registrar hito aquí</span>
+              </a>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -745,19 +777,12 @@
             </div>
           </div>
 
-          <!-- Slot reservado para feature/03-hitos-patrimoniales -->
-          <div
+          <!-- Panel integrado de feature/03-hitos-patrimoniales -->
+          <app-hitos-parroquia-panel
             data-slot="hitos-parroquia"
-            class="rounded-md border border-dashed border-border-strong bg-bg/50 p-5 text-center space-y-1.5"
-          >
-            <span class="material-symbols-outlined text-[24px] text-text-muted" aria-hidden="true">
-              location_on
-            </span>
-            <p class="text-sm font-medium text-text">Catálogo de hitos patrimoniales</p>
-            <p class="text-xs text-text-muted">
-              El listado detallado y el registro de hitos de esta parroquia se integrarán con el módulo de Hitos Patrimoniales (feature/03-hitos-patrimoniales).
-            </p>
-          </div>
+            [parroquia]="parroquia"
+            (hitosModificados)="recargarParroquiaSeleccionada()"
+          />
         </section>
       }
     </section>
