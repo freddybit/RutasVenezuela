@@ -47,13 +47,6 @@ BEGIN
             USING ERRCODE = 'P0001';
     END IF;
 
-    -- Consistencia de horarios: inicio y fin ocurren el mismo dia de la actividad.
-    IF CAST(NEW.hora_inicio AS DATE) <> CAST(NEW.fecha_act AS DATE)
-       OR CAST(NEW.hora_fin AS DATE) <> CAST(NEW.fecha_act AS DATE) THEN
-        RAISE EXCEPTION 'RR-10: la hora de inicio y la hora de fin deben corresponder al dia de la actividad'
-            USING ERRCODE = 'P0001';
-    END IF;
-
     IF NEW.estado_actividad = 'Activa' THEN
         -- RR-13: no hay actividades Activa en un cronograma Finalizado.
         IF v_cronograma.estado_cronograma = 'Finalizado' THEN

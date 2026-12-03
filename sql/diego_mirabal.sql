@@ -74,8 +74,8 @@ CREATE TABLE parroquia (
 CREATE TABLE horario (
     id_horario                  NUMERIC(10,0)   NOT NULL DEFAULT nextval('seq_horario'),
     dia_semana                  VARCHAR(10)     NOT NULL,
-    hora_apertura               TIMESTAMP       NOT NULL,
-    hora_cierre                 TIMESTAMP       NOT NULL,
+    hora_apertura               TIME(0)         NOT NULL,
+    hora_cierre                 TIME(0)         NOT NULL,
     CONSTRAINT pk_horario PRIMARY KEY (id_horario),
     CONSTRAINT uq_horario_clave UNIQUE (dia_semana, hora_apertura, hora_cierre),
     -- [RR-03] Dia de la semana valido y apertura anterior al cierre.
