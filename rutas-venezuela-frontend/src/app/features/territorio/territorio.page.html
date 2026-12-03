@@ -1,0 +1,1252 @@
+<div class="space-y-6">
+  <!-- Cabecera y migas -->
+  <div class="space-y-2">
+    <nav aria-label="Ruta de navegación" class="text-xs text-text-muted flex items-center gap-1.5">
+      <span>Territorio</span>
+      <span aria-hidden="true">/</span>
+      <span class="text-text font-medium">
+        {{ pestanaActiva() === 'territorio' ? 'División territorial' : 'Catálogo de horarios' }}
+      </span>
+    </nav>
+
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div>
+        <h1 class="text-[22px] leading-[30px] font-bold text-text">
+          División territorial y catálogo de horarios
+        </h1>
+        <p class="text-sm text-text-muted">
+          Estados, municipios y parroquias del país, y franjas horarias oficiales de atención.
+        </p>
+      </div>
+    </div>
+
+    <!-- Pestañas -->
+    <div role="tablist" aria-label="Secciones de territorio" class="flex border-b border-border gap-4 pt-2">
+      <button
+        id="tab-territorio"
+        type="button"
+        role="tab"
+        [attr.aria-selected]="pestanaActiva() === 'territorio'"
+        class="pb-2.5 text-sm font-medium border-b-2 transition-colors min-h-11 md:min-h-9 px-1"
+        [class.border-primary]="pestanaActiva() === 'territorio'"
+        [class.text-primary]="pestanaActiva() === 'territorio'"
+        [class.font-semibold]="pestanaActiva() === 'territorio'"
+        [class.border-transparent]="pestanaActiva() !== 'territorio'"
+        [class.text-text-muted]="pestanaActiva() !== 'territorio'"
+        (click)="cambiarPestana('territorio')"
+      >
+        División territorial
+      </button>
+
+      <button
+        id="tab-horarios"
+        type="button"
+        role="tab"
+        [attr.aria-selected]="pestanaActiva() === 'horarios'"
+        class="pb-2.5 text-sm font-medium border-b-2 transition-colors min-h-11 md:min-h-9 px-1"
+        [class.border-primary]="pestanaActiva() === 'horarios'"
+        [class.text-primary]="pestanaActiva() === 'horarios'"
+        [class.font-semibold]="pestanaActiva() === 'horarios'"
+        [class.border-transparent]="pestanaActiva() !== 'horarios'"
+        [class.text-text-muted]="pestanaActiva() !== 'horarios'"
+        (click)="cambiarPestana('horarios')"
+      >
+        Catálogo de horarios
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast de éxito -->
+  @if (toastExito(); as mensajeToast) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-success-bg border border-success/30 text-success text-sm font-medium"
+    >
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+        <span>{{ mensajeToast }}</span>
+      </div>
+      <button
+        type="button"
+        aria-label="Cerrar notificación"
+        class="p-1 rounded hover:bg-success/10"
+        (click)="toastExito.set(null)"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+  }
+
+  <!-- PESTAÑA 1: EXPLORADOR TERRITORIAL [M-05] -->
+  @if (pestanaActiva() === 'territorio') {
+    <section aria-labelledby="tab-territorio" class="space-y-5">
+      <!-- Migas interactivas de la cascada -->
+      <nav
+        aria-label="Jerarquía territorial seleccionada"
+        class="flex flex-wrap items-center gap-1.5 text-sm bg-surface border border-border rounded-md px-3.5 py-2"
+      >
+        <button
+          type="button"
+          class="text-primary hover:underline font-medium"
+          (click)="volverARaizVenezuela()"
+        >
+          Venezuela
+        </button>
+
+        @if (estadoSeleccionado(); as est) {
+          <span class="text-text-muted" aria-hidden="true">›</span>
+          @if (municipioSeleccionado()) {
+            <button
+              type="button"
+              class="text-primary hover:underline font-medium"
+              (click)="seleccionarEstado(est)"
+            >
+              {{ est.nombre }}
+            </button>
+          } @else {
+            <span class="font-semibold text-text">{{ est.nombre }}</span>
+          }
+        }
+
+        @if (municipioSeleccionado(); as mun) {
+          <span class="text-text-muted" aria-hidden="true">›</span>
+          @if (parroquiaSeleccionada()) {
+            <button
+              type="button"
+              class="text-primary hover:underline font-medium"
+              (click)="seleccionarMunicipio(mun)"
+            >
+              {{ mun.nombre }}
+            </button>
+          } @else {
+            <span class="font-semibold text-text">{{ mun.nombre }}</span>
+          }
+        }
+
+        @if (parroquiaSeleccionada(); as par) {
+          <span class="text-text-muted" aria-hidden="true">›</span>
+          <span class="font-semibold text-text">{{ par.nombre }}</span>
+        }
+      </nav>
+
+      <!-- 3 columnas en cascada -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+        <!-- COLUMNA 1: ESTADOS -->
+        <section class="bg-surface border border-border rounded-lg shadow-card overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-border flex items-center justify-between gap-2 bg-bg/50">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 class="text-sm font-semibold text-text truncate">Estados</h2>
+              <span class="px-2 py-0.5 rounded-full bg-bg border border-border font-mono text-xs text-text-muted">
+                {{ estadosTotal() }}
+              </span>
+            </div>
+            <button
+              type="button"
+              class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md bg-primary text-white hover:bg-primary-hover transition-colors"
+              aria-label="Nuevo estado"
+              title="Nuevo estado"
+              (click)="abrirModalNuevoEstado()"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+
+          <div class="p-3 border-b border-border space-y-2">
+            <div class="relative" role="search">
+              <span class="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[17px] text-text-muted" aria-hidden="true">
+                search
+              </span>
+              <input
+                type="search"
+                aria-label="Filtrar estados"
+                placeholder="Filtrar estados…"
+                class="w-full h-11 md:h-9 pl-8 pr-3 rounded-md border border-border-strong bg-surface text-sm text-text placeholder:text-text-muted"
+                [ngModel]="estadosBusqueda()"
+                (ngModelChange)="alBuscarEstados($event)"
+              />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="orden-estados" class="sr-only">Ordenar estados por</label>
+              <select
+                id="orden-estados"
+                class="flex-1 h-9 md:h-8 px-2 rounded-md border border-border-strong bg-surface text-xs text-text"
+                [ngModel]="estadosSortBy()"
+                (ngModelChange)="alCambiarOrdenEstados($event)"
+              >
+                <option value="nombre">Ordenar: Nombre</option>
+                <option value="totalMunicipios">Ordenar: Municipios</option>
+              </select>
+              <button
+                type="button"
+                class="inline-flex items-center justify-center h-9 w-9 md:h-8 md:w-8 rounded-md border border-border-strong bg-surface text-text-muted hover:text-text hover:bg-bg"
+                aria-label="Invertir orden de estados"
+                [title]="estadosOrder() === 'ASC' ? 'Ascendente' : 'Descendente'"
+                (click)="invertirOrdenEstados()"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  {{ estadosOrder() === 'ASC' ? 'arrow_upward' : 'arrow_downward' }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="divide-y divide-border min-h-[260px]" [attr.aria-busy]="estadosCargando()">
+            @if (estadosError(); as err) {
+              <div role="alert" class="p-5 text-center space-y-2">
+                <p class="text-sm text-danger">{{ err }}</p>
+                <button
+                  type="button"
+                  class="px-3 py-1.5 rounded-md bg-primary text-white text-xs font-medium"
+                  (click)="cargarEstados()"
+                >
+                  Reintentar
+                </button>
+              </div>
+            } @else if (estadosCargando()) {
+              @for (item of [1, 2, 3, 4]; track item) {
+                <div class="px-4 py-3 space-y-1.5">
+                  <div class="h-4 w-2/3 rounded bg-border/70 animate-pulse"></div>
+                  <div class="h-3 w-1/3 rounded bg-border/50 animate-pulse"></div>
+                </div>
+              }
+            } @else if (estados().length === 0) {
+              <div class="p-6 text-center space-y-2 text-sm text-text-muted">
+                <p>{{ estadosBusqueda() ? 'Ningún estado coincide con tu búsqueda.' : 'Aún no hay estados registrados.' }}</p>
+                @if (estadosBusqueda()) {
+                  <button
+                    type="button"
+                    class="px-3 py-1.5 rounded-md border border-border-strong text-xs text-text hover:bg-bg"
+                    (click)="alBuscarEstados('')"
+                  >
+                    Limpiar búsqueda
+                  </button>
+                }
+              </div>
+            } @else {
+              @for (est of estados(); track est.id) {
+                <div
+                  class="flex items-center justify-between gap-2 px-3 py-2 transition-colors"
+                  [class.bg-primary]="estadoSeleccionado()?.id === est.id"
+                  [class.text-white]="estadoSeleccionado()?.id === est.id"
+                  [class.hover:bg-primary-soft/60]="estadoSeleccionado()?.id !== est.id"
+                >
+                  <button
+                    type="button"
+                    class="flex-1 text-left min-w-0 py-1 px-1 rounded"
+                    [attr.aria-current]="estadoSeleccionado()?.id === est.id ? 'true' : null"
+                    (click)="seleccionarEstado(est)"
+                  >
+                    <p class="text-sm font-medium truncate">{{ est.nombre }}</p>
+                    <p
+                      class="text-xs font-mono"
+                      [class.text-white/80]="estadoSeleccionado()?.id === est.id"
+                      [class.text-text-muted]="estadoSeleccionado()?.id !== est.id"
+                    >
+                      {{ est.totalMunicipios }} {{ est.totalMunicipios === 1 ? 'municipio' : 'municipios' }}
+                    </p>
+                  </button>
+
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      class="inline-flex items-center justify-center min-h-10 min-w-10 md:min-h-8 md:min-w-8 rounded transition-colors"
+                      [class.text-white/90]="estadoSeleccionado()?.id === est.id"
+                      [class.hover:bg-white/15]="estadoSeleccionado()?.id === est.id"
+                      [class.text-text-muted]="estadoSeleccionado()?.id !== est.id"
+                      [class.hover:text-primary]="estadoSeleccionado()?.id !== est.id"
+                      [attr.aria-label]="'Editar estado ' + est.nombre"
+                      (click)="abrirModalEditarEstado(est)"
+                    >
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex items-center justify-center min-h-10 min-w-10 md:min-h-8 md:min-w-8 rounded transition-colors"
+                      [class.text-white/90]="estadoSeleccionado()?.id === est.id"
+                      [class.hover:bg-white/15]="estadoSeleccionado()?.id === est.id"
+                      [class.text-text-muted]="estadoSeleccionado()?.id !== est.id"
+                      [class.hover:text-danger]="estadoSeleccionado()?.id !== est.id"
+                      [attr.aria-label]="'Eliminar estado ' + est.nombre"
+                      (click)="solicitarEliminarEstado(est)"
+                    >
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                    </button>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+
+          <div class="px-3 py-2 border-t border-border bg-bg/30 flex items-center justify-between text-xs text-text-muted font-mono">
+            <span>{{ formatearRango(estadosTotal(), estadosPage(), estadosLimit) }}</span>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="inline-flex items-center justify-center h-8 w-8 rounded border border-border-strong bg-surface text-text disabled:opacity-40"
+                aria-label="Página anterior de estados"
+                [disabled]="estadosCargando() || estadosPage() <= 1"
+                (click)="cambiarPaginaEstados(estadosPage() - 1)"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
+              </button>
+              <button
+                type="button"
+                class="inline-flex items-center justify-center h-8 w-8 rounded border border-border-strong bg-surface text-text disabled:opacity-40"
+                aria-label="Página siguiente de estados"
+                [disabled]="estadosCargando() || estadosPage() >= estadosTotalPaginas()"
+                (click)="cambiarPaginaEstados(estadosPage() + 1)"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- COLUMNA 2: MUNICIPIOS -->
+        <section class="bg-surface border border-border rounded-lg shadow-card overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-border flex items-center justify-between gap-2 bg-bg/50">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 class="text-sm font-semibold text-text truncate">
+                {{ estadoSeleccionado() ? 'Municipios de ' + estadoSeleccionado()!.nombre : 'Municipios' }}
+              </h2>
+              <span class="px-2 py-0.5 rounded-full bg-bg border border-border font-mono text-xs text-text-muted">
+                {{ municipiosTotal() }}
+              </span>
+            </div>
+            <button
+              type="button"
+              class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md bg-primary text-white hover:bg-primary-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              aria-label="Nuevo municipio"
+              [title]="estadoSeleccionado() ? 'Nuevo municipio' : 'Selecciona un estado primero'"
+              [disabled]="!estadoSeleccionado()"
+              (click)="abrirModalNuevoMunicipio()"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+
+          <div class="p-3 border-b border-border space-y-2">
+            <div class="relative" role="search">
+              <span class="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[17px] text-text-muted" aria-hidden="true">
+                search
+              </span>
+              <input
+                type="search"
+                aria-label="Filtrar municipios"
+                placeholder="Filtrar municipios…"
+                [disabled]="!estadoSeleccionado()"
+                class="w-full h-11 md:h-9 pl-8 pr-3 rounded-md border border-border-strong bg-surface text-sm text-text placeholder:text-text-muted disabled:bg-bg"
+                [ngModel]="municipiosBusqueda()"
+                (ngModelChange)="alBuscarMunicipios($event)"
+              />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="orden-municipios" class="sr-only">Ordenar municipios por</label>
+              <select
+                id="orden-municipios"
+                [disabled]="!estadoSeleccionado()"
+                class="flex-1 h-9 md:h-8 px-2 rounded-md border border-border-strong bg-surface text-xs text-text disabled:bg-bg"
+                [ngModel]="municipiosSortBy()"
+                (ngModelChange)="alCambiarOrdenMunicipios($event)"
+              >
+                <option value="nombre">Ordenar: Nombre</option>
+                <option value="totalParroquias">Ordenar: Parroquias</option>
+              </select>
+              <button
+                type="button"
+                [disabled]="!estadoSeleccionado()"
+                class="inline-flex items-center justify-center h-9 w-9 md:h-8 md:w-8 rounded-md border border-border-strong bg-surface text-text-muted hover:text-text hover:bg-bg disabled:opacity-40"
+                aria-label="Invertir orden de municipios"
+                (click)="invertirOrdenMunicipios()"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  {{ municipiosOrder() === 'ASC' ? 'arrow_upward' : 'arrow_downward' }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="divide-y divide-border min-h-[260px]" [attr.aria-busy]="municipiosCargando()">
+            @if (!estadoSeleccionado()) {
+              <div class="p-8 text-center text-sm text-text-muted flex flex-col items-center gap-2">
+                <span class="material-symbols-outlined text-[28px]" aria-hidden="true">touch_app</span>
+                <p>Selecciona un estado para explorar sus municipios.</p>
+              </div>
+            } @else if (municipiosError(); as err) {
+              <div role="alert" class="p-5 text-center space-y-2">
+                <p class="text-sm text-danger">{{ err }}</p>
+                <button
+                  type="button"
+                  class="px-3 py-1.5 rounded-md bg-primary text-white text-xs font-medium"
+                  (click)="cargarMunicipios()"
+                >
+                  Reintentar
+                </button>
+              </div>
+            } @else if (municipiosCargando()) {
+              @for (item of [1, 2, 3, 4]; track item) {
+                <div class="px-4 py-3 space-y-1.5">
+                  <div class="h-4 w-2/3 rounded bg-border/70 animate-pulse"></div>
+                  <div class="h-3 w-1/3 rounded bg-border/50 animate-pulse"></div>
+                </div>
+              }
+            } @else if (municipios().length === 0) {
+              <div class="p-6 text-center space-y-2 text-sm text-text-muted">
+                <p>{{ municipiosBusqueda() ? 'Ningún municipio coincide con tu búsqueda.' : 'Este estado no tiene municipios aún.' }}</p>
+                @if (municipiosBusqueda()) {
+                  <button
+                    type="button"
+                    class="px-3 py-1.5 rounded-md border border-border-strong text-xs text-text hover:bg-bg"
+                    (click)="alBuscarMunicipios('')"
+                  >
+                    Limpiar búsqueda
+                  </button>
+                }
+              </div>
+            } @else {
+              @for (mun of municipios(); track mun.id) {
+                <div
+                  class="flex items-center justify-between gap-2 px-3 py-2 transition-colors"
+                  [class.bg-primary]="municipioSeleccionado()?.id === mun.id"
+                  [class.text-white]="municipioSeleccionado()?.id === mun.id"
+                  [class.hover:bg-primary-soft/60]="municipioSeleccionado()?.id !== mun.id"
+                >
+                  <button
+                    type="button"
+                    class="flex-1 text-left min-w-0 py-1 px-1 rounded"
+                    [attr.aria-current]="municipioSeleccionado()?.id === mun.id ? 'true' : null"
+                    (click)="seleccionarMunicipio(mun)"
+                  >
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-sm font-medium truncate">{{ mun.nombre }}</span>
+                      @if (mun.ocurrenciasNombre > 1) {
+                        <span
+                          class="px-1.5 py-0.5 rounded-full font-mono text-[11px] border"
+                          [class.bg-white/15]="municipioSeleccionado()?.id === mun.id"
+                          [class.border-white/30]="municipioSeleccionado()?.id === mun.id"
+                          [class.text-white]="municipioSeleccionado()?.id === mun.id"
+                          [class.bg-info-bg]="municipioSeleccionado()?.id !== mun.id"
+                          [class.border-info/30]="municipioSeleccionado()?.id !== mun.id"
+                          [class.text-info]="municipioSeleccionado()?.id !== mun.id"
+                        >
+                          en {{ mun.ocurrenciasNombre }} estados
+                        </span>
+                      }
+                    </div>
+                    <p
+                      class="text-xs font-mono"
+                      [class.text-white/80]="municipioSeleccionado()?.id === mun.id"
+                      [class.text-text-muted]="municipioSeleccionado()?.id !== mun.id"
+                    >
+                      {{ mun.totalParroquias }} {{ mun.totalParroquias === 1 ? 'parroquia' : 'parroquias' }}
+                    </p>
+                  </button>
+
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      class="inline-flex items-center justify-center min-h-10 min-w-10 md:min-h-8 md:min-w-8 rounded transition-colors"
+                      [class.text-white/90]="municipioSeleccionado()?.id === mun.id"
+                      [class.hover:bg-white/15]="municipioSeleccionado()?.id === mun.id"
+                      [class.text-text-muted]="municipioSeleccionado()?.id !== mun.id"
+                      [class.hover:text-primary]="municipioSeleccionado()?.id !== mun.id"
+                      [attr.aria-label]="'Editar municipio ' + mun.nombre"
+                      (click)="abrirModalEditarMunicipio(mun)"
+                    >
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex items-center justify-center min-h-10 min-w-10 md:min-h-8 md:min-w-8 rounded transition-colors"
+                      [class.text-white/90]="municipioSeleccionado()?.id === mun.id"
+                      [class.hover:bg-white/15]="municipioSeleccionado()?.id === mun.id"
+                      [class.text-text-muted]="municipioSeleccionado()?.id !== mun.id"
+                      [class.hover:text-danger]="municipioSeleccionado()?.id !== mun.id"
+                      [attr.aria-label]="'Eliminar municipio ' + mun.nombre"
+                      (click)="solicitarEliminarMunicipio(mun)"
+                    >
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                    </button>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+
+          <div class="px-3 py-2 border-t border-border bg-bg/30 flex items-center justify-between text-xs text-text-muted font-mono">
+            <span>{{ formatearRango(municipiosTotal(), municipiosPage(), municipiosLimit) }}</span>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="inline-flex items-center justify-center h-8 w-8 rounded border border-border-strong bg-surface text-text disabled:opacity-40"
+                aria-label="Página anterior de municipios"
+                [disabled]="!estadoSeleccionado() || municipiosCargando() || municipiosPage() <= 1"
+                (click)="cambiarPaginaMunicipios(municipiosPage() - 1)"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
+              </button>
+              <button
+                type="button"
+                class="inline-flex items-center justify-center h-8 w-8 rounded border border-border-strong bg-surface text-text disabled:opacity-40"
+                aria-label="Página siguiente de municipios"
+                [disabled]="!estadoSeleccionado() || municipiosCargando() || municipiosPage() >= municipiosTotalPaginas()"
+                (click)="cambiarPaginaMunicipios(municipiosPage() + 1)"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- COLUMNA 3: PARROQUIAS -->
+        <section class="bg-surface border border-border rounded-lg shadow-card overflow-hidden flex flex-col md:col-span-2 lg:col-span-1">
+          <div class="px-4 py-3 border-b border-border flex items-center justify-between gap-2 bg-bg/50">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 class="text-sm font-semibold text-text truncate">
+                {{ municipioSeleccionado() ? 'Parroquias de ' + municipioSeleccionado()!.nombre : 'Parroquias' }}
+              </h2>
+              <span class="px-2 py-0.5 rounded-full bg-bg border border-border font-mono text-xs text-text-muted">
+                {{ parroquiasTotal() }}
+              </span>
+            </div>
+            <button
+              type="button"
+              class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md bg-primary text-white hover:bg-primary-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              aria-label="Nueva parroquia"
+              [title]="municipioSeleccionado() ? 'Nueva parroquia' : 'Selecciona un municipio primero'"
+              [disabled]="!municipioSeleccionado()"
+              (click)="abrirModalNuevaParroquia()"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+
+          <div class="p-3 border-b border-border space-y-2">
+            <div class="relative" role="search">
+              <span class="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[17px] text-text-muted" aria-hidden="true">
+                search
+              </span>
+              <input
+                type="search"
+                aria-label="Filtrar parroquias"
+                placeholder="Filtrar parroquias…"
+                [disabled]="!municipioSeleccionado()"
+                class="w-full h-11 md:h-9 pl-8 pr-3 rounded-md border border-border-strong bg-surface text-sm text-text placeholder:text-text-muted disabled:bg-bg"
+                [ngModel]="parroquiasBusqueda()"
+                (ngModelChange)="alBuscarParroquias($event)"
+              />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="orden-parroquias" class="sr-only">Ordenar parroquias por</label>
+              <select
+                id="orden-parroquias"
+                [disabled]="!municipioSeleccionado()"
+                class="flex-1 h-9 md:h-8 px-2 rounded-md border border-border-strong bg-surface text-xs text-text disabled:bg-bg"
+                [ngModel]="parroquiasSortBy()"
+                (ngModelChange)="alCambiarOrdenParroquias($event)"
+              >
+                <option value="nombre">Ordenar: Nombre</option>
+                <option value="totalHitos">Ordenar: Hitos</option>
+              </select>
+              <button
+                type="button"
+                [disabled]="!municipioSeleccionado()"
+                class="inline-flex items-center justify-center h-9 w-9 md:h-8 md:w-8 rounded-md border border-border-strong bg-surface text-text-muted hover:text-text hover:bg-bg disabled:opacity-40"
+                aria-label="Invertir orden de parroquias"
+                (click)="invertirOrdenParroquias()"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  {{ parroquiasOrder() === 'ASC' ? 'arrow_upward' : 'arrow_downward' }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="divide-y divide-border min-h-[260px]" [attr.aria-busy]="parroquiasCargando()">
+            @if (!municipioSeleccionado()) {
+              <div class="p-8 text-center text-sm text-text-muted flex flex-col items-center gap-2">
+                <span class="material-symbols-outlined text-[28px]" aria-hidden="true">touch_app</span>
+                <p>Selecciona un municipio para explorar sus parroquias.</p>
+              </div>
+            } @else if (parroquiasError(); as err) {
+              <div role="alert" class="p-5 text-center space-y-2">
+                <p class="text-sm text-danger">{{ err }}</p>
+                <button
+                  type="button"
+                  class="px-3 py-1.5 rounded-md bg-primary text-white text-xs font-medium"
+                  (click)="cargarParroquias()"
+                >
+                  Reintentar
+                </button>
+              </div>
+            } @else if (parroquiasCargando()) {
+              @for (item of [1, 2, 3, 4]; track item) {
+                <div class="px-4 py-3 space-y-1.5">
+                  <div class="h-4 w-2/3 rounded bg-border/70 animate-pulse"></div>
+                  <div class="h-3 w-1/3 rounded bg-border/50 animate-pulse"></div>
+                </div>
+              }
+            } @else if (parroquias().length === 0) {
+              <div class="p-6 text-center space-y-2 text-sm text-text-muted">
+                <p>{{ parroquiasBusqueda() ? 'Ninguna parroquia coincide con tu búsqueda.' : 'Aún no hay parroquias registradas en este municipio.' }}</p>
+                @if (parroquiasBusqueda()) {
+                  <button
+                    type="button"
+                    class="px-3 py-1.5 rounded-md border border-border-strong text-xs text-text hover:bg-bg"
+                    (click)="alBuscarParroquias('')"
+                  >
+                    Limpiar búsqueda
+                  </button>
+                }
+              </div>
+            } @else {
+              @for (par of parroquias(); track par.id) {
+                <div
+                  class="flex items-center justify-between gap-2 px-3 py-2 transition-colors"
+                  [class.bg-primary]="parroquiaSeleccionada()?.id === par.id"
+                  [class.text-white]="parroquiaSeleccionada()?.id === par.id"
+                  [class.hover:bg-primary-soft/60]="parroquiaSeleccionada()?.id !== par.id"
+                >
+                  <button
+                    type="button"
+                    class="flex-1 text-left min-w-0 py-1 px-1 rounded"
+                    [attr.aria-current]="parroquiaSeleccionada()?.id === par.id ? 'true' : null"
+                    (click)="seleccionarParroquia(par)"
+                  >
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-sm font-medium truncate">{{ par.nombre }}</span>
+                      @if (par.ocurrenciasNombre > 1) {
+                        <span
+                          class="px-1.5 py-0.5 rounded-full font-mono text-[11px] border"
+                          [class.bg-white/15]="parroquiaSeleccionada()?.id === par.id"
+                          [class.border-white/30]="parroquiaSeleccionada()?.id === par.id"
+                          [class.text-white]="parroquiaSeleccionada()?.id === par.id"
+                          [class.bg-info-bg]="parroquiaSeleccionada()?.id !== par.id"
+                          [class.border-info/30]="parroquiaSeleccionada()?.id !== par.id"
+                          [class.text-info]="parroquiaSeleccionada()?.id !== par.id"
+                        >
+                          en {{ par.ocurrenciasNombre }} municipios
+                        </span>
+                      }
+                    </div>
+                    <p
+                      class="text-xs font-mono"
+                      [class.text-white/80]="parroquiaSeleccionada()?.id === par.id"
+                      [class.text-text-muted]="parroquiaSeleccionada()?.id !== par.id"
+                    >
+                      {{ par.totalHitos }} {{ par.totalHitos === 1 ? 'hito' : 'hitos' }}
+                    </p>
+                  </button>
+
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      class="inline-flex items-center justify-center min-h-10 min-w-10 md:min-h-8 md:min-w-8 rounded transition-colors"
+                      [class.text-white/90]="parroquiaSeleccionada()?.id === par.id"
+                      [class.hover:bg-white/15]="parroquiaSeleccionada()?.id === par.id"
+                      [class.text-text-muted]="parroquiaSeleccionada()?.id !== par.id"
+                      [class.hover:text-primary]="parroquiaSeleccionada()?.id !== par.id"
+                      [attr.aria-label]="'Editar parroquia ' + par.nombre"
+                      (click)="abrirModalEditarParroquia(par)"
+                    >
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex items-center justify-center min-h-10 min-w-10 md:min-h-8 md:min-w-8 rounded transition-colors"
+                      [class.text-white/90]="parroquiaSeleccionada()?.id === par.id"
+                      [class.hover:bg-white/15]="parroquiaSeleccionada()?.id === par.id"
+                      [class.text-text-muted]="parroquiaSeleccionada()?.id !== par.id"
+                      [class.hover:text-danger]="parroquiaSeleccionada()?.id !== par.id"
+                      [attr.aria-label]="'Eliminar parroquia ' + par.nombre"
+                      (click)="solicitarEliminarParroquia(par)"
+                    >
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                    </button>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+
+          <div class="px-3 py-2 border-t border-border bg-bg/30 flex items-center justify-between text-xs text-text-muted font-mono">
+            <span>{{ formatearRango(parroquiasTotal(), parroquiasPage(), parroquiasLimit) }}</span>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="inline-flex items-center justify-center h-8 w-8 rounded border border-border-strong bg-surface text-text disabled:opacity-40"
+                aria-label="Página anterior de parroquias"
+                [disabled]="!municipioSeleccionado() || parroquiasCargando() || parroquiasPage() <= 1"
+                (click)="cambiarPaginaParroquias(parroquiasPage() - 1)"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
+              </button>
+              <button
+                type="button"
+                class="inline-flex items-center justify-center h-8 w-8 rounded border border-border-strong bg-surface text-text disabled:opacity-40"
+                aria-label="Página siguiente de parroquias"
+                [disabled]="!municipioSeleccionado() || parroquiasCargando() || parroquiasPage() >= parroquiasTotalPaginas()"
+                (click)="cambiarPaginaParroquias(parroquiasPage() + 1)"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tarjeta inferior de Parroquia seleccionada + slot de integración 03-hitos -->
+      @if (parroquiaSeleccionada(); as parroquia) {
+        <section class="bg-surface border border-border rounded-lg shadow-card p-5 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold text-text">{{ parroquia.nombre }}</h2>
+              <p class="text-sm text-text-muted">
+                Parroquia · Municipio {{ parroquia.nombreMunicipio }} · Estado {{ parroquia.nombreEstado }}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-3.5 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg transition-colors"
+              (click)="abrirModalEditarParroquia(parroquia)"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+              <span>Editar parroquia</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="p-3.5 rounded-md border border-border bg-bg/50">
+              <p class="text-2xl font-bold font-mono text-text">{{ parroquia.resumenHitos.total }}</p>
+              <p class="text-xs text-text-muted mt-0.5">Hitos registrados</p>
+            </div>
+            <div class="p-3.5 rounded-md border border-border bg-hito-disponible-bg/40">
+              <p class="text-2xl font-bold font-mono text-hito-disponible">
+                {{ parroquia.resumenHitos.disponibles }}
+              </p>
+              <p class="text-xs text-text-muted mt-0.5">Disponibles</p>
+            </div>
+            <div class="p-3.5 rounded-md border border-border bg-hito-restauracion-bg/40">
+              <p class="text-2xl font-bold font-mono text-hito-restauracion">
+                {{ parroquia.resumenHitos.enRestauracion }}
+              </p>
+              <p class="text-xs text-text-muted mt-0.5">En restauración</p>
+            </div>
+            <div class="p-3.5 rounded-md border border-border bg-hito-clausurado-bg/40">
+              <p class="text-2xl font-bold font-mono text-hito-clausurado">
+                {{ parroquia.resumenHitos.clausurados }}
+              </p>
+              <p class="text-xs text-text-muted mt-0.5">Clausurados</p>
+            </div>
+          </div>
+
+          <!-- Slot reservado para feature/03-hitos-patrimoniales -->
+          <div
+            data-slot="hitos-parroquia"
+            class="rounded-md border border-dashed border-border-strong bg-bg/50 p-5 text-center space-y-1.5"
+          >
+            <span class="material-symbols-outlined text-[24px] text-text-muted" aria-hidden="true">
+              location_on
+            </span>
+            <p class="text-sm font-medium text-text">Catálogo de hitos patrimoniales</p>
+            <p class="text-xs text-text-muted">
+              El listado detallado y el registro de hitos de esta parroquia se integrarán con el módulo de Hitos Patrimoniales (feature/03-hitos-patrimoniales).
+            </p>
+          </div>
+        </section>
+      }
+    </section>
+  }
+
+  <!-- PESTAÑA 2: CATÁLOGO DE HORARIOS -->
+  @if (pestanaActiva() === 'horarios') {
+    <section aria-labelledby="tab-horarios" class="space-y-4">
+      <app-data-table
+        tituloTabla="Catálogo maestro de horarios"
+        [datos]="horarios()"
+        [columnas]="columnasHorarios"
+        [total]="horariosTotal()"
+        [page]="horariosPage()"
+        [limit]="horariosLimit()"
+        [sortBy]="horariosSortBy()"
+        [order]="horariosOrder()"
+        [busqueda]="horariosBusqueda()"
+        placeholderBusqueda="Buscar por día u hora (ej. 08:00)…"
+        [cargando]="horariosCargando()"
+        [error]="horariosError()"
+        [tieneFiltrosActivos]="tieneFiltrosHorarios()"
+        mensajeVacio="Aún no hay horarios registrados."
+        mensajeSinResultados="Ningún horario coincide con los filtros actuales."
+        (cambioPaginacion)="alCambiarPaginacionHorarios($event)"
+        (cambioOrden)="alCambiarOrdenHorarios($event)"
+        (cambioBusqueda)="alBuscarHorarios($event)"
+        (limpiarFiltros)="limpiarFiltrosHorarios()"
+        (reintentar)="cargarHorarios()"
+      >
+        <div accionesTabla class="flex flex-wrap items-center gap-2">
+          <label for="filtro-dia-horario" class="sr-only">Filtrar por día de la semana</label>
+          <select
+            id="filtro-dia-horario"
+            class="h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+            [ngModel]="horariosFiltroDia()"
+            (ngModelChange)="alFiltrarDiaHorarios($event)"
+          >
+            <option value="">Todos los días</option>
+            @for (dia of diasSemana; track dia.valor) {
+              <option [value]="dia.valor">{{ dia.etiqueta }}</option>
+            }
+          </select>
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
+            (click)="abrirModalNuevoHorario()"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span>Nuevo horario</span>
+          </button>
+        </div>
+      </app-data-table>
+    </section>
+  }
+</div>
+
+<!-- MODAL ESTADO -->
+@if (modalEstadoAbierto()) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-estado"
+      class="w-full max-w-[560px] bg-surface border border-border rounded-lg shadow-modal overflow-hidden"
+    >
+      <div class="px-5 py-4 border-b border-border flex items-center justify-between">
+        <h2 id="titulo-modal-estado" class="text-lg font-semibold text-text">
+          {{ estadoEditando() ? 'Editar estado' : 'Registrar nuevo estado' }}
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar modal"
+          class="p-1.5 rounded text-text-muted hover:text-text hover:bg-bg"
+          (click)="modalEstadoAbierto.set(false)"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="p-5 space-y-4 max-h-[75vh] overflow-y-auto" (ngSubmit)="guardarEstado()">
+        @if (errorModalEstado(); as err) {
+          <div role="alert" class="px-3.5 py-2.5 rounded-md bg-danger-bg text-danger text-sm flex items-start gap-2">
+            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <span>{{ err }}</span>
+          </div>
+        }
+
+        <div class="space-y-1.5">
+          <label for="input-estado-nombre" class="block text-sm font-medium text-text">
+            Nombre del estado <span class="text-text-muted font-normal">(obligatorio)</span>
+          </label>
+          <input
+            id="input-estado-nombre"
+            name="estadoNombre"
+            type="text"
+            maxlength="50"
+            required
+            class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+            [ngModel]="formEstadoNombre()"
+            (ngModelChange)="formEstadoNombre.set($event)"
+          />
+        </div>
+
+        @if (!estadoEditando()) {
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-medium text-text">
+                Municipios iniciales <span class="text-text-muted font-normal">(mínimo 1 · RR-01)</span>
+              </span>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                (click)="agregarCampoMunicipioInicial()"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                <span>Agregar otro municipio</span>
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              @for (mun of formEstadoMunicipios(); track $index) {
+                <div class="flex items-center gap-2">
+                  <label [for]="'input-mun-inicial-' + $index" class="sr-only">
+                    Municipio inicial {{ $index + 1 }}
+                  </label>
+                  <input
+                    [id]="'input-mun-inicial-' + $index"
+                    [name]="'munInicial' + $index"
+                    type="text"
+                    maxlength="80"
+                    placeholder="Nombre del municipio inicial"
+                    class="flex-1 h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+                    [ngModel]="mun"
+                    (ngModelChange)="actualizarMunicipioInicial($index, $event)"
+                  />
+                  <button
+                    type="button"
+                    class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-md border border-border-strong text-text-muted hover:text-danger disabled:opacity-40"
+                    aria-label="Quitar municipio inicial"
+                    [disabled]="formEstadoMunicipios().length <= 1"
+                    (click)="quitarMunicipioInicial($index)"
+                  >
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="pt-3 border-t border-border flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg"
+            [disabled]="guardandoEstado()"
+            (click)="modalEstadoAbierto.set(false)"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+            [disabled]="guardandoEstado()"
+            [attr.aria-busy]="guardandoEstado()"
+          >
+            {{ guardandoEstado() ? 'Guardando…' : 'Guardar estado' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- MODAL MUNICIPIO -->
+@if (modalMunicipioAbierto()) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-municipio"
+      class="w-full max-w-[480px] bg-surface border border-border rounded-lg shadow-modal overflow-hidden"
+    >
+      <div class="px-5 py-4 border-b border-border flex items-center justify-between">
+        <h2 id="titulo-modal-municipio" class="text-lg font-semibold text-text">
+          {{ municipioEditando() ? 'Editar municipio' : 'Nuevo municipio' }}
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar modal"
+          class="p-1.5 rounded text-text-muted hover:text-text hover:bg-bg"
+          (click)="modalMunicipioAbierto.set(false)"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="p-5 space-y-4" (ngSubmit)="guardarMunicipio()">
+        @if (errorModalMunicipio(); as err) {
+          <div role="alert" class="px-3.5 py-2.5 rounded-md bg-danger-bg text-danger text-sm flex items-start gap-2">
+            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <span>{{ err }}</span>
+          </div>
+        }
+
+        @if (municipioEditando() && estadosSelect().length > 0) {
+          <div class="space-y-1.5">
+            <label for="select-municipio-estado" class="block text-sm font-medium text-text">
+              Estado <span class="text-text-muted font-normal">(obligatorio)</span>
+            </label>
+            <select
+              id="select-municipio-estado"
+              name="municipioEstado"
+              class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+              [ngModel]="formMunicipioEstadoId()"
+              (ngModelChange)="formMunicipioEstadoId.set(+$event)"
+            >
+              @for (est of estadosSelect(); track est.id) {
+                <option [value]="est.id">{{ est.nombre }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="space-y-1.5">
+          <label for="input-municipio-nombre" class="block text-sm font-medium text-text">
+            Nombre del municipio <span class="text-text-muted font-normal">(obligatorio)</span>
+          </label>
+          <input
+            id="input-municipio-nombre"
+            name="municipioNombre"
+            type="text"
+            maxlength="80"
+            required
+            class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+            [ngModel]="formMunicipioNombre()"
+            (ngModelChange)="formMunicipioNombre.set($event)"
+          />
+        </div>
+
+        <div class="pt-3 border-t border-border flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg"
+            [disabled]="guardandoMunicipio()"
+            (click)="modalMunicipioAbierto.set(false)"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+            [disabled]="guardandoMunicipio()"
+            [attr.aria-busy]="guardandoMunicipio()"
+          >
+            {{ guardandoMunicipio() ? 'Guardando…' : 'Guardar municipio' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- MODAL PARROQUIA -->
+@if (modalParroquiaAbierto()) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-parroquia"
+      class="w-full max-w-[480px] bg-surface border border-border rounded-lg shadow-modal overflow-hidden"
+    >
+      <div class="px-5 py-4 border-b border-border flex items-center justify-between">
+        <h2 id="titulo-modal-parroquia" class="text-lg font-semibold text-text">
+          {{ parroquiaEditando() ? 'Editar parroquia' : 'Nueva parroquia' }}
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar modal"
+          class="p-1.5 rounded text-text-muted hover:text-text hover:bg-bg"
+          (click)="modalParroquiaAbierto.set(false)"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="p-5 space-y-4" (ngSubmit)="guardarParroquia()">
+        @if (errorModalParroquia(); as err) {
+          <div role="alert" class="px-3.5 py-2.5 rounded-md bg-danger-bg text-danger text-sm flex items-start gap-2">
+            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <span>{{ err }}</span>
+          </div>
+        }
+
+        <div class="space-y-1.5">
+          <label for="input-parroquia-nombre" class="block text-sm font-medium text-text">
+            Nombre de la parroquia <span class="text-text-muted font-normal">(obligatorio)</span>
+          </label>
+          <input
+            id="input-parroquia-nombre"
+            name="parroquiaNombre"
+            type="text"
+            maxlength="80"
+            required
+            class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+            [ngModel]="formParroquiaNombre()"
+            (ngModelChange)="formParroquiaNombre.set($event)"
+          />
+        </div>
+
+        <div class="pt-3 border-t border-border flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg"
+            [disabled]="guardandoParroquia()"
+            (click)="modalParroquiaAbierto.set(false)"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+            [disabled]="guardandoParroquia()"
+            [attr.aria-busy]="guardandoParroquia()"
+          >
+            {{ guardandoParroquia() ? 'Guardando…' : 'Guardar parroquia' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- MODAL HORARIO -->
+@if (modalHorarioAbierto()) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-horario"
+      class="w-full max-w-[480px] bg-surface border border-border rounded-lg shadow-modal overflow-hidden"
+    >
+      <div class="px-5 py-4 border-b border-border flex items-center justify-between">
+        <h2 id="titulo-modal-horario" class="text-lg font-semibold text-text">
+          {{ horarioEditando() ? 'Editar horario' : 'Nuevo horario' }}
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar modal"
+          class="p-1.5 rounded text-text-muted hover:text-text hover:bg-bg"
+          (click)="modalHorarioAbierto.set(false)"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="p-5 space-y-4" (ngSubmit)="guardarHorario()">
+        @if (errorModalHorario(); as err) {
+          <div role="alert" class="px-3.5 py-2.5 rounded-md bg-danger-bg text-danger text-sm flex items-start gap-2">
+            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <span>{{ err }}</span>
+          </div>
+        }
+
+        <div class="space-y-1.5">
+          <label for="select-horario-dia" class="block text-sm font-medium text-text">
+            Día de la semana <span class="text-text-muted font-normal">(obligatorio)</span>
+          </label>
+          <select
+            id="select-horario-dia"
+            name="horarioDia"
+            class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+            [ngModel]="formHorarioDia()"
+            (ngModelChange)="formHorarioDia.set($event)"
+          >
+            @for (dia of diasSemana; track dia.valor) {
+              <option [value]="dia.valor">{{ dia.etiqueta }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <label for="input-horario-apertura" class="block text-sm font-medium text-text">
+              Hora de apertura <span class="text-text-muted font-normal">(obligatorio)</span>
+            </label>
+            <input
+              id="input-horario-apertura"
+              name="horarioApertura"
+              type="time"
+              required
+              class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm font-mono text-text"
+              [ngModel]="formHorarioApertura()"
+              (ngModelChange)="formHorarioApertura.set($event)"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="input-horario-cierre" class="block text-sm font-medium text-text">
+              Hora de cierre <span class="text-text-muted font-normal">(obligatorio)</span>
+            </label>
+            <input
+              id="input-horario-cierre"
+              name="horarioCierre"
+              type="time"
+              required
+              class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm font-mono text-text"
+              [ngModel]="formHorarioCierre()"
+              (ngModelChange)="formHorarioCierre.set($event)"
+            />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-border flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg"
+            [disabled]="guardandoHorario()"
+            (click)="modalHorarioAbierto.set(false)"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+            [disabled]="guardandoHorario()"
+            [attr.aria-busy]="guardandoHorario()"
+          >
+            {{ guardandoHorario() ? 'Guardando…' : 'Guardar horario' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- MODAL CONFIRMACIÓN DE BAJA -->
+@if (modalBaja(); as baja) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-baja"
+      class="w-full max-w-[480px] bg-surface border border-border rounded-lg shadow-modal overflow-hidden"
+    >
+      <div class="px-5 py-4 border-b border-border flex items-center justify-between">
+        <h2 id="titulo-modal-baja" class="text-lg font-semibold text-text">{{ baja.titulo }}</h2>
+        <button
+          type="button"
+          aria-label="Cerrar confirmación"
+          class="p-1.5 rounded text-text-muted hover:text-text hover:bg-bg"
+          [disabled]="eliminando()"
+          (click)="modalBaja.set(null)"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-text-muted">{{ baja.descripcion }}</p>
+
+        @if (errorModalBaja(); as err) {
+          <div role="alert" class="px-3.5 py-2.5 rounded-md bg-danger-bg text-danger text-sm flex items-start gap-2">
+            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <span>{{ err }}</span>
+          </div>
+        }
+
+        <div class="pt-3 border-t border-border flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg"
+            [disabled]="eliminando()"
+            (click)="modalBaja.set(null)"
+          >
+            Conservar
+          </button>
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-danger text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+            [disabled]="eliminando()"
+            [attr.aria-busy]="eliminando()"
+            (click)="confirmarEliminacion()"
+          >
+            {{ eliminando() ? 'Eliminando…' : 'Eliminar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

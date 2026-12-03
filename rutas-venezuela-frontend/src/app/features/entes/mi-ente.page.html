@@ -1,0 +1,163 @@
+<div class="space-y-6">
+  <nav aria-label="Ruta de navegación" class="text-xs text-text-muted flex items-center gap-1.5">
+    <span>Institución</span>
+    <span aria-hidden="true">/</span>
+    <span class="text-text font-medium">Datos del ente</span>
+  </nav>
+
+  @if (error(); as err) {
+    <div role="alert" class="p-6 rounded-lg bg-danger-bg border border-danger/30 text-center space-y-3">
+      <p class="text-sm font-semibold text-danger">No se pudo cargar la ficha institucional</p>
+      <p class="text-sm text-text">{{ err }}</p>
+      <button
+        type="button"
+        class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover"
+        (click)="cargarDatos()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (cargando()) {
+    <div class="space-y-4" aria-busy="true">
+      <div class="h-8 w-1/2 rounded bg-border/70 animate-pulse"></div>
+      <div class="h-36 rounded-lg bg-border/50 animate-pulse"></div>
+      <div class="h-48 rounded-lg bg-border/50 animate-pulse"></div>
+    </div>
+  } @else if (ente(); as datos) {
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-[22px] leading-[30px] font-bold text-text">{{ datos.denominacion }}</h1>
+        <p class="text-sm text-text-muted">Ficha institucional y competencias municipales (solo lectura)</p>
+      </div>
+      <app-ente-nivel-badge [nivel]="datos.nivelTerritorial" />
+    </div>
+
+    <!-- Ficha institucional -->
+    <section class="bg-surface border border-border rounded-lg shadow-card p-5">
+      <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div>
+          <dt class="text-xs uppercase tracking-wide text-text-muted">RIF institucional</dt>
+          <dd class="mt-1 font-mono font-semibold text-text">{{ datos.rif }}</dd>
+        </div>
+
+        <div>
+          <dt class="text-xs uppercase tracking-wide text-text-muted">Funcionario enlace</dt>
+          <dd class="mt-1 font-medium text-text">{{ datos.funcionarioEnlace }}</dd>
+        </div>
+
+        <div class="md:col-span-2">
+          <dt class="text-xs uppercase tracking-wide text-text-muted">
+            Decreto oficial de adscripción patrimonial
+          </dt>
+          <dd class="mt-1 text-text">{{ datos.decretoAdscripcion }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- KPIs de competencia -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="bg-surface border border-border rounded-lg shadow-card p-4">
+        <p class="text-2xl font-bold font-mono text-primary">{{ datos.resumen.totalMunicipios }}</p>
+        <p class="text-xs text-text-muted mt-0.5">Municipios bajo competencia</p>
+      </div>
+
+      <div class="bg-surface border border-border rounded-lg shadow-card p-4">
+        <p class="text-2xl font-bold font-mono text-text">{{ datos.resumen.totalHitosCompetencia }}</p>
+        <p class="text-xs text-text-muted mt-0.5">Hitos patrimoniales en competencia</p>
+      </div>
+    </div>
+
+    <!-- Tabla / listado de competencias -->
+    <section class="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
+      <div class="p-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 class="text-base font-semibold text-text">Municipios bajo competencia</h2>
+
+        @if (datos.competencias.length > 0) {
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="mi-ente-buscar" class="sr-only">Buscar municipio o estado</label>
+            <input
+              id="mi-ente-buscar"
+              type="search"
+              placeholder="Buscar municipio o estado…"
+              class="h-10 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+              [ngModel]="busqueda()"
+              (ngModelChange)="busqueda.set($event)"
+            />
+
+            <label for="mi-ente-estado" class="sr-only">Filtrar por estado</label>
+            <select
+              id="mi-ente-estado"
+              class="h-10 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+              [ngModel]="filtroEstado()"
+              (ngModelChange)="filtroEstado.set($event)"
+            >
+              <option value="">Todos los estados</option>
+              @for (est of estadosDisponibles(); track est.id) {
+                <option [value]="est.id">{{ est.nombre }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+
+      @if (datos.competencias.length === 0) {
+        <div class="p-8 text-center text-sm text-text-muted">
+          Este ente público aún no tiene municipios de competencia registrados.
+        </div>
+      } @else if (competenciasFiltradas().length === 0) {
+        <div class="p-8 text-center space-y-2 text-sm text-text-muted">
+          <p>Ningún municipio coincide con los filtros actuales.</p>
+          <button
+            type="button"
+            class="px-3 py-1.5 rounded-md border border-border-strong text-xs text-text hover:bg-bg"
+            (click)="limpiarFiltros()"
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      } @else {
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full border-collapse text-left text-sm">
+            <caption class="sr-only">Municipios bajo competencia del ente público</caption>
+            <thead>
+              <tr class="bg-bg border-b border-border">
+                <th scope="col" class="px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-text-muted">
+                  Estado
+                </th>
+                <th scope="col" class="px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-text-muted">
+                  Municipio
+                </th>
+                <th scope="col" class="px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-text-muted text-right">
+                  Hitos registrados
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (comp of competenciasFiltradas(); track comp.idMunicipio) {
+                <tr class="h-12 border-b border-border last:border-b-0 hover:bg-primary-soft/50">
+                  <td class="px-4 py-3 text-text">{{ comp.nombreEstado }}</td>
+                  <td class="px-4 py-3 font-medium text-text">{{ comp.nombreMunicipio }}</td>
+                  <td class="px-4 py-3 font-mono text-right text-text">{{ comp.totalHitos }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="md:hidden divide-y divide-border">
+          @for (comp of competenciasFiltradas(); track comp.idMunicipio) {
+            <div class="p-4 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-medium text-text">{{ comp.nombreMunicipio }}</p>
+                <p class="text-xs text-text-muted">{{ comp.nombreEstado }}</p>
+              </div>
+              <span class="font-mono text-sm font-semibold text-text">
+                {{ comp.totalHitos }} {{ comp.totalHitos === 1 ? 'hito' : 'hitos' }}
+              </span>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>
