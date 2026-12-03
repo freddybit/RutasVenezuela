@@ -18,15 +18,27 @@
         <p class="text-sm text-text-muted">{{ subtituloPagina() }}</p>
       </div>
 
-      @if (esAdministrador()) {
-        <a
-          routerLink="/hitos/nuevo"
-          class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors shrink-0"
-        >
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
-          <span>Registrar hito</span>
-        </a>
-      }
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        @if (esAdministrador() || esEntePublico()) {
+          <a
+            routerLink="/reportes/afluencia"
+            class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-3.5 rounded-md border border-border bg-surface text-text text-sm font-medium hover:bg-bg transition-colors"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+            <span>Reporte 3D</span>
+          </a>
+        }
+
+        @if (esAdministrador()) {
+          <a
+            routerLink="/hitos/nuevo"
+            class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span>Registrar hito</span>
+          </a>
+        }
+      </div>
     </div>
 
     <!-- Pestañas (solo administrador, D-25) -->

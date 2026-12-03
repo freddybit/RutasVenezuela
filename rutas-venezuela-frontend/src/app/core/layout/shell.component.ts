@@ -73,11 +73,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         icono: 'badge',
       },
       {
-        etiqueta: 'Rutas turísticas',
-        ruta: '/rutas',
-        icono: 'route',
-      },
-      {
         etiqueta: 'Credenciales digitales',
         ruta: '/credenciales',
         icono: 'qr_code_2',
@@ -184,6 +179,22 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     ],
   },
   {
+    titulo: 'MIS REPORTES',
+    roles: ['visitante'],
+    items: [
+      {
+        etiqueta: 'Mi expediente',
+        ruta: '/reportes/expediente',
+        icono: 'description',
+      },
+      {
+        etiqueta: 'Progreso en rutas',
+        ruta: '/reportes/cobertura-rutas',
+        icono: 'timeline',
+      },
+    ],
+  },
+  {
     titulo: 'OPERACIÓN',
     roles: ['guia'],
     items: [
@@ -238,11 +249,22 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     roles: ['administrador', 'ente_publico', 'guia', 'comercio'],
     items: [
       {
+        etiqueta: 'Expediente visitante',
+        ruta: '/reportes/expediente',
+        icono: 'description',
+        roles: ['administrador'],
+      },
+      {
+        etiqueta: 'Cobertura de rutas',
+        ruta: '/reportes/cobertura-rutas',
+        icono: 'timeline',
+        roles: ['administrador', 'ente_publico', 'guia'],
+      },
+      {
         etiqueta: 'Afluencia turística',
         ruta: '/reportes/afluencia',
         icono: 'groups',
-        roles: ['ente_publico'],
-        deshabilitado: true,
+        roles: ['administrador', 'ente_publico'],
       },
       {
         etiqueta: 'Monitoreo de vías',

@@ -178,6 +178,33 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/resenas/resenas.page').then((m) => m.ResenasPageComponent),
       },
+      {
+        path: 'reportes/expediente',
+        canActivate: [rolGuard],
+        data: { roles: ['visitante', 'administrador'] },
+        loadComponent: () =>
+          import('./features/reportes/expediente-reporte.page').then(
+            (m) => m.ExpedienteReportePageComponent,
+          ),
+      },
+      {
+        path: 'reportes/cobertura-rutas',
+        canActivate: [rolGuard],
+        data: { roles: ['visitante', 'guia', 'administrador', 'ente_publico'] },
+        loadComponent: () =>
+          import('./features/reportes/cobertura-rutas-reporte.page').then(
+            (m) => m.CoberturaRutasReportePageComponent,
+          ),
+      },
+      {
+        path: 'reportes/afluencia',
+        canActivate: [rolGuard],
+        data: { roles: ['administrador', 'ente_publico'] },
+        loadComponent: () =>
+          import('./features/reportes/afluencia-hitos-reporte.page').then(
+            (m) => m.AfluenciaHitosReportePageComponent,
+          ),
+      },
     ],
   },
   {

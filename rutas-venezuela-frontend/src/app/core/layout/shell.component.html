@@ -143,10 +143,10 @@
                         class="flex items-center gap-2.5 min-h-11 lg:min-h-9 px-3 py-1.5 rounded-r-md text-sm text-text hover:bg-primary-soft/60 transition-colors"
                         (click)="cerrarMenuMovil()"
                       >
-                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">
                           {{ item.icono }}
                         </span>
-                        <span>{{ item.etiqueta }}</span>
+                        <span class="truncate">{{ item.etiqueta }}</span>
                       </a>
                     }
                   </li>

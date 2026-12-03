@@ -7,16 +7,28 @@
       <h1 class="text-2xl font-bold text-text mt-0.5">{{ tituloPagina() }}</h1>
     </div>
 
-    @if (puedeCrear()) {
-      <button
-        type="button"
-        (click)="abrirModalNueva()"
-        class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover px-3.5 py-1.5 text-sm font-medium text-white"
-      >
-        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_road</span>
-        <span>{{ esAdministrador() ? '+ Nueva ruta fija' : '+ Crear ruta personalizada' }}</span>
-      </button>
-    }
+    <div class="flex flex-wrap items-center gap-2">
+      @if (puedeVerReporteCobertura()) {
+        <a
+          routerLink="/reportes/cobertura-rutas"
+          class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md border border-border bg-surface px-3.5 py-1.5 text-sm font-medium text-text hover:bg-bg"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+          <span>Reporte cobertura</span>
+        </a>
+      }
+
+      @if (puedeCrear()) {
+        <button
+          type="button"
+          (click)="abrirModalNueva()"
+          class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover px-3.5 py-1.5 text-sm font-medium text-white"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_road</span>
+          <span>{{ esAdministrador() ? '+ Nueva ruta fija' : '+ Crear ruta personalizada' }}</span>
+        </button>
+      }
+    </div>
   </div>
 
   @if (toastExito(); as toast) {

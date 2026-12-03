@@ -21,6 +21,17 @@
         </button>
       }
 
+      @if (esVisitante() || esAdministrador()) {
+        <a
+          routerLink="/reportes/expediente"
+          [queryParams]="esVisitante() ? null : { visitante: visitanteSeleccionadoId() }"
+          class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md border border-border bg-surface px-3.5 py-1.5 text-sm font-medium text-text hover:bg-bg transition-colors"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+          <span>Expediente PDF</span>
+        </a>
+      }
+
       @if (esVisitante()) {
         <a
           routerLink="/perfil"

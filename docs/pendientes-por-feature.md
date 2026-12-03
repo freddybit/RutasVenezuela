@@ -11,7 +11,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
    - Revisar el cambio local sin commitear en `rutas-venezuela-frontend/angular.json` (clave `"analytics"` generada por Angular CLI: commitear o revertir).
 2. **Registro de decisiones (`docs/decisiones.md`):**
    - *(Completado)* `D-24` (alcance aprobado de `02-territorio-y-entes` y separación de `01b-administradores`) ya quedó asentada en `docs/decisiones.md`.
-   - Definir el mecanismo concreto de exportación a PDF en Angular para `D-23` (`@media print` / `window.print()` vs. librería cliente como `pdfmake` o `jsPDF`) antes de comenzar la Ola 3 de reportes (`13`–`15`).
+   - *(Completado en `D-30`)* Mecanismo único de exportación a PDF en Angular para `D-23` definido mediante `jspdf` + `jspdf-autotable` (`PdfExportService`).
 3. **Sincronización de la migración a `TIME(0)` y `paso.validado` en Supabase:**
    - La migración de las 8 columnas de hora pura de `TIMESTAMP` a `TIME(0)` **ya se aplicó** en los scripts SQL. Asimismo, `paso.validado BOOLEAN NOT NULL DEFAULT TRUE` ya quedó sincronizado en `sql/create.sql` (`D-25`) y aplicado en la instancia viva de Supabase.
 4. **Orquestación local (`rutas-venezuela-backend/docker-compose.yml`):**
@@ -40,7 +40,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | `11-incidencias-en-ruta` | Freddy | Por iniciar | No | Pendiente | `RR-42`…`RR-45` + seguridad en `freddy_fernandez_*.sql` | No |
 | `12-recorridos-credenciales-y-resenas` | Gabriel | Implementada (`feature/12-recorridos-credenciales-y-resenas`) | Sí (`Completada`) | Sí (`recorridos-credenciales-y-resenas.md`) | Completo en `gabriel_bracho_*.sql` (`D-28`) | Listo |
 | `13-reportes-cobertura-e-historial` | Freddy | Por iniciar | No | Pendiente (`REP-04`…`06`) | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
-| `14-reportes-pasaporte-y-rutas` | Gabriel | Por iniciar | No | Pendiente (`REP-01`…`03`) | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
+| `14-reportes-pasaporte-y-rutas` | Gabriel | Implementada (`feature/14-reportes-pasaporte-y-rutas`) | Sí (`Completada`) | Sí (`reportes-pasaporte-y-rutas.md`) | Consultas solo lectura (`D-23`, `D-30`) | Listo |
 | `15-reportes-infraestructura-y-liquidacion` | Diego | Por iniciar | No | Pendiente (`REP-07`…`09` sobre `M-09`…`M-11`) | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
 
 ---
@@ -151,8 +151,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 
 ### `feature/14-reportes-pasaporte-y-rutas` (Gabriel Bracho)
 - **Cubre:** `[REP-01]` Expediente del Visitante, Accesibilidad y Pasaporte, `[REP-02]` Auditoría de Rutas, Cobertura y Progreso, `[REP-03]` Catálogo Geográfico 3D y Afluencia de Hitos.
-- **Pendiente:**
-  - Spec, diseño UI (no tienen mockups propios en `M-01`…`M-11`), endpoints agregados en Backend y vistas nativas en Angular con exportación a PDF (`D-23`).
+- **Estado:** Implementada en `feature/14-reportes-pasaporte-y-rutas` (`docs/specs/14-reportes-pasaporte-y-rutas.md`, `docs/design/pantallas/reportes-pasaporte-y-rutas.md`, `ReportesModule`, `PdfExportService` con `jspdf` + `jspdf-autotable` [`D-30`], `/reportes/expediente`, `/reportes/cobertura-rutas`, `/reportes/afluencia`).
 
 ### `feature/15-reportes-infraestructura-y-liquidacion` (Diego Mirabal)
 - **Cubre:** `[REP-07]` (`[M-09]`), `[REP-08]` (`[M-10]`), `[REP-09]` (`[M-11]`).

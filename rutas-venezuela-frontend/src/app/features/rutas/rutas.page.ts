@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { flexRenderComponent } from '@tanstack/angular-table';
 import { AuthService } from '../../core/services/auth.service';
 import {
@@ -33,7 +33,7 @@ import { RutasService } from './services/rutas.service';
 @Component({
   selector: 'app-rutas-page',
   standalone: true,
-  imports: [FormsModule, DataTableComponent],
+  imports: [FormsModule, RouterLink, DataTableComponent],
   templateUrl: './rutas.page.html',
 })
 export class RutasPageComponent implements OnInit {
@@ -54,6 +54,7 @@ export class RutasPageComponent implements OnInit {
   readonly esVisitante = computed(() => this.rolActual() === 'visitante');
   readonly esGuia = computed(() => this.rolActual() === 'guia');
   readonly puedeCrear = computed(() => this.esAdministrador() || this.esVisitante());
+  readonly puedeVerReporteCobertura = computed(() => this.rolActual() !== 'comercio');
 
   readonly tituloPagina = computed(() => {
     const rol = this.rolActual();
