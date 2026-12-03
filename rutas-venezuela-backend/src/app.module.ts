@@ -4,6 +4,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { createTypeOrmOptions } from './config/typeorm.config.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { EntesModule } from './modules/entes/entes.module.js';
+import { TerritorioModule } from './modules/territorio/territorio.module.js';
 
 @Module({
   imports: [
@@ -15,6 +17,8 @@ import { AuthModule } from './modules/auth/auth.module.js';
       useFactory: createTypeOrmOptions,
     }),
     AuthModule,
+    TerritorioModule,
+    EntesModule,
   ],
   controllers: [AppController],
 })

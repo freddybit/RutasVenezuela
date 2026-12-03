@@ -35,9 +35,34 @@ describe('ShellComponent', () => {
 
     const titulos = fixture.componentInstance.seccionesVisibles().map((s) => s.titulo);
     expect(titulos).toContain('TERRITORIO');
+    expect(titulos).toContain('INSTITUCIONES');
     expect(titulos).toContain('SEGURIDAD');
     expect(titulos).not.toContain('MI CUENTA');
     expect(titulos).not.toContain('MI COMERCIO');
+
+    const territorio = fixture.componentInstance
+      .seccionesVisibles()
+      .find((s) => s.titulo === 'TERRITORIO');
+    expect(territorio?.items.find((i) => i.ruta === '/territorio')?.deshabilitado).toBeFalsy();
+  });
+
+  it('debe mostrar sección INSTITUCIÓN con Datos del ente habilitado para ente_publico', () => {
+    authService.establecerSesion({
+      id: 1,
+      idPerfil: 61,
+      rol: 'ente_publico',
+      nombre: 'Ana Beatriz Lozada',
+      subtitulo: 'MPPT',
+    });
+
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+
+    const secciones = fixture.componentInstance.seccionesVisibles();
+    const institucion = secciones.find((s) => s.titulo === 'INSTITUCIÓN');
+    expect(institucion).toBeDefined();
+    expect(institucion?.items[0].ruta).toBe('/mi-ente');
+    expect(institucion?.items[0].deshabilitado).toBeFalsy();
   });
 
   it('debe mostrar secciones de visitante y ocultar secciones administrativas', () => {

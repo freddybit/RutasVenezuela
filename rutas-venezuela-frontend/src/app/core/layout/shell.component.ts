@@ -34,7 +34,7 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     titulo: 'TERRITORIO',
     roles: ['administrador'],
     items: [
-      { etiqueta: 'División territorial', ruta: '/territorio', icono: 'map', deshabilitado: true },
+      { etiqueta: 'División territorial', ruta: '/territorio', icono: 'map' },
       { etiqueta: 'Catálogo de hitos', ruta: '/hitos', icono: 'location_on', deshabilitado: true },
       { etiqueta: 'Realidad aumentada', ruta: '/ra', icono: 'view_in_ar', deshabilitado: true },
     ],
@@ -61,7 +61,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Entes públicos',
         ruta: '/entes',
         icono: 'account_balance',
-        deshabilitado: true,
       },
     ],
   },
@@ -227,6 +226,17 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         icono: 'receipt_long',
         roles: ['guia', 'comercio'],
         deshabilitado: true,
+      },
+    ],
+  },
+  {
+    titulo: 'INSTITUCIÓN',
+    roles: ['ente_publico'],
+    items: [
+      {
+        etiqueta: 'Datos del ente',
+        ruta: '/mi-ente',
+        icono: 'account_balance',
       },
     ],
   },
