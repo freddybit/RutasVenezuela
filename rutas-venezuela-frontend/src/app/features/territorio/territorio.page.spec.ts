@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TerritorioPageComponent } from './territorio.page';
 
@@ -10,7 +11,7 @@ describe('TerritorioPageComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TerritorioPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
@@ -84,8 +85,38 @@ describe('TerritorioPageComponent', () => {
     comp.seleccionarParroquia(comp.parroquias()[0]);
     fixture.detectChanges();
 
+    const reqHitosParroquia = httpMock.expectOne((r) => r.url === '/api/hitos');
+    expect(reqHitosParroquia.request.params.get('idParroquia')).toBe('512');
+    reqHitosParroquia.flush({
+      data: [
+        {
+          id: 8,
+          nombre: 'Catedral Basílica Menor de Mérida',
+          descripcion: null,
+          estadoOperativo: 'disponible',
+          libreAcceso: true,
+          admiteActividades: true,
+          categorias: ['religioso', 'histórico'],
+          parroquia: { id: 512, nombre: 'El Sagrario' },
+          municipio: { id: 145, nombre: 'Libertador' },
+          estado: { id: 14, nombre: 'Mérida' },
+          ubicacion: {
+            id: 8,
+            latitud: 8.5979,
+            longitud: -71.1435,
+            elevacionSobreNivelMar: 1600,
+            alturaDentroEstructura: 0,
+          },
+          enMiCompetencia: false,
+        },
+      ],
+      meta: { page: 1, limit: 10, total: 1, totalPages: 1, sortBy: 'nombre', order: 'ASC' },
+    });
+    fixture.detectChanges();
+
     expect(el.textContent).toContain('El Sagrario');
     expect(el.textContent).toContain('Hitos registrados');
+    expect(el.textContent).toContain('Catedral Basílica Menor de Mérida');
     expect(el.querySelector('[data-slot="hitos-parroquia"]')).not.toBeNull();
   });
 

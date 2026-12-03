@@ -28,6 +28,38 @@ export const routes: Routes = [
           import('./features/territorio/territorio.page').then((m) => m.TerritorioPageComponent),
       },
       {
+        path: 'hitos',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['administrador', 'ente_publico', 'visitante', 'guia', 'comercio'],
+        },
+        loadComponent: () =>
+          import('./features/hitos/hitos.page').then((m) => m.HitosPageComponent),
+      },
+      {
+        path: 'hitos/nuevo',
+        canActivate: [rolGuard],
+        data: { roles: ['administrador'] },
+        loadComponent: () =>
+          import('./features/hitos/hito-form.page').then((m) => m.HitoFormPageComponent),
+      },
+      {
+        path: 'hitos/:id/editar',
+        canActivate: [rolGuard],
+        data: { roles: ['administrador'] },
+        loadComponent: () =>
+          import('./features/hitos/hito-form.page').then((m) => m.HitoFormPageComponent),
+      },
+      {
+        path: 'hitos/:id',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['administrador', 'ente_publico', 'visitante', 'guia', 'comercio'],
+        },
+        loadComponent: () =>
+          import('./features/hitos/hito-detalle.page').then((m) => m.HitoDetallePageComponent),
+      },
+      {
         path: 'entes',
         canActivate: [rolGuard],
         data: { roles: ['administrador'] },

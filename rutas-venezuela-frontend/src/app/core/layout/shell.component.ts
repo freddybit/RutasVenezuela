@@ -35,7 +35,7 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     roles: ['administrador'],
     items: [
       { etiqueta: 'División territorial', ruta: '/territorio', icono: 'map' },
-      { etiqueta: 'Catálogo de hitos', ruta: '/hitos', icono: 'location_on', deshabilitado: true },
+      { etiqueta: 'Catálogo de hitos', ruta: '/hitos', icono: 'location_on' },
       { etiqueta: 'Realidad aumentada', ruta: '/ra', icono: 'view_in_ar', deshabilitado: true },
     ],
   },
@@ -96,7 +96,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Hitos de mi competencia',
         ruta: '/hitos',
         icono: 'account_balance',
-        deshabilitado: true,
       },
       {
         etiqueta: 'Cronogramas de actividades',
@@ -115,7 +114,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Hitos patrimoniales',
         ruta: '/hitos',
         icono: 'location_on',
-        deshabilitado: true,
       },
       {
         etiqueta: 'Agenda cultural',

@@ -12,7 +12,7 @@ Fuente: mockup `[M-05]` (`docs/RutasVenezuela_Grupo6.pdf`, pág. 25), `docs/spec
 | Requisitos | `REQ-01` (jerarquía y homonimia), parte territorial de `VA-03` (gestión exclusiva de datos maestros e integridad territorial), `D-18`, `D-24`, `RR-01` (todo estado tiene ≥ 1 municipio), `RR-03` (`dia_semana` y `hora_apertura < hora_cierre`). |
 | Roles con acceso | Exclusivo `administrador` (protegido por `authGuard` y `rolGuard`). |
 | Entrada en menú lateral | Sección `TERRITORIO` → **División territorial** (`/territorio`, icono `map`). |
-| Frontera con `03-hitos` | La mitad superior de `[M-05]` (3 columnas + resumen KPI de la parroquia) vive aquí; la tabla CRUD de hitos de la mitad inferior pertenece a `feature/03-hitos-patrimoniales` y se integrará en el slot reservado debajo de los KPIs. Sin botón `Exportar`. |
+| Frontera con `03-hitos` | La mitad superior de `[M-05]` (3 columnas + resumen KPI de la parroquia) vive en `TerritorioPageComponent`, y la mitad inferior integra `HitosParroquiaPanelComponent` (`feature/03-hitos-patrimoniales`) reemplazando el placeholder previo, además de los botones **+ Registrar hito** en la cabecera y **+ Registrar hito aquí** en la tarjeta de parroquia. Sin botón `Exportar` (`D-24`). |
 
 ---
 
@@ -62,15 +62,25 @@ Cada columna usa `--color-surface`, borde `1px solid --color-border`, radio `--r
 - **Vacío con búsqueda:** `"Ningún resultado coincide con tu búsqueda."` + `"Limpiar búsqueda"`.
 - **Error:** alerta `role="alert"` con `"Reintentar"`.
 
-### 3.4 Tarjeta inferior de Parroquia seleccionada y Slot de Hitos
+### 3.4 Tarjeta inferior de Parroquia seleccionada y Panel de Hitos (`[M-05]` parte inferior)
 Cuando hay una parroquia seleccionada, se muestra debajo de las 3 columnas una tarjeta (`--color-surface`, `--radius-lg`, `--shadow-card`):
-- **Cabecera:** título de la parroquia (`El Sagrario`), contexto `Parroquia · Municipio {nombreMunicipio} · Estado {nombreEstado}` y botón secundario **Editar parroquia** (`edit`).
+- **Cabecera de página (Pestaña División territorial):** botón primario **+ Registrar hito** (`add`) en la esquina superior derecha junto al título `H1`; navega a `/hitos/nuevo` enviando `?idEstado=&idMunicipio=&idParroquia=` si hay selección activa en la cascada.
+- **Cabecera de la tarjeta de parroquia:** título de la parroquia (`El Sagrario`), contexto `Parroquia · Municipio {nombreMunicipio} · Estado {nombreEstado}` y acciones a la derecha: botón secundario **Editar parroquia** (`edit`) y botón primario **+ Registrar hito aquí** (`add` → `/hitos/nuevo?idEstado={id}&idMunicipio={id}&idParroquia={id}`).
 - **4 tarjetas KPI** (`grid-cols-2 md:grid-cols-4 gap-3`):
   1. `Hitos registrados` (`resumenHitos.total`, texto `--color-text`)
   2. `Disponibles` (`resumenHitos.disponibles`, texto `--color-hito-disponible`)
   3. `En restauración` (`resumenHitos.enRestauracion`, texto `--color-hito-restauracion`)
   4. `Clausurados` (`resumenHitos.clausurados`, texto `--color-hito-clausurado`)
-- **Slot de integración (`03-hitos-patrimoniales`):** contenedor delimitado con borde discontinuo `--color-border-strong` y fondo `--color-bg`, mostrando icono `location_on` y mensaje `"El listado detallado y registro de hitos de esta parroquia se integrarán con el módulo de Hitos Patrimoniales (feature/03-hitos-patrimoniales)."`
+- **Panel integrado `HitosParroquiaPanelComponent` (`03-hitos-patrimoniales`):** reemplaza el contenedor `data-slot="hitos-parroquia"` con una tabla `DataTableComponent` (TanStack Table, paginado/orden/búsqueda en servidor con `GET /api/hitos?idParroquia=:id`, orden por defecto `nombre ASC`, tamaño `10` por página):
+  - **Columnas:**
+    - `Hito` (`nombre`, ordenable, enlace a `/hitos/:id`)
+    - `Categorías` (`categorias[]`, chips o texto separado por `·` capitalizado)
+    - `Estado operativo` (`estadoOperativo`, ordenable, `HitoEstadoBadgeComponent` con indicador + texto)
+    - `Acceso` (`libreAcceso`: `"Libre acceso"` / `"Con horario"`)
+    - `Elevación (m s. n. m.)` (`ubicacion.elevacionSobreNivelMar`, `--font-mono`, alineado a la derecha, ordenable por `elevacion`)
+    - `Acciones`: **Ver** (`visibility` → `/hitos/:id`), **Editar** (`edit` → `/hitos/:id/editar`), **Cambiar estado** (`published_with_changes` → modal `480 px` con advertencia `[RR-12]`), **Cerrar permanentemente** (`delete` lógico → modal `480 px`, deshabilitado si ya está `'cerrado permanentemente'`).
+  - **Sincronización de KPIs:** al cambiar estado o cerrar permanentemente un hito desde este panel, emite `(hitosModificados)` para que `TerritorioPageComponent` refresque `GET /api/parroquias/:id` (actualizando los 4 KPIs y el conteo en la columna Parroquias).
+  - **Estados del panel:** carga (esqueleto), vacío (`"Esta parroquia aún no tiene hitos patrimoniales registrados."` + botón `+ Registrar hito aquí`), error (`role="alert"` con `"Reintentar"`).
 
 ### 3.5 Formularios y confirmaciones de División territorial
 

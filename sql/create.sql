@@ -716,6 +716,7 @@ CREATE TABLE paso (
     id_hito                     NUMERIC(10,0)   NOT NULL,
     fecha_paso                  TIMESTAMP       NOT NULL,
     hora_paso                   TIME(0)         NOT NULL,
+    validado                    BOOLEAN         NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_paso PRIMARY KEY (id_paso),
     CONSTRAINT uq_paso_clave UNIQUE (id_visitante, id_hito)
 );

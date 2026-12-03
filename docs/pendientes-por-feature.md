@@ -12,11 +12,10 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 2. **Registro de decisiones (`docs/decisiones.md`):**
    - *(Completado)* `D-24` (alcance aprobado de `02-territorio-y-entes` y separación de `01b-administradores`) ya quedó asentada en `docs/decisiones.md`.
    - Definir el mecanismo concreto de exportación a PDF en Angular para `D-23` (`@media print` / `window.print()` vs. librería cliente como `pdfmake` o `jsPDF`) antes de comenzar la Ola 3 de reportes (`13`–`15`).
-3. **Sincronización de la migración a `TIME(0)` en Supabase:**
-   - La migración de las 8 columnas de hora pura de `TIMESTAMP` a `TIME(0)` (`horario.hora_apertura`, `horario.hora_cierre`, `actividad.hora_inicio`, `actividad.hora_fin`, `ruta_turistica.hora_inicio`, `credencial_digital.hora_credencial`, `reporte_ruta.hora_deteccion`, `paso.hora_paso`) **ya se aplicó** en `sql/create.sql`, `sql/diego_mirabal.sql`, `sql/freddy_fernandez.sql`, `sql/gabriel_bracho.sql`, `sql/insert.sql` y `sql/freddy_fernandez_triggers.sql`.
-   - **Pendiente operativo:** aplicar los `ALTER TABLE ... ALTER COLUMN ... TYPE TIME(0) USING col::time(0)` (o re-ejecutar los scripts desde cero) en la instancia viva de Supabase para mantener paridad con el repositorio.
+3. **Sincronización de la migración a `TIME(0)` y `paso.validado` en Supabase:**
+   - La migración de las 8 columnas de hora pura de `TIMESTAMP` a `TIME(0)` **ya se aplicó** en los scripts SQL. Asimismo, `paso.validado BOOLEAN NOT NULL DEFAULT TRUE` ya quedó sincronizado en `sql/create.sql` (`D-25`) y aplicado en la instancia viva de Supabase.
 4. **Orquestación local (`rutas-venezuela-backend/docker-compose.yml`):**
-   - Actualmente solo monta los scripts de Freddy (`04_freddy_fernandez_triggers.sql` y `05_freddy_fernandez_seguridad.sql`). Falta montar en orden los de Gabriel (`gabriel_bracho_triggers.sql`, `gabriel_bracho_seguridad.sql`) y los futuros scripts de Diego (`diego_mirabal_triggers.sql`, `diego_mirabal_seguridad.sql`).
+   - *(Completado en `D-25`)* Monta la cadena SQL completa `01`–`09` (`create.sql`, `alter.sql`, `insert.sql`, triggers de Freddy/Gabriel/Diego y seguridad de Freddy/Gabriel/Diego).
 5. **Coherencia documental (`docs/trazabilidad.md`):**
    - Alinear el reparto vertical por dominio (`D-15`, secciones 2.4–2.6 de `docs/RutasVenezuela_Grupo6.pdf`) frente a la tabla visual de Fase 6 (pág. 38 del PDF, que mostraba reparto horizontal).
 
@@ -26,11 +25,11 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 
 | Feature | Responsable | Estado | Spec | Diseño UI | Deuda SQL (Triggers / Seguridad) | Código (BE / FE) |
 | :--- | :--- | :--- | :---: | :---: | :--- | :---: |
-| `00-arquitectura` | Equipo | Completada | Sí | `sistema-de-diseno.md` | Actualizar `docker-compose.yml` con scripts de Gabriel/Diego | Listo |
-| `01-auth` | Diego / Equipo | Integrada en `develop` (`15b6bce`) | Sí | `login.md` | `GRANT SELECT` para `rv_app` sobre `perfil`, `ente_publico`, `administrador` (Diego) y `guia`, `comercio` (Freddy) | Listo |
-| `01b-administradores` | Diego | Por iniciar | No | Pendiente (`M-01`…`M-04`) | `RR-52`, `RR-69` + `GRANT`/`REVOKE` en `diego_mirabal_*.sql` | No |
-| `02-territorio-y-entes` | Diego | Implementada (`feature/02-territorio-y-entes`) | Sí (`Completada`) | Sí (`M-05-territorio-y-horarios.md`, `entes-publicos.md`) | `RR-01`, `RR-52` + `GRANT`/`REVOKE` en `diego_mirabal_*.sql` | No |
-| `03-hitos-patrimoniales` | Gabriel | Por iniciar | No | Pendiente (`M-05` inf., `M-06`) | Completo en `gabriel_bracho_*.sql` | No |
+| `00-arquitectura` | Equipo | Completada | Sí | `sistema-de-diseno.md` | Completo en `docker-compose.yml` (`01`–`09`, `D-25`) | Listo |
+| `01-auth` | Diego / Equipo | Integrada en `develop` (`15b6bce`) | Sí | `login.md` | Completo en `diego_mirabal_seguridad.sql` (`dfe6f68`); falta `guia`/`comercio` (Freddy) | Listo |
+| `01b-administradores` | Diego | Por iniciar | No | Pendiente (`M-01`…`M-04`) | Completo en `diego_mirabal_*.sql` (`dfe6f68`) | No |
+| `02-territorio-y-entes` | Diego | Integrada en `develop` (`eb156a7`) | Sí (`Completada`) | Sí (`M-05-territorio-y-horarios.md`, `entes-publicos.md`) | Completo en `diego_mirabal_*.sql` (`dfe6f68`) | Listo |
+| `03-hitos-patrimoniales` | Gabriel | Implementada (`feature/03-hitos-patrimoniales`) | Sí (`Completada`) | Sí (`M-06-hitos-patrimoniales.md`, `M-05`) | Completo en `gabriel_bracho_*.sql` + `paso.validado` (`D-25`) | Listo |
 | `04-cronogramas-culturales` | Freddy | Diseño listo | No | `M-08-cronogramas.md` | Completo en `freddy_fernandez_*.sql` | No |
 | `05-visitantes-y-pasaporte` | Gabriel | Por iniciar | No | Pendiente (`M-07`, Perfil) | Completo en `gabriel_bracho_*.sql` | No |
 | `06-realidad-aumentada` | Diego | Por iniciar | No | Pendiente | `GRANT`/`REVOKE` `punto_geoespacial` en `diego_mirabal_seguridad.sql` | No |
@@ -78,12 +77,10 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
   - **Integración posterior:** conectar la tabla de hitos en el slot inferior de `/territorio` cuando se implemente `feature/03-hitos-patrimoniales`.
 
 ### `feature/03-hitos-patrimoniales` (Gabriel Bracho)
-- **Cubre:** `[REQ-02]`, `[REQ-03]`, mitad inferior de `[M-05]`, `[M-06]`, filtro `competencia=mia` (`D-18`, `D-20`), tablas `ubicacion_geografica`, `hito`, `hito_categoria`, `cuenta_con`.
-- **SQL:** Completo (`gabriel_bracho_triggers.sql` con `RR-05`, `RR-06` y `gabriel_bracho_seguridad.sql`).
+- **Cubre:** `[REQ-02]`, `[REQ-03]`, mitad inferior de `[M-05]`, `[M-06]`, filtro `competencia=mia` (`D-18`, `D-20`, `D-25`), tablas `ubicacion_geografica`, `hito`, `hito_categoria`, `cuenta_con`.
+- **Estado:** Implementada en `feature/03-hitos-patrimoniales` (`docs/specs/03-hitos-patrimoniales.md`, `docs/design/pantallas/M-06-hitos-patrimoniales.md`, `HitosModule`, `features/hitos/`, integración `HitosParroquiaPanelComponent` en `/territorio`).
 - **Pendiente:**
-  - Spec `docs/specs/03-hitos-patrimoniales.md`.
-  - Diseño UI de `[M-06]` e integración visual de la mitad inferior de `[M-05]`.
-  - Backend `HitosModule` (consumiendo `TerritorioService` y `HorariosService` de `02`) y Frontend (`/hitos` + slot dentro de `/territorio` + `/hitos/nuevo` y edición).
+  - Ejecutar prueba E2E contra PostgreSQL/Supabase vivo (`CA-14`) validando en runtime los triggers `[RR-05]`, `[RR-06]`, `[RR-12]` y privilegios `GRANT`/`REVOKE`.
 
 ### `feature/04-cronogramas-culturales` (Freddy Fernández)
 - **Cubre:** `[VA-02]`, `[REQ-04]`, `[REQ-32]`, `[M-08]`, `D-05`, `D-17`, `D-18`, tablas `cronograma`, `actividad`.

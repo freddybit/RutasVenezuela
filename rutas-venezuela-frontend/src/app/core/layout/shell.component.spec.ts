@@ -44,6 +44,7 @@ describe('ShellComponent', () => {
       .seccionesVisibles()
       .find((s) => s.titulo === 'TERRITORIO');
     expect(territorio?.items.find((i) => i.ruta === '/territorio')?.deshabilitado).toBeFalsy();
+    expect(territorio?.items.find((i) => i.ruta === '/hitos')?.deshabilitado).toBeFalsy();
   });
 
   it('debe mostrar sección INSTITUCIÓN con Datos del ente habilitado para ente_publico', () => {
@@ -63,6 +64,8 @@ describe('ShellComponent', () => {
     expect(institucion).toBeDefined();
     expect(institucion?.items[0].ruta).toBe('/mi-ente');
     expect(institucion?.items[0].deshabilitado).toBeFalsy();
+    const patrimonio = secciones.find((s) => s.titulo === 'PATRIMONIO');
+    expect(patrimonio?.items.find((i) => i.ruta === '/hitos')?.deshabilitado).toBeFalsy();
   });
 
   it('debe mostrar secciones de visitante y ocultar secciones administrativas', () => {
@@ -82,6 +85,10 @@ describe('ShellComponent', () => {
     expect(titulos).toContain('MI CUENTA');
     expect(titulos).not.toContain('TERRITORIO');
     expect(titulos).not.toContain('REPORTES');
+    const explorar = fixture.componentInstance
+      .seccionesVisibles()
+      .find((s) => s.titulo === 'EXPLORAR');
+    expect(explorar?.items.find((i) => i.ruta === '/hitos')?.deshabilitado).toBeFalsy();
   });
 
   it('debe limpiar sesión y navegar a /login al cerrar sesión', () => {

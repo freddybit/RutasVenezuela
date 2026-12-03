@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { flexRenderComponent } from '@tanstack/angular-table';
 import {
   CambioOrdenEvento,
@@ -27,6 +28,7 @@ import {
 } from '../../shared/models/territorio.model';
 import { CatalogoTerritorialService } from '../../shared/services/catalogo-territorial.service';
 import { extraerMensajeErrorHttp } from '../../shared/utils/error-http.util';
+import { HitosParroquiaPanelComponent } from '../hitos/components/hitos-parroquia-panel.component';
 import { HorarioAccionesCellComponent } from './components/horario-acciones-cell.component';
 import { HorariosAdminService } from './services/horarios-admin.service';
 import { TerritorioAdminService } from './services/territorio-admin.service';
@@ -43,7 +45,7 @@ interface ModalConfirmacionBaja {
 @Component({
   selector: 'app-territorio-page',
   standalone: true,
-  imports: [FormsModule, DataTableComponent],
+  imports: [FormsModule, RouterLink, DataTableComponent, HitosParroquiaPanelComponent],
   templateUrl: './territorio.page.html',
 })
 export class TerritorioPageComponent implements OnInit {
@@ -364,6 +366,20 @@ export class TerritorioPageComponent implements OnInit {
 
   seleccionarParroquia(parroquia: ParroquiaResumen): void {
     this.parroquiaSeleccionada.set(parroquia);
+  }
+
+  recargarParroquiaSeleccionada(): void {
+    const actual = this.parroquiaSeleccionada();
+    if (!actual) return;
+
+    this.territorioAdmin.obtenerParroquia(actual.id).subscribe({
+      next: (actualizada) => {
+        this.parroquiaSeleccionada.set(actualizada);
+        this.parroquias.update((lista) =>
+          lista.map((p) => (p.id === actualizada.id ? actualizada : p)),
+        );
+      },
+    });
   }
 
   // Búsquedas, ordenamiento y paginado de columnas
