@@ -89,6 +89,11 @@ describe('ShellComponent', () => {
       .seccionesVisibles()
       .find((s) => s.titulo === 'EXPLORAR');
     expect(explorar?.items.find((i) => i.ruta === '/hitos')?.deshabilitado).toBeFalsy();
+    const miCuenta = fixture.componentInstance
+      .seccionesVisibles()
+      .find((s) => s.titulo === 'MI CUENTA');
+    expect(miCuenta?.items.find((i) => i.ruta === '/pasaporte')?.deshabilitado).toBeFalsy();
+    expect(miCuenta?.items.find((i) => i.ruta === '/perfil')?.deshabilitado).toBeFalsy();
   });
 
   it('debe limpiar sesión y navegar a /login al cerrar sesión', () => {
