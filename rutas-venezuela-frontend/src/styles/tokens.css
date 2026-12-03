@@ -1,0 +1,61 @@
+@theme {
+  /* Tipografía (Paleta A · Azul Orinoco + Oro) */
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Marca */
+  --color-primary: #14365D;
+  --color-primary-hover: #0E2A4A;
+  --color-primary-soft: #E8EEF6;
+  --color-accent: #F2B705;
+  --color-accent-text: #8A5A00;
+
+  /* Neutros */
+  --color-bg: #F6F7F9;
+  --color-surface: #FFFFFF;
+  --color-text: #1F2328;
+  --color-text-muted: #5B6470;
+  --color-border: #DDE1E6;
+  --color-border-strong: #8A939E;
+  --color-focus: #1A6FD6;
+  --color-overlay: rgb(31 35 40 / 0.5);
+
+  /* Estados de sistema */
+  --color-success: #146C2E;
+  --color-success-bg: #E6F4EA;
+  --color-warning: #8A5300;
+  --color-warning-bg: #FFF4DC;
+  --color-danger: #B3261E;
+  --color-danger-bg: #FDECEA;
+  --color-info: #0B5CAD;
+  --color-info-bg: #E7F1FB;
+
+  /* Semánticos de dominio: Actividad y Cronograma */
+  --color-activa: #146C2E;
+  --color-activa-bg: #E6F4EA;
+  --color-cancelada: #5B6470;
+  --color-cancelada-bg: #EEF0F3;
+  --color-finalizada: #3C4A9E;
+  --color-finalizada-bg: #ECEEFB;
+
+  /* Semánticos de dominio: Hito (estadoOperativo) */
+  --color-hito-disponible: #146C2E;
+  --color-hito-disponible-bg: #E6F4EA;
+  --color-hito-restauracion: #8A5300;
+  --color-hito-restauracion-bg: #FFF4DC;
+  --color-hito-clausurado: #B3261E;
+  --color-hito-clausurado-bg: #FDECEA;
+  --color-hito-cerrado: #3F4650;
+  --color-hito-cerrado-bg: #E3E6EA;
+
+  /* Radios */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+
+  /* Sombras */
+  --shadow-card: 0 1px 2px rgb(31 35 40 / 0.06);
+  --shadow-popover: 0 8px 24px rgb(31 35 40 / 0.16);
+  --shadow-modal: 0 16px 48px rgb(31 35 40 / 0.24);
+}

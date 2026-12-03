@@ -1,0 +1,257 @@
+<section class="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
+  @if (mostrarBuscador()) {
+    <div class="p-3 md:p-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="relative w-full sm:max-w-sm" role="search">
+        <span
+          class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted"
+          aria-hidden="true"
+        >
+          search
+        </span>
+        <input
+          type="search"
+          class="w-full h-11 md:h-9 pl-9 pr-9 rounded-md border border-border-strong bg-surface text-sm text-text placeholder:text-text-muted"
+          [value]="textoBusqueda()"
+          [placeholder]="placeholderBusqueda()"
+          [attr.aria-label]="placeholderBusqueda()"
+          (input)="alEscribirBusqueda($event)"
+        />
+        @if (textoBusqueda().length > 0) {
+          <button
+            type="button"
+            class="absolute right-1 top-1/2 -translate-y-1/2 inline-flex items-center justify-center h-9 w-9 md:h-7 md:w-7 rounded text-text-muted hover:text-text hover:bg-bg"
+            aria-label="Limpiar búsqueda"
+            title="Limpiar búsqueda"
+            (click)="limpiarBusqueda()"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        }
+      </div>
+
+      <ng-content select="[accionesTabla]" />
+    </div>
+  }
+
+  @if (error(); as mensajeError) {
+    <div
+      role="alert"
+      class="p-6 md:p-8 flex flex-col items-center text-center gap-3 bg-danger-bg/40 border-b border-border"
+    >
+      <span class="material-symbols-outlined text-[28px] text-danger" aria-hidden="true">
+        error
+      </span>
+      <div class="space-y-1">
+        <p class="text-sm font-semibold text-danger">No se pudieron cargar los datos</p>
+        <p class="text-sm text-text">{{ mensajeError }}</p>
+      </div>
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
+        (click)="reintentar.emit()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <!-- Vista escritorio (tabla semántica) -->
+    <div class="hidden md:block overflow-x-auto" [attr.aria-busy]="cargando()">
+      <table class="w-full border-collapse text-left text-sm">
+        <caption class="sr-only">{{ tituloTabla() }}</caption>
+        <thead>
+          @for (headerGroup of table.getHeaderGroups(); track headerGroup.id) {
+            <tr class="bg-bg border-b border-border">
+              @for (header of headerGroup.headers; track header.id) {
+                <th
+                  scope="col"
+                  [attr.aria-sort]="obtenerAriaSort(header)"
+                  class="px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-text-muted whitespace-nowrap"
+                >
+                  @if (!header.isPlaceholder) {
+                    @if (header.column.getCanSort()) {
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1 font-medium uppercase tracking-wide text-text-muted hover:text-text transition-colors"
+                        (click)="header.column.toggleSorting()"
+                      >
+                        <ng-container *flexRenderHeader="header; let valor">{{ valor }}</ng-container>
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          {{ obtenerIconoOrden(header) }}
+                        </span>
+                      </button>
+                    } @else {
+                      <ng-container *flexRenderHeader="header; let valor">{{ valor }}</ng-container>
+                    }
+                  }
+                </th>
+              }
+            </tr>
+          }
+        </thead>
+
+        <tbody>
+          @if (cargando()) {
+            @for (fila of filasEsqueleto; track fila) {
+              <tr class="h-12 border-b border-border">
+                @for (col of table.getAllLeafColumns(); track col.id) {
+                  <td class="px-4 py-3">
+                    <div class="h-4 w-3/4 rounded bg-border/60 animate-pulse"></div>
+                  </td>
+                }
+              </tr>
+            }
+          } @else if (table.getRowModel().rows.length === 0) {
+            <tr>
+              <td
+                [attr.colspan]="table.getAllLeafColumns().length || 1"
+                class="px-4 py-12 text-center"
+              >
+                <div class="flex flex-col items-center gap-2 text-text-muted">
+                  <span class="material-symbols-outlined text-[28px]" aria-hidden="true">
+                    info
+                  </span>
+                  <p class="text-sm text-text">
+                    {{ hayFiltroOBusqueda() ? mensajeSinResultados() : mensajeVacio() }}
+                  </p>
+                  @if (hayFiltroOBusqueda()) {
+                    <button
+                      type="button"
+                      class="mt-1 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg transition-colors"
+                      (click)="limpiarFiltros.emit()"
+                    >
+                      Limpiar filtros
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (row of table.getRowModel().rows; track row.id) {
+              <tr class="h-12 border-b border-border last:border-b-0 hover:bg-primary-soft/60 transition-colors">
+                @for (cell of row.getAllCells(); track cell.id) {
+                  <td class="px-4 py-3 text-text">
+                    <ng-container *flexRenderCell="cell; let valor">{{ valor }}</ng-container>
+                  </td>
+                }
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Vista móvil (< 768 px): tarjetas sin scroll horizontal -->
+    <div class="md:hidden divide-y divide-border" [attr.aria-busy]="cargando()">
+      @if (cargando()) {
+        @for (fila of filasEsqueleto; track fila) {
+          <div class="p-4 space-y-2">
+            <div class="h-4 w-1/2 rounded bg-border/60 animate-pulse"></div>
+            <div class="h-4 w-3/4 rounded bg-border/60 animate-pulse"></div>
+          </div>
+        }
+      } @else if (table.getRowModel().rows.length === 0) {
+        <div class="px-4 py-10 text-center flex flex-col items-center gap-2 text-text-muted">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">info</span>
+          <p class="text-sm text-text">
+            {{ hayFiltroOBusqueda() ? mensajeSinResultados() : mensajeVacio() }}
+          </p>
+          @if (hayFiltroOBusqueda()) {
+            <button
+              type="button"
+              class="mt-1 inline-flex items-center gap-1.5 min-h-11 px-4 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg"
+              (click)="limpiarFiltros.emit()"
+            >
+              Limpiar filtros
+            </button>
+          }
+        </div>
+      } @else {
+        @for (row of table.getRowModel().rows; track row.id) {
+          <div class="p-4 space-y-2">
+            @for (cell of row.getAllCells(); track cell.id) {
+              <div class="flex items-start justify-between gap-3 text-sm">
+                <span class="text-xs font-medium uppercase text-text-muted shrink-0">
+                  {{ obtenerEtiquetaColumna(cell.column.columnDef.header, cell.column.id) }}
+                </span>
+                <span class="text-right text-text">
+                  <ng-container *flexRenderCell="cell; let valor">{{ valor }}</ng-container>
+                </span>
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
+
+  <!-- Paginador en español -->
+  <div
+    class="px-4 py-3 bg-surface border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm"
+  >
+    <div class="flex flex-wrap items-center gap-3 text-text-muted">
+      <label class="inline-flex items-center gap-2">
+        <span class="text-xs">Filas por página</span>
+        <select
+          class="h-11 md:h-8 px-2 rounded-md border border-border-strong bg-surface text-sm text-text font-mono"
+          [value]="limit()"
+          [disabled]="cargando()"
+          aria-label="Filas por página"
+          (change)="alCambiarLimite($event)"
+        >
+          @for (tamano of tamanosPagina(); track tamano) {
+            <option [value]="tamano" [selected]="tamano === limit()">{{ tamano }}</option>
+          }
+        </select>
+      </label>
+
+      <p aria-live="polite" class="text-xs sm:text-sm font-mono">
+        Mostrando {{ desdeRegistro() }}–{{ hastaRegistro() }} de {{ total() }}
+      </p>
+    </div>
+
+    <nav aria-label="Paginación de tabla" class="flex items-center gap-1">
+      <button
+        type="button"
+        class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md border border-border-strong bg-surface text-text hover:bg-bg disabled:opacity-40 disabled:pointer-events-none"
+        aria-label="Página anterior"
+        [disabled]="cargando() || page() <= 1"
+        (click)="irAPagina(page() - 1)"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+      </button>
+
+      @for (item of paginasVisibles(); track $index) {
+        @if (item === '...') {
+          <span class="px-2 text-text-muted font-mono" aria-hidden="true">…</span>
+        } @else {
+          <button
+            type="button"
+            class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-8 md:min-w-8 px-2.5 rounded-md border text-sm font-mono transition-colors disabled:opacity-40"
+            [class.bg-primary]="item === page()"
+            [class.text-white]="item === page()"
+            [class.border-primary]="item === page()"
+            [class.bg-surface]="item !== page()"
+            [class.text-text]="item !== page()"
+            [class.border-border-strong]="item !== page()"
+            [class.hover:bg-bg]="item !== page()"
+            [attr.aria-current]="item === page() ? 'page' : null"
+            [disabled]="cargando()"
+            (click)="irAPagina(item)"
+          >
+            {{ item }}
+          </button>
+        }
+      }
+
+      <button
+        type="button"
+        class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md border border-border-strong bg-surface text-text hover:bg-bg disabled:opacity-40 disabled:pointer-events-none"
+        aria-label="Página siguiente"
+        [disabled]="cargando() || page() >= totalPaginas()"
+        (click)="irAPagina(page() + 1)"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+      </button>
+    </nav>
+  </div>
+</section>
