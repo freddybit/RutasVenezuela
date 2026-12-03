@@ -199,8 +199,18 @@ export function capitalizarCategoria(categoria: string): string {
   return limpia.charAt(0).toUpperCase() + limpia.slice(1);
 }
 
+export function leerCoordenada(texto: string): number {
+  const decimal = texto.trim();
+
+  if (!/^[+-]?\d+(?:[.,]\d{1,6})?$/.test(decimal)) {
+    return NaN;
+  }
+
+  return Number(decimal.replace(',', '.'));
+}
+
 export function formatearCoordenada(valor: number): string {
-  return valor.toFixed(6);
+  return valor.toFixed(6).replace('.', ',');
 }
 
 export function formatearElevacion(valor: number): string {
