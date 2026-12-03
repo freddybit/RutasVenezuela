@@ -20,5 +20,11 @@ export function createTypeOrmOptions(configService: ConfigService): TypeOrmModul
     synchronize: false,
     logging,
     ssl: useSsl ? { rejectUnauthorized: false } : false,
+    extra: {
+      max: 10,
+      connectionTimeoutMillis: 15_000,
+      idleTimeoutMillis: 30_000,
+      keepAlive: true,
+    },
   };
 }
