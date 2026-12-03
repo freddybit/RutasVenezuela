@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { createTypeOrmOptions } from './config/typeorm.config.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { createTypeOrmOptions } from './config/typeorm.config.js';
       inject: [ConfigService],
       useFactory: createTypeOrmOptions,
     }),
+    AuthModule,
   ],
   controllers: [AppController],
 })

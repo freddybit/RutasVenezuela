@@ -1,21 +1,24 @@
 import { Component, computed, HostListener, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { obtenerEtiquetaRol, RolUsuario } from '../models/auth.model';
 import { AuthService } from '../services/auth.service';
 
 export interface ItemNavegacion {
   etiqueta: string;
   ruta: string;
   icono: string;
-  roles?: readonly string[];
+  roles?: readonly RolUsuario[];
   exacto?: boolean;
+  deshabilitado?: boolean;
 }
 
 export interface SeccionNavegacion {
   titulo: string;
+  roles?: readonly RolUsuario[];
   items: readonly ItemNavegacion[];
 }
 
-const SECCIONES_BASE: readonly SeccionNavegacion[] = [
+const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
   {
     titulo: 'GENERAL',
     items: [
@@ -24,6 +27,218 @@ const SECCIONES_BASE: readonly SeccionNavegacion[] = [
         ruta: '/',
         icono: 'home',
         exacto: true,
+      },
+    ],
+  },
+  {
+    titulo: 'TERRITORIO',
+    roles: ['administrador'],
+    items: [
+      { etiqueta: 'División territorial', ruta: '/territorio', icono: 'map', deshabilitado: true },
+      { etiqueta: 'Catálogo de hitos', ruta: '/hitos', icono: 'location_on', deshabilitado: true },
+      { etiqueta: 'Realidad aumentada', ruta: '/ra', icono: 'view_in_ar', deshabilitado: true },
+    ],
+  },
+  {
+    titulo: 'MOVILIDAD',
+    roles: ['administrador'],
+    items: [
+      { etiqueta: 'Rutas fijas', ruta: '/rutas', icono: 'route', deshabilitado: true },
+      { etiqueta: 'Vías', ruta: '/vias', icono: 'edit_road', deshabilitado: true },
+      {
+        etiqueta: 'Paradas de transporte',
+        ruta: '/paradas',
+        icono: 'directions_bus',
+        deshabilitado: true,
+      },
+    ],
+  },
+  {
+    titulo: 'INSTITUCIONES',
+    roles: ['administrador'],
+    items: [
+      {
+        etiqueta: 'Entes públicos',
+        ruta: '/entes',
+        icono: 'account_balance',
+        deshabilitado: true,
+      },
+    ],
+  },
+  {
+    titulo: 'CULTURA',
+    roles: ['administrador'],
+    items: [
+      {
+        etiqueta: 'Cronogramas de actividades',
+        ruta: '/hitos/cronogramas',
+        icono: 'calendar_month',
+        deshabilitado: true,
+      },
+    ],
+  },
+  {
+    titulo: 'SUPERVISIÓN',
+    roles: ['ente_publico'],
+    items: [
+      {
+        etiqueta: 'Incidencias por validar',
+        ruta: '/incidencias',
+        icono: 'report_problem',
+        deshabilitado: true,
+      },
+    ],
+  },
+  {
+    titulo: 'PATRIMONIO',
+    roles: ['ente_publico'],
+    items: [
+      {
+        etiqueta: 'Hitos de mi competencia',
+        ruta: '/hitos',
+        icono: 'account_balance',
+        deshabilitado: true,
+      },
+      {
+        etiqueta: 'Cronogramas de actividades',
+        ruta: '/hitos/cronogramas',
+        icono: 'calendar_month',
+        deshabilitado: true,
+      },
+    ],
+  },
+  {
+    titulo: 'EXPLORAR',
+    roles: ['visitante'],
+    items: [
+      { etiqueta: 'Rutas', ruta: '/rutas', icono: 'route', deshabilitado: true },
+      {
+        etiqueta: 'Hitos patrimoniales',
+        ruta: '/hitos',
+        icono: 'location_on',
+        deshabilitado: true,
+      },
+      {
+        etiqueta: 'Agenda cultural',
+        ruta: '/agenda',
+        icono: 'calendar_month',
+        deshabilitado: true,
+      },
+    ],
+  },
+  {
+    titulo: 'MI CUENTA',
+    roles: ['visitante'],
+    items: [
+      { etiqueta: 'Mi pasaporte', ruta: '/pasaporte', icono: 'badge', deshabilitado: true },
+      {
+        etiqueta: 'Mis credenciales',
+        ruta: '/credenciales',
+        icono: 'qr_code_2',
+        deshabilitado: true,
+      },
+      { etiqueta: 'Mis reseñas', ruta: '/resenas', icono: 'reviews', deshabilitado: true },
+      {
+        etiqueta: 'Perfil y accesibilidad',
+        ruta: '/perfil',
+        icono: 'accessible',
+        deshabilitado: true,
+      },
+    ],
+  },
+  {
+    titulo: 'OPERACIÓN',
+    roles: ['guia'],
+    items: [
+      { etiqueta: 'Itinerarios asignados', ruta: '/rutas', icono: 'route', deshabilitado: true },
+      {
+        etiqueta: 'Validar credencial',
+        ruta: '/validar-credencial',
+        icono: 'qr_code_scanner',
+        deshabilitado: true,
+      },
+      {
+        etiqueta: 'Experiencias promocionales',
+        ruta: '/experiencias',
+        icono: 'local_offer',
+        deshabilitado: true,
+      },
+      {
+        etiqueta: 'Agenda cultural',
+        ruta: '/agenda',
+        icono: 'calendar_month',
+        deshabilitado: true,
+      },
+    ],
+  },
+  {
+    titulo: 'MI COMERCIO',
+    roles: ['comercio'],
+    items: [
+      {
+        etiqueta: 'Validar credencial',
+        ruta: '/validar-credencial',
+        icono: 'qr_code_scanner',
+        deshabilitado: true,
+      },
+      {
+        etiqueta: 'Experiencias promocionales',
+        ruta: '/experiencias',
+        icono: 'local_offer',
+        deshabilitado: true,
+      },
+    ],
+  },
+  {
+    titulo: 'REPORTES',
+    roles: ['administrador', 'ente_publico', 'guia', 'comercio'],
+    items: [
+      {
+        etiqueta: 'Afluencia turística',
+        ruta: '/reportes/afluencia',
+        icono: 'groups',
+        roles: ['ente_publico'],
+        deshabilitado: true,
+      },
+      {
+        etiqueta: 'Monitoreo de vías',
+        ruta: '/reportes/monitoreo-vias',
+        icono: 'monitoring',
+        roles: ['administrador', 'ente_publico'],
+        deshabilitado: true,
+      },
+      {
+        etiqueta: 'Cobertura territorial',
+        ruta: '/reportes/cobertura-territorial',
+        icono: 'analytics',
+        roles: ['administrador'],
+        deshabilitado: true,
+      },
+      {
+        etiqueta: 'Cobertura de RA',
+        ruta: '/reportes/cobertura-ra',
+        icono: 'radar',
+        roles: ['administrador'],
+        deshabilitado: true,
+      },
+      {
+        etiqueta: 'Liquidación',
+        ruta: '/reportes/liquidacion',
+        icono: 'receipt_long',
+        roles: ['guia', 'comercio'],
+        deshabilitado: true,
+      },
+    ],
+  },
+  {
+    titulo: 'SEGURIDAD',
+    roles: ['administrador'],
+    items: [
+      {
+        etiqueta: 'Administradores',
+        ruta: '/administradores',
+        icono: 'admin_panel_settings',
+        deshabilitado: true,
       },
     ],
   },
@@ -37,10 +252,13 @@ const SECCIONES_BASE: readonly SeccionNavegacion[] = [
 })
 export class ShellComponent {
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly sesion = this.authService.sesion;
   readonly estaAutenticado = this.authService.estaAutenticado;
   readonly menuMovilAbierto = signal(false);
+
+  readonly etiquetaRol = computed(() => obtenerEtiquetaRol(this.authService.rolActual()));
 
   readonly inicialesUsuario = computed(() => {
     const nombre = this.authService.nombreUsuario().trim();
@@ -56,12 +274,17 @@ export class ShellComponent {
 
   readonly seccionesVisibles = computed(() => {
     const rol = this.authService.rolActual();
-    return SECCIONES_BASE.map((seccion) => ({
-      ...seccion,
-      items: seccion.items.filter(
-        (item) => !item.roles || item.roles.length === 0 || (rol !== null && item.roles.includes(rol)),
-      ),
-    })).filter((seccion) => seccion.items.length > 0);
+    return SECCIONES_NAVEGACION.filter(
+      (seccion) =>
+        !seccion.roles || seccion.roles.length === 0 || (rol !== null && seccion.roles.includes(rol)),
+    )
+      .map((seccion) => ({
+        ...seccion,
+        items: seccion.items.filter(
+          (item) => !item.roles || item.roles.length === 0 || (rol !== null && item.roles.includes(rol)),
+        ),
+      }))
+      .filter((seccion) => seccion.items.length > 0);
   });
 
   @HostListener('document:keydown.escape')
@@ -82,5 +305,6 @@ export class ShellComponent {
   cerrarSesion(): void {
     this.authService.cerrarSesion();
     this.cerrarMenuMovil();
+    void this.router.navigate(['/login']);
   }
 }

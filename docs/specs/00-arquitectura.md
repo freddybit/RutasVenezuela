@@ -2,7 +2,7 @@
 
 - **Estado:** Completada
 - **Rama Gitflow:** `feature/00-arquitectura`
-- **Requisitos cubiertos:** Transversales del enunciado (`docs/Proyectosep26ene27.pdf`), `D-01`…`D-20` (`docs/decisiones.md`)
+- **Requisitos cubiertos:** Transversales del enunciado (`docs/Proyectosep26ene27.pdf`), `D-01`…`D-23` (`docs/decisiones.md`)
 - **Mockups / Diseño:** `docs/design/sistema-de-diseno.md`
 - **Responsable(s):** Equipo Grupo 6
 
@@ -31,7 +31,7 @@ Según `docs/decisiones.md`:
   - Tablas de datos con `@tanstack/angular-table` (motor headless) con `manualPagination`, `manualSorting` y `manualFiltering`.
   - Tailwind CSS + componentes propios + Material Symbols + Paleta "Azul Orinoco + Oro" (`docs/design/sistema-de-diseno.md`).
   - Linter `angular-eslint` (`npm run lint`).
-- **Reportes (`D-10`):** `jsreport` *(pendiente definir despliegue/invocación antes de implementar el módulo de reportes)*.
+- **Reportes (`D-23`, reemplaza `D-10`):** Nativos integrados dentro de la UI de Angular con botón para exportar a PDF (el backend entrega los datos agregados vía API REST).
 
 ---
 
