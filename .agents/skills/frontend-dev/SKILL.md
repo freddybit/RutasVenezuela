@@ -26,7 +26,7 @@ Toda tabla usa TanStack Table como motor headless con resolución en el servidor
 - Angular moderno: standalone components, signals (`signal`/`computed`), nuevo control flow (`@if`/`@for`), `inject()`.
 - Estructura por funcionalidad (`core/`, `shared/`, `features/<dominio>/` con rutas lazy).
 - URL base de API configurable por `environments/`.
-- Auth JWT: interceptor para `Authorization: Bearer` y guards de ruta por rol.
+- Auth básica (`D-21`): sesión en `sessionStorage`, interceptor que añade `X-Usuario-Id` y `X-Rol`, y guards de ruta por rol (sin JWT ni encriptación).
 - Textos de UI y nombres de dominio en español.
 - Verifica `npm run build` y `npm run lint` antes de reportar.
 

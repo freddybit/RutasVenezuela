@@ -25,6 +25,7 @@ Formato: fecha · decisión · alternativas descartadas · motivo.
 | D-18 | 2026-11-17 | Ampliaciones del API para M-08 (solo lectura): filtro `idCronograma` y `sortBy=horaInicio` en `GET /api/hitos/:id/actividades`; categorías en `GET /api/hitos/:id`; catálogos de estados/municipios/parroquias; filtro de hitos "de mi competencia" para el ente público | Dejar M-08 sin esos datos | Decisión del usuario; necesarias para la especificación de M-08 |
 | D-19 | 2026-11-17 | Linter del frontend: angular-eslint (`ng add angular-eslint`, script `npm run lint`), que también revisa plantillas | oxlint como el backend; sin linter | Las plantillas Angular concentran lógica y accesibilidad |
 | D-20 | 2026-11-17 | Filtro `competencia=mia` de `GET /api/hitos`: el ente público ve los hitos de los municipios registrados en `competencia`, sin ampliar por `nivel_territorial` | Ampliar según nivel (nacional = país, estadal = estado) | Coincide con los datos de prueba y con el esquema tal cual |
+| D-21 | 2026-12-02 | Autenticación súper básica para la demo (reemplaza D-13): sin JWT ni encriptación; `POST /api/auth/login` valida en BD en texto plano y devuelve `{ id, rol, nombre }`; el frontend guarda la sesión en `sessionStorage` y envía headers `X-Usuario-Id` y `X-Rol`. Se mantiene la seguridad lógica en PostgreSQL (`GRANT`/`REVOKE`) | JWT con `Authorization: Bearer` (D-13); selector directo sin login | Simplificar la demo manteniendo control por roles en API (`RolesGuard`) y BD |
 
 ## Pendientes de decidir
 
