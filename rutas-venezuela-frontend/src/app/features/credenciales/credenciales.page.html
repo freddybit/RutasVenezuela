@@ -1,0 +1,355 @@
+<div class="space-y-6">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+        {{ esAdministrador() ? 'Control de acceso / Credenciales' : 'Mi cuenta / Billetera digital' }}
+      </p>
+      <h1 class="text-2xl font-bold text-text mt-0.5">
+        {{ esAdministrador() ? 'Gestión de Credenciales Digitales' : 'Mis Credenciales Digitales' }}
+      </h1>
+    </div>
+
+    <button
+      type="button"
+      (click)="abrirModalEmitir()"
+      class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover px-3.5 py-1.5 text-sm font-medium text-white"
+    >
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_2</span>
+      <span>+ Emitir credencial</span>
+    </button>
+  </div>
+
+  @if (toastExito(); as toast) {
+    <div
+      role="status"
+      class="flex items-center gap-2 rounded-md border border-success/30 bg-success-bg px-4 py-3 text-sm text-success"
+    >
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+      <span>{{ toast }}</span>
+    </div>
+  }
+
+  <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-4">
+    <div class="flex flex-wrap items-center gap-2.5">
+      <select
+        aria-label="Filtrar por estado de pase"
+        [ngModel]="filtroEstado()"
+        (ngModelChange)="filtroEstado.set($event); page.set(1); cargarCredenciales()"
+        class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text capitalize"
+      >
+        <option value="">Todos los estados</option>
+        @for (est of estadosPase; track est) {
+          <option [value]="est">{{ est }}</option>
+        }
+      </select>
+
+      <select
+        aria-label="Filtrar por tipo de destino"
+        [ngModel]="filtroTipoDestino()"
+        (ngModelChange)="filtroTipoDestino.set($event); page.set(1); cargarCredenciales()"
+        class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
+      >
+        <option value="">Hitos y experiencias</option>
+        <option value="hito">Solo hitos pagados</option>
+        <option value="experiencia">Solo experiencias promocionales</option>
+      </select>
+
+      @if (esAdministrador() && visitantesCatalogo().length > 0) {
+        <select
+          aria-label="Filtrar por visitante titular"
+          [ngModel]="filtroVisitanteId() ?? ''"
+          (ngModelChange)="filtroVisitanteId.set($event ? +$event : null); page.set(1); cargarCredenciales()"
+          class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
+        >
+          <option value="">Todos los visitantes</option>
+          @for (vis of visitantesCatalogo(); track vis.id) {
+            <option [value]="vis.id">{{ vis.apellidos }}, {{ vis.nombres }}</option>
+          }
+        </select>
+      }
+
+      <input
+        type="date"
+        aria-label="Fecha desde"
+        [ngModel]="filtroDesde()"
+        (ngModelChange)="filtroDesde.set($event); page.set(1); cargarCredenciales()"
+        class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 font-mono text-xs text-text"
+      />
+
+      <input
+        type="date"
+        aria-label="Fecha hasta"
+        [ngModel]="filtroHasta()"
+        (ngModelChange)="filtroHasta.set($event); page.set(1); cargarCredenciales()"
+        class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 font-mono text-xs text-text"
+      />
+    </div>
+
+    <app-data-table
+      [datos]="credenciales()"
+      [columnas]="columnas()"
+      tituloTabla="Credenciales digitales"
+      [total]="total()"
+      [page]="page()"
+      [limit]="limit()"
+      [sortBy]="sortBy()"
+      [order]="order()"
+      [busqueda]="q()"
+      placeholderBusqueda="Buscar por código, hito, experiencia o visitante…"
+      [cargando]="cargando()"
+      [error]="errorTabla()"
+      [tieneFiltrosActivos]="tieneFiltrosActivos()"
+      mensajeVacio="No hay credenciales digitales emitidas todavía."
+      (cambioPaginacion)="alCambiarPaginacion($event)"
+      (cambioOrden)="alCambiarOrden($event)"
+      (cambioBusqueda)="alBuscar($event)"
+      (limpiarFiltros)="limpiarFiltros()"
+      (reintentar)="cargarCredenciales()"
+    />
+  </section>
+
+  <!-- Modal: Emitir credencial digital ([REQ-16], [RR-31]..[RR-37]) -->
+  @if (modalEmitirAbierto()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        class="w-full max-w-[560px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4 my-6"
+      >
+        <h2 class="text-lg font-bold text-text">Emitir nueva credencial digital</h2>
+
+        @if (errorModal(); as err) {
+          <div role="alert" class="rounded-md bg-danger-bg px-3 py-2 text-xs text-danger">
+            {{ err }}
+          </div>
+        }
+
+        <div class="space-y-3 text-sm">
+          @if (esAdministrador()) {
+            <div>
+              <label for="cred-mod-visitante" class="block text-xs font-medium text-text mb-1">
+                Visitante titular
+              </label>
+              <select
+                id="cred-mod-visitante"
+                [ngModel]="formIdVisitante() ?? ''"
+                (ngModelChange)="formIdVisitante.set($event ? +$event : null)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+              >
+                @for (vis of visitantesCatalogo(); track vis.id) {
+                  <option [value]="vis.id">
+                    {{ vis.apellidos }}, {{ vis.nombres }} ({{ vis.cedulaPasaporte }})
+                  </option>
+                }
+              </select>
+            </div>
+          }
+
+          <div>
+            <p class="text-xs font-medium text-text mb-1.5">Tipo de destino ([RR-31])</p>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium cursor-pointer">
+                <input
+                  type="radio"
+                  name="tipoDestinoModal"
+                  value="hito"
+                  [ngModel]="formTipoDestino()"
+                  (ngModelChange)="alCambiarTipoDestinoModal($event)"
+                />
+                <span>Hito pagado ([RR-32])</span>
+              </label>
+              <label class="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium cursor-pointer">
+                <input
+                  type="radio"
+                  name="tipoDestinoModal"
+                  value="experiencia"
+                  [ngModel]="formTipoDestino()"
+                  (ngModelChange)="alCambiarTipoDestinoModal($event)"
+                />
+                <span>Experiencia promocional ([RR-37])</span>
+              </label>
+            </div>
+          </div>
+
+          @if (formTipoDestino() === 'hito') {
+            <div>
+              <label for="cred-mod-hito" class="block text-xs font-medium text-text mb-1">
+                Hito patrimonial con control de acceso
+              </label>
+              <select
+                id="cred-mod-hito"
+                [ngModel]="formIdHito() ?? ''"
+                (ngModelChange)="formIdHito.set($event ? +$event : null)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+              >
+                @if (catalogos().hitosPagados.length === 0) {
+                  <option value="">No hay hitos pagados disponibles</option>
+                } @else {
+                  @for (h of catalogos().hitosPagados; track h.id) {
+                    <option [value]="h.id">{{ h.nombre }} — {{ h.municipio }}, {{ h.estado }}</option>
+                  }
+                }
+              </select>
+              @if (hitoSeleccionadoDetalle(); as hDet) {
+                <p class="mt-1 text-[11px] text-text-muted">
+                  Horarios registrados:
+                  @if (hDet.horarios.length === 0) {
+                    <span>Sin horarios cargados</span>
+                  } @else {
+                    @for (ho of hDet.horarios; track $index; let ult = $last) {
+                      <span>{{ ho.diaEspecial ? ('Especial ' + ho.fecha) : ho.diaSemana }} {{ ho.horaApertura }}-{{ ho.horaCierre }}{{ ult ? '' : ' · ' }}</span>
+                    }
+                  }
+                </p>
+              }
+            </div>
+          } @else {
+            <div>
+              <label for="cred-mod-exp" class="block text-xs font-medium text-text mb-1">
+                Experiencia promocional vigente
+              </label>
+              <select
+                id="cred-mod-exp"
+                [ngModel]="formIdExperiencia() ?? ''"
+                (ngModelChange)="alCambiarExperienciaModal(+$event)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+              >
+                @if (catalogos().experienciasVigentes.length === 0) {
+                  <option value="">No hay experiencias vigentes disponibles</option>
+                } @else {
+                  @for (e of catalogos().experienciasVigentes; track e.id) {
+                    <option [value]="e.id">
+                      {{ e.titulo }} — {{ e.comercioRazonSocial }} (Cupo máx. {{ e.cupoMaximoPorGrupo }})
+                    </option>
+                  }
+                }
+              </select>
+              @if (experienciaSeleccionadaDetalle(); as eDet) {
+                <p class="mt-1 text-[11px] text-text-muted">
+                  Vigencia: {{ eDet.fechaActivacion.slice(0, 10) }} a {{ eDet.fechaVencimiento.slice(0, 10) }} ·
+                  Cupo máx.: {{ eDet.cupoMaximoPorGrupo }} · Descuento {{ eDet.porcentajeDescuento }}%
+                </p>
+              }
+            </div>
+          }
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="cred-mod-fecha" class="block text-xs font-medium text-text mb-1">
+                Fecha programada
+              </label>
+              <input
+                id="cred-mod-fecha"
+                type="date"
+                [ngModel]="formFecha()"
+                (ngModelChange)="formFecha.set($event)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 font-mono text-xs"
+              />
+            </div>
+
+            <div>
+              <label for="cred-mod-hora" class="block text-xs font-medium text-text mb-1">
+                Hora programada
+              </label>
+              <input
+                id="cred-mod-hora"
+                type="time"
+                [ngModel]="formHora()"
+                (ngModelChange)="formHora.set($event)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 font-mono text-xs"
+              />
+            </div>
+
+            <div>
+              <label for="cred-mod-benef" class="block text-xs font-medium text-text mb-1">
+                Cantidad de beneficiarios
+              </label>
+              <input
+                id="cred-mod-benef"
+                type="number"
+                min="1"
+                [ngModel]="formBeneficiarios()"
+                (ngModelChange)="alCambiarBeneficiariosModal(+$event)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 font-mono"
+              />
+            </div>
+
+            <div>
+              <label for="cred-mod-monto" class="block text-xs font-medium text-text mb-1">
+                Monto abonado (USD)
+              </label>
+              <input
+                id="cred-mod-monto"
+                type="number"
+                step="0.5"
+                min="0"
+                [ngModel]="formMonto()"
+                (ngModelChange)="formMonto.set(+$event)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 font-mono"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="modalEmitirAbierto.set(false)"
+            class="min-h-9 rounded-md border border-border px-3.5 text-sm text-text hover:bg-bg"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="guardarCredencial()"
+            [disabled]="guardandoModal()"
+            class="min-h-9 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 px-4 text-sm font-medium text-white"
+          >
+            {{ guardandoModal() ? 'Emitiendo…' : 'Emitir credencial' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Confirmar Cancelar / Marcar vencida -->
+  @if (accionCredencial(); as acc) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        class="w-full max-w-[440px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4"
+      >
+        <h2 class="text-base font-bold text-text">
+          {{
+            acc.tipo === 'cancelar'
+              ? '¿Cancelar credencial digital?'
+              : '¿Marcar credencial como vencida?'
+          }}
+        </h2>
+        <p class="text-sm text-text-muted">
+          La credencial <strong class="font-mono">{{ acc.item.codigoCredencial }}</strong> pasará a
+          estado <strong>{{ acc.tipo === 'cancelar' ? 'cancelado' : 'vencido' }}</strong> mediante
+          borrado lógico y no podrá ser canjeada posteriormente.
+        </p>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            (click)="accionCredencial.set(null)"
+            class="min-h-9 rounded-md border border-border px-3.5 text-sm"
+          >
+            Volver
+          </button>
+          <button
+            type="button"
+            (click)="confirmarAccionCredencial()"
+            [disabled]="procesandoAccion()"
+            class="min-h-9 rounded-md bg-danger px-4 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {{ procesandoAccion() ? 'Procesando…' : 'Confirmar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

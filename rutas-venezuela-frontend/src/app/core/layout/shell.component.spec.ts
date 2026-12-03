@@ -94,6 +94,8 @@ describe('ShellComponent', () => {
       .seccionesVisibles()
       .find((s) => s.titulo === 'MI CUENTA');
     expect(miCuenta?.items.find((i) => i.ruta === '/pasaporte')?.deshabilitado).toBeFalsy();
+    expect(miCuenta?.items.find((i) => i.ruta === '/credenciales')?.deshabilitado).toBeFalsy();
+    expect(miCuenta?.items.find((i) => i.ruta === '/resenas')?.deshabilitado).toBeFalsy();
     expect(miCuenta?.items.find((i) => i.ruta === '/perfil')?.deshabilitado).toBeFalsy();
   });
 

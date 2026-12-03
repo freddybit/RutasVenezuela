@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { extraerMensajeErrorHttp } from '../../shared/utils/error-http.util';
+import { PasaporteService } from '../pasaporte/services/pasaporte.service';
 import { PREFERENCIAS_TRANSPORTE, RutaDetalle } from './models/ruta.model';
 import { RutasService } from './services/rutas.service';
 
@@ -14,6 +15,7 @@ import { RutasService } from './services/rutas.service';
 })
 export class RutaDetallePageComponent implements OnInit {
   private readonly rutasService = inject(RutasService);
+  private readonly pasaporteService = inject(PasaporteService);
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
 
@@ -24,6 +26,8 @@ export class RutaDetallePageComponent implements OnInit {
   readonly ruta = signal<RutaDetalle | null>(null);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
+  readonly completandoRecorrido = signal(false);
+  readonly toastExito = signal<string | null>(null);
 
   // Simulador interactivo de ETA ([REQ-30])
   readonly horaSalida = signal('09:00');
@@ -83,6 +87,38 @@ export class RutaDetallePageComponent implements OnInit {
       },
       error: (err) => {
         this.error.set(extraerMensajeErrorHttp(err, 'No se pudo actualizar favorita.'));
+      },
+    });
+  }
+
+  completarRecorrido(): void {
+    const actual = this.ruta();
+    if (!actual || !this.esVisitante() || this.completandoRecorrido()) {
+      return;
+    }
+
+    this.completandoRecorrido.set(true);
+    this.error.set(null);
+
+    this.pasaporteService.completarRecorrido(actual.id).subscribe({
+      next: () => {
+        this.completandoRecorrido.set(false);
+        this.ruta.set({
+          ...actual,
+          recorridosRealizados: actual.recorridosRealizados + 1,
+          cobertura: actual.cobertura
+            ? { ...actual.cobertura, recorridoCompletado: true }
+            : null,
+        });
+        this.toastExito.set(
+          '¡Recorrido marcado como completado ([RR-47]) y acreditado en tu pasaporte!',
+        );
+      },
+      error: (err) => {
+        this.completandoRecorrido.set(false);
+        this.error.set(
+          extraerMensajeErrorHttp(err, 'No se pudo completar el recorrido de la ruta.'),
+        );
       },
     });
   }

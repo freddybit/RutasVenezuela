@@ -14,24 +14,35 @@ import type { EstadoCuentaVisitante } from '../../visitantes/models/visitante.mo
 import type {
   ActualizarInsigniaDto,
   ActualizarRangoDto,
+  CompletarRecorridoDto,
+  ConsultarHitosSellablesDto,
   ConsultarInsigniasDto,
   ConsultarRangosDto,
+  ConsultarRecorridosDto,
   ConsultarSellosDto,
   CrearInsigniaDto,
   CrearRangoDto,
+  CrearSelloDto,
   SortInsignia,
   SortRango,
+  SortRecorrido,
   SortSello,
 } from '../dto/pasaporte.dto.js';
 import type {
+  CompletarRecorridoRespuesta,
+  CrearSelloRespuesta,
+  HitoSellableItem,
   HitoSugeridoFaltante,
   InsigniaCatalogoItem,
   InsigniaConProgreso,
   InsigniaMasCercana,
+  InvalidarSelloRespuesta,
   MensajeEliminacionCatalogo,
   PasaporteCompleto,
   RangoExploradorCatalogoItem,
   RangoExploradorItem,
+  RecorridoHitoFaltante,
+  RecorridoResumenItem,
   RutaCatalogoLigera,
   SelloBitacoraItem,
   SiguienteRangoInfo,
@@ -119,6 +130,15 @@ const ORDEN_INSIGNIAS_SQL: Record<SortInsignia, string> = {
   cantidadSellos: 'COALESCE(i.cantidad_sellos, 0)',
   totalObtenidas: 'COUNT(l.id_logro)',
   id: 'i.id_insignia_turistica',
+};
+
+const ORDEN_RECORRIDOS_SQL: Record<SortRecorrido, string> = {
+  ruta: 'rt.nombre_recorrido',
+  completado: 'COALESCE(rec.completado, FALSE)',
+  fechaCompletado: 'rec.fecha_completado',
+  avance:
+    '(CASE WHEN COUNT(DISTINCT c.id_hito) = 0 THEN 0 ELSE ROUND((COUNT(DISTINCT p.id_hito)::numeric / COUNT(DISTINCT c.id_hito)) * 100) END)',
+  id: 'rt.id_ruta_turistica',
 };
 
 /**
@@ -524,27 +544,450 @@ export class PasaporteService {
     );
 
     return paginar(
-      filas.map((f) => ({
-        id: Number(f.id_paso),
-        idVisitante: Number(f.id_visitante),
-        nombreVisitante: f.nombre_visitante,
-        idHito: Number(f.id_hito),
-        nombreHito: f.nombre_hito,
-        categorias: Array.isArray(f.categorias) ? f.categorias : [],
-        parroquia: f.nombre_parroquia,
-        municipio: f.nombre_municipio,
-        estado: f.nombre_estado,
-        latitud: Number(f.latitud),
-        longitud: Number(f.longitud),
-        elevacionSobreNivelMar: Number(f.elevacion_sobre_nivel_mar),
-        alturaDentroEstructura: Number(f.altura_dentro_estructura),
-        fechaPaso: new Date(f.fecha_paso).toISOString(),
-        horaPaso: String(f.hora_paso),
-        validado: Boolean(f.validado),
-      })),
+      filas.map((f) => this.mapearFilaSello(f)),
       total,
       { page, limit, sortBy, order },
     );
+  }
+
+  // =========================================================================
+  // ESTAMPADO / AUDITORÍA DE SELLOS Y CIERRE DE RECORRIDOS ([REQ-20], [RR-47])
+  // =========================================================================
+
+  async listarHitosSellables(
+    consulta: ConsultarHitosSellablesDto,
+    usuario: UsuarioSesion,
+  ): Promise<HitoSellableItem[]> {
+    const idVisitante =
+      usuario.rol === Rol.VISITANTE ? usuario.id : (consulta.idVisitante ?? 0);
+
+    const filas = await this.dataSource.query<
+      {
+        id_hito: string | number;
+        nombre_hito: string;
+        nombre_parroquia: string;
+        nombre_municipio: string;
+        nombre_estado: string;
+        estado_operativo: string;
+        categorias: string[] | null;
+        ya_sellado: boolean;
+      }[]
+    >(
+      `
+        SELECT h.id_hito,
+               h.nombre_hito,
+               pa.nombre_parroquia,
+               m.nombre_municipio,
+               e.nombre_estado,
+               h.estado_operativo,
+               COALESCE(
+                 ARRAY_AGG(DISTINCT hc.categoria) FILTER (WHERE hc.categoria IS NOT NULL),
+                 ARRAY[]::VARCHAR[]
+               ) AS categorias,
+               EXISTS (
+                 SELECT 1
+                 FROM paso p
+                 WHERE p.id_visitante = $1 AND p.id_hito = h.id_hito
+               ) AS ya_sellado
+        FROM hito h
+        INNER JOIN parroquia pa ON pa.id_parroquia = h.id_parroquia
+        INNER JOIN municipio m ON m.id_municipio = pa.id_municipio
+        INNER JOIN estado e ON e.id_estado = m.id_estado
+        LEFT JOIN hito_categoria hc ON hc.id_hito = h.id_hito
+        WHERE h.estado_operativo <> 'cerrado permanentemente'
+        GROUP BY h.id_hito, h.nombre_hito, pa.nombre_parroquia, m.nombre_municipio,
+                 e.nombre_estado, h.estado_operativo
+        ORDER BY ya_sellado ASC, h.nombre_hito ASC
+      `,
+      [idVisitante],
+    );
+
+    return filas.map((f) => ({
+      id: Number(f.id_hito),
+      nombre: f.nombre_hito,
+      parroquia: f.nombre_parroquia,
+      municipio: f.nombre_municipio,
+      estado: f.nombre_estado,
+      estadoOperativo: f.estado_operativo,
+      categorias: Array.isArray(f.categorias) ? f.categorias : [],
+      yaSellado: Boolean(f.ya_sellado),
+    }));
+  }
+
+  async registrarSello(
+    dto: CrearSelloDto,
+    usuario: UsuarioSesion,
+  ): Promise<CrearSelloRespuesta> {
+    const idVisitante =
+      usuario.rol === Rol.VISITANTE ? usuario.id : dto.idVisitante;
+
+    if (!idVisitante) {
+      throw new BadRequestException(
+        'Debes indicar el visitante para estampar un sello desde administración.',
+      );
+    }
+
+    const hitos = await this.dataSource.query<
+      { id_hito: string | number; estado_operativo: string }[]
+    >(
+      `SELECT id_hito, estado_operativo FROM hito WHERE id_hito = $1 LIMIT 1`,
+      [dto.idHito],
+    );
+    if (hitos.length === 0) {
+      throw new NotFoundException('No se encontró el hito patrimonial especificado.');
+    }
+    if (hitos[0].estado_operativo === 'cerrado permanentemente') {
+      throw new BadRequestException(
+        'No se puede estampar un sello en un hito cerrado permanentemente.',
+      );
+    }
+
+    if (usuario.rol !== Rol.VISITANTE) {
+      const visitantes = await this.dataSource.query<{ id_visitante: string | number }[]>(
+        `SELECT id_visitante FROM visitante WHERE id_visitante = $1 LIMIT 1`,
+        [idVisitante],
+      );
+      if (visitantes.length === 0) {
+        throw new NotFoundException('No se encontró el visitante especificado.');
+      }
+    }
+
+    const horaNormalizada = dto.horaPaso
+      ? dto.horaPaso.length === 5
+        ? `${dto.horaPaso}:00`
+        : dto.horaPaso
+      : null;
+
+    let idPaso: number;
+    try {
+      const insertadas = await this.dataSource.query<{ id_paso: string | number }[]>(
+        `
+          INSERT INTO paso (id_visitante, id_hito, fecha_paso, hora_paso, validado)
+          VALUES (
+            $1,
+            $2,
+            COALESCE($3::timestamp, CURRENT_TIMESTAMP),
+            COALESCE($4::time(0), CAST(CURRENT_TIME AS TIME(0))),
+            TRUE
+          )
+          RETURNING id_paso
+        `,
+        [idVisitante, dto.idHito, dto.fechaPaso ?? null, horaNormalizada],
+      );
+      idPaso = Number(insertadas[0].id_paso);
+    } catch (error) {
+      if (esCodigoPg(error, '23505')) {
+        throw new ConflictException(
+          'El visitante ya registró un sello presencial para este hito patrimonial.',
+        );
+      }
+      throw error;
+    }
+
+    const [sello, pasaporteActualizado] = await Promise.all([
+      this.obtenerSelloPorId(idPaso),
+      this.obtenerPasaporteVisitante(idVisitante, usuario),
+    ]);
+
+    return { sello, pasaporteActualizado };
+  }
+
+  async invalidarSello(idPaso: number): Promise<InvalidarSelloRespuesta> {
+    const actualizadas = await this.dataSource.query<{ id_paso: string | number }[]>(
+      `
+        UPDATE paso
+        SET validado = FALSE
+        WHERE id_paso = $1
+        RETURNING id_paso
+      `,
+      [idPaso],
+    );
+
+    if (actualizadas.length === 0) {
+      throw new NotFoundException('No se encontró el sello presencial especificado.');
+    }
+
+    return {
+      id: Number(actualizadas[0].id_paso),
+      validado: false,
+      mensaje: 'Sello invalidado por auditoría antifraude y pasaporte recalculado.',
+    };
+  }
+
+  async listarRecorridos(
+    consulta: ConsultarRecorridosDto,
+    usuario: UsuarioSesion,
+  ): Promise<ResultadoPaginado<RecorridoResumenItem>> {
+    const page = consulta.page ?? 1;
+    const limit = consulta.limit ?? 10;
+    const sortBy: SortRecorrido = consulta.sortBy ?? 'avance';
+    const order = consulta.order ?? 'DESC';
+    const offset = (page - 1) * limit;
+
+    const idVisitante =
+      usuario.rol === Rol.VISITANTE ? usuario.id : (consulta.idVisitante ?? 0);
+
+    const params: unknown[] = [idVisitante];
+    const condiciones: string[] = [`(rt.estado_ruta = 'activa' OR rec.id_recorrido IS NOT NULL)`];
+
+    if (consulta.completado !== undefined) {
+      params.push(consulta.completado === 'true');
+      condiciones.push(`COALESCE(rec.completado, FALSE) = $${params.length}`);
+    }
+
+    if (consulta.q) {
+      params.push(`%${consulta.q}%`);
+      const idx = params.length;
+      condiciones.push(`
+        (rt.nombre_recorrido ILIKE $${idx}
+         OR m.nombre_municipio ILIKE $${idx}
+         OR e.nombre_estado ILIKE $${idx})
+      `);
+    }
+
+    const whereSql = `WHERE ${condiciones.join(' AND ')}`;
+
+    const filasTotal = await this.dataSource.query<FilaTotal[]>(
+      `
+        SELECT COUNT(*) AS total
+        FROM ruta_turistica rt
+        INNER JOIN municipio m ON m.id_municipio = rt.id_municipio
+        INNER JOIN estado e ON e.id_estado = m.id_estado
+        LEFT JOIN recorrido rec
+          ON rec.id_ruta_turistica = rt.id_ruta_turistica
+         AND rec.id_visitante = $1
+        ${whereSql}
+      `,
+      params,
+    );
+    const total = Number(filasTotal[0]?.total ?? 0);
+
+    const columnaOrden = ORDEN_RECORRIDOS_SQL[sortBy];
+    const indiceLimit = params.length + 1;
+    const indiceOffset = params.length + 2;
+
+    const filas = await this.dataSource.query<
+      {
+        id_ruta_turistica: string | number;
+        nombre_recorrido: string;
+        nombre_municipio: string;
+        nombre_estado: string;
+        nivel_dificultad: string;
+        id_visitante_creador: string | number | null;
+        hitos_totales: string | number;
+        hitos_sellados: string | number;
+        completado: boolean;
+        fecha_completado: Date | string | null;
+      }[]
+    >(
+      `
+        SELECT rt.id_ruta_turistica,
+               rt.nombre_recorrido,
+               m.nombre_municipio,
+               e.nombre_estado,
+               rt.nivel_dificultad,
+               rt.id_visitante_creador,
+               COUNT(DISTINCT c.id_hito) AS hitos_totales,
+               COUNT(DISTINCT p.id_hito) AS hitos_sellados,
+               COALESCE(rec.completado, FALSE) AS completado,
+               rec.fecha_completado
+        FROM ruta_turistica rt
+        INNER JOIN municipio m ON m.id_municipio = rt.id_municipio
+        INNER JOIN estado e ON e.id_estado = m.id_estado
+        LEFT JOIN conforma c ON c.id_ruta_turistica = rt.id_ruta_turistica
+        LEFT JOIN paso p
+          ON p.id_hito = c.id_hito
+         AND p.id_visitante = $1
+         AND p.validado = TRUE
+        LEFT JOIN recorrido rec
+          ON rec.id_ruta_turistica = rt.id_ruta_turistica
+         AND rec.id_visitante = $1
+        ${whereSql}
+        GROUP BY rt.id_ruta_turistica, rt.nombre_recorrido, m.nombre_municipio, e.nombre_estado,
+                 rt.nivel_dificultad, rt.id_visitante_creador, rec.completado, rec.fecha_completado
+        ORDER BY ${columnaOrden} ${order}, rt.nombre_recorrido ASC
+        LIMIT $${indiceLimit} OFFSET $${indiceOffset}
+      `,
+      [...params, limit, offset],
+    );
+
+    const faltantesPorRuta = new Map<number, RecorridoHitoFaltante[]>();
+    const rutaIds = filas.map((f) => Number(f.id_ruta_turistica));
+    if (rutaIds.length > 0 && idVisitante > 0) {
+      const faltantesFilas = await this.dataSource.query<
+        {
+          id_ruta_turistica: string | number;
+          id_hito: string | number;
+          nombre_hito: string;
+          orden: string | number;
+        }[]
+      >(
+        `
+          SELECT c.id_ruta_turistica, c.id_hito, h.nombre_hito, c.orden
+          FROM conforma c
+          INNER JOIN hito h ON h.id_hito = c.id_hito
+          WHERE c.id_ruta_turistica = ANY($1::numeric[])
+            AND NOT EXISTS (
+              SELECT 1
+              FROM paso p
+              WHERE p.id_visitante = $2 AND p.id_hito = c.id_hito AND p.validado = TRUE
+            )
+          ORDER BY c.id_ruta_turistica ASC, c.orden ASC
+        `,
+        [rutaIds, idVisitante],
+      );
+
+      for (const fal of faltantesFilas) {
+        const idRuta = Number(fal.id_ruta_turistica);
+        const lista = faltantesPorRuta.get(idRuta) ?? [];
+        lista.push({
+          idHito: Number(fal.id_hito),
+          nombreHito: fal.nombre_hito,
+          orden: Number(fal.orden),
+        });
+        faltantesPorRuta.set(idRuta, lista);
+      }
+    }
+
+    return paginar(
+      filas.map((f) => {
+        const idRuta = Number(f.id_ruta_turistica);
+        const hitosTotales = Number(f.hitos_totales ?? 0);
+        const hitosSellados = Number(f.hitos_sellados ?? 0);
+        const porcentajeAvance =
+          hitosTotales > 0 ? Math.round((hitosSellados / hitosTotales) * 100) : 0;
+
+        return {
+          idRuta,
+          nombreRecorrido: f.nombre_recorrido,
+          municipio: f.nombre_municipio,
+          estado: f.nombre_estado,
+          nivelDificultad: f.nivel_dificultad,
+          esFija: f.id_visitante_creador === null,
+          hitosTotales,
+          hitosSellados,
+          porcentajeAvance,
+          completado: Boolean(f.completado),
+          fechaCompletado: f.fecha_completado
+            ? new Date(f.fecha_completado).toISOString()
+            : null,
+          hitosFaltantes: faltantesPorRuta.get(idRuta) ?? [],
+        };
+      }),
+      total,
+      { page, limit, sortBy, order },
+    );
+  }
+
+  async completarRecorrido(
+    idRuta: number,
+    dto: CompletarRecorridoDto,
+    usuario: UsuarioSesion,
+  ): Promise<CompletarRecorridoRespuesta> {
+    if (usuario.rol !== Rol.VISITANTE) {
+      throw new ForbiddenException('Solo el visitante titular puede completar recorridos.');
+    }
+
+    const rutas = await this.dataSource.query<
+      { id_ruta_turistica: string | number; estado_ruta: string }[]
+    >(
+      `SELECT id_ruta_turistica, estado_ruta FROM ruta_turistica WHERE id_ruta_turistica = $1 LIMIT 1`,
+      [idRuta],
+    );
+    if (rutas.length === 0) {
+      throw new NotFoundException('No se encontró la ruta turística especificada.');
+    }
+
+    await this.dataSource.query(
+      `
+        INSERT INTO recorrido (id_visitante, id_ruta_turistica, fecha_completado, completado)
+        VALUES ($1, $2, COALESCE($3::timestamp, CURRENT_TIMESTAMP), TRUE)
+        ON CONFLICT (id_visitante, id_ruta_turistica)
+        DO UPDATE SET
+          completado = TRUE,
+          fecha_completado = COALESCE($3::timestamp, CURRENT_TIMESTAMP)
+      `,
+      [usuario.id, idRuta, dto.fechaCompletado ?? null],
+    );
+
+    const [recorridoRes, pasaporteActualizado] = await Promise.all([
+      this.listarRecorridos({ page: 1, limit: 100 } as ConsultarRecorridosDto, usuario),
+      this.obtenerPasaporteVisitante(usuario.id, usuario),
+    ]);
+
+    const recorrido = recorridoRes.data.find((r) => r.idRuta === idRuta);
+    if (!recorrido) {
+      throw new NotFoundException('No se encontró el recorrido actualizado.');
+    }
+
+    return { recorrido, pasaporteActualizado };
+  }
+
+  private async obtenerSelloPorId(idPaso: number): Promise<SelloBitacoraItem> {
+    const filas = await this.dataSource.query<FilaSello[]>(
+      `
+        SELECT p.id_paso,
+               p.id_visitante,
+               (v.nombres || ' ' || v.apellidos) AS nombre_visitante,
+               h.id_hito,
+               h.nombre_hito,
+               COALESCE(
+                 ARRAY_AGG(DISTINCT hc.categoria) FILTER (WHERE hc.categoria IS NOT NULL),
+                 ARRAY[]::VARCHAR[]
+               ) AS categorias,
+               pa.nombre_parroquia,
+               m.nombre_municipio,
+               e.nombre_estado,
+               ug.latitud,
+               ug.longitud,
+               ug.elevacion_sobre_nivel_mar,
+               ug.altura_dentro_estructura,
+               p.fecha_paso,
+               TO_CHAR(p.hora_paso, 'HH24:MI:SS') AS hora_paso,
+               p.validado
+        FROM paso p
+        INNER JOIN visitante v ON v.id_visitante = p.id_visitante
+        INNER JOIN hito h ON h.id_hito = p.id_hito
+        INNER JOIN ubicacion_geografica ug ON ug.id_ubicacion_geografica = h.id_ubicacion_geografica
+        INNER JOIN parroquia pa ON pa.id_parroquia = h.id_parroquia
+        INNER JOIN municipio m ON m.id_municipio = pa.id_municipio
+        INNER JOIN estado e ON e.id_estado = m.id_estado
+        LEFT JOIN hito_categoria hc ON hc.id_hito = h.id_hito
+        WHERE p.id_paso = $1
+        GROUP BY p.id_paso, p.id_visitante, v.nombres, v.apellidos,
+                 h.id_hito, h.nombre_hito, pa.nombre_parroquia, m.nombre_municipio, e.nombre_estado,
+                 ug.latitud, ug.longitud, ug.elevacion_sobre_nivel_mar, ug.altura_dentro_estructura,
+                 p.fecha_paso, p.hora_paso, p.validado
+        LIMIT 1
+      `,
+      [idPaso],
+    );
+
+    if (filas.length === 0) {
+      throw new NotFoundException('No se encontró el sello presencial especificado.');
+    }
+    return this.mapearFilaSello(filas[0]);
+  }
+
+  private mapearFilaSello(f: FilaSello): SelloBitacoraItem {
+    return {
+      id: Number(f.id_paso),
+      idVisitante: Number(f.id_visitante),
+      nombreVisitante: f.nombre_visitante,
+      idHito: Number(f.id_hito),
+      nombreHito: f.nombre_hito,
+      categorias: Array.isArray(f.categorias) ? f.categorias : [],
+      parroquia: f.nombre_parroquia,
+      municipio: f.nombre_municipio,
+      estado: f.nombre_estado,
+      latitud: Number(f.latitud),
+      longitud: Number(f.longitud),
+      elevacionSobreNivelMar: Number(f.elevacion_sobre_nivel_mar),
+      alturaDentroEstructura: Number(f.altura_dentro_estructura),
+      fechaPaso: new Date(f.fecha_paso).toISOString(),
+      horaPaso: String(f.hora_paso),
+      validado: Boolean(f.validado),
+    };
   }
 
   // =========================================================================

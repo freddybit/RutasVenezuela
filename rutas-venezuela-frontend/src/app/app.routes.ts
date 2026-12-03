@@ -122,6 +122,33 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/rutas/ruta-detalle.page').then((m) => m.RutaDetallePageComponent),
       },
+      {
+        path: 'credenciales',
+        canActivate: [rolGuard],
+        data: { roles: ['visitante', 'administrador'] },
+        loadComponent: () =>
+          import('./features/credenciales/credenciales.page').then(
+            (m) => m.CredencialesPageComponent,
+          ),
+      },
+      {
+        path: 'validar-credencial',
+        canActivate: [rolGuard],
+        data: { roles: ['guia', 'comercio', 'administrador'] },
+        loadComponent: () =>
+          import('./features/credenciales/validar-credencial.page').then(
+            (m) => m.ValidarCredencialPageComponent,
+          ),
+      },
+      {
+        path: 'resenas',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['administrador', 'ente_publico', 'visitante', 'guia', 'comercio'],
+        },
+        loadComponent: () =>
+          import('./features/resenas/resenas.page').then((m) => m.ResenasPageComponent),
+      },
     ],
   },
   {

@@ -9,6 +9,18 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2.5">
+      @if (puedeEstamparSello()) {
+        <button
+          type="button"
+          (click)="abrirModalEstamparSello()"
+          [disabled]="!esVisitante() && visitanteSeleccionadoId() === null"
+          class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-sm font-semibold text-primary hover:brightness-95 disabled:opacity-60 transition-all"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">approval</span>
+          <span>+ Estampar sello</span>
+        </button>
+      }
+
       @if (esVisitante()) {
         <a
           routerLink="/perfil"
@@ -465,7 +477,7 @@
 
       <app-data-table
         [datos]="sellos()"
-        [columnas]="columnasSellos"
+        [columnas]="columnasSellos()"
         tituloTabla="Bitácora de sellos"
         [total]="totalSellos()"
         [page]="pageSellos()"
@@ -485,5 +497,181 @@
         (reintentar)="cargarSellos()"
       />
     </section>
+
+    <!-- Progreso y cierre de recorridos ([REQ-20], [RR-47]) -->
+    <section
+      aria-label="Progreso y cierre de recorridos"
+      class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-4"
+    >
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base font-bold text-text">Progreso y cierre de recorridos</h2>
+          <p class="text-xs text-text-muted">
+            Completa rutas turísticas una vez que todos sus hitos tengan sello válido ([RR-47]).
+          </p>
+        </div>
+
+        <select
+          aria-label="Filtrar recorridos por estado"
+          [ngModel]="filtroCompletado()"
+          (ngModelChange)="filtroCompletado.set($event); pageRecorridos.set(1); cargarRecorridos()"
+          class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
+        >
+          <option value="">Todos los recorridos</option>
+          <option value="true">Solo completados</option>
+          <option value="false">En progreso</option>
+        </select>
+      </div>
+
+      <app-data-table
+        [datos]="recorridos()"
+        [columnas]="columnasRecorridos"
+        tituloTabla="Recorridos de rutas turísticas"
+        [total]="totalRecorridos()"
+        [page]="pageRecorridos()"
+        [limit]="limitRecorridos()"
+        [sortBy]="sortByRecorridos()"
+        [order]="orderRecorridos()"
+        [busqueda]="busquedaRecorridos()"
+        placeholderBusqueda="Buscar ruta por nombre, municipio o estado…"
+        [cargando]="cargandoRecorridos()"
+        [error]="errorRecorridos()"
+        [tieneFiltrosActivos]="filtroCompletado() !== ''"
+        mensajeVacio="No hay recorridos registrados todavía."
+        (cambioPaginacion)="alCambiarPaginacionRecorridos($event)"
+        (cambioOrden)="alCambiarOrdenRecorridos($event)"
+        (cambioBusqueda)="alBuscarRecorridos($event)"
+        (limpiarFiltros)="limpiarFiltrosRecorridos()"
+        (reintentar)="cargarRecorridos()"
+      />
+    </section>
+  }
+
+  <!-- Modal: Estampar sello presencial ([REQ-20]) -->
+  @if (modalSelloAbierto()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        class="w-full max-w-[480px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4"
+      >
+        <h2 class="text-lg font-bold text-text">Estampar sello presencial</h2>
+        <p class="text-xs text-text-muted">
+          El registro en <span class="font-mono">paso</span> es inmutable y recalculará automáticamente el rango e insignias del pasaporte.
+        </p>
+
+        @if (errorModalSello(); as errSello) {
+          <div role="alert" class="rounded-md bg-danger-bg px-3 py-2 text-xs text-danger">
+            {{ errSello }}
+          </div>
+        }
+
+        <div class="space-y-3 text-sm">
+          <div>
+            <label for="sello-mod-hito" class="block text-xs font-medium text-text mb-1">
+              Hito patrimonial
+            </label>
+            <select
+              id="sello-mod-hito"
+              [ngModel]="formSelloHitoId() ?? ''"
+              (ngModelChange)="formSelloHitoId.set($event ? +$event : null)"
+              [disabled]="cargandoHitosSellables()"
+              class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 text-sm"
+            >
+              @if (cargandoHitosSellables()) {
+                <option value="">Cargando hitos…</option>
+              } @else {
+                <option value="">Selecciona un hito…</option>
+                @for (h of hitosSellables(); track h.id) {
+                  <option [value]="h.id" [disabled]="h.yaSellado">
+                    {{ h.nombre }} — {{ h.municipio }}, {{ h.estado }}{{ h.yaSellado ? ' (Ya sellado)' : '' }}
+                  </option>
+                }
+              }
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="sello-mod-fecha" class="block text-xs font-medium text-text mb-1">
+                Fecha de visita
+              </label>
+              <input
+                id="sello-mod-fecha"
+                type="date"
+                [ngModel]="formSelloFecha()"
+                (ngModelChange)="formSelloFecha.set($event)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 font-mono text-xs"
+              />
+            </div>
+
+            <div>
+              <label for="sello-mod-hora" class="block text-xs font-medium text-text mb-1">
+                Hora de visita
+              </label>
+              <input
+                id="sello-mod-hora"
+                type="time"
+                [ngModel]="formSelloHora()"
+                (ngModelChange)="formSelloHora.set($event)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 font-mono text-xs"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="modalSelloAbierto.set(false)"
+            class="min-h-9 rounded-md border border-border px-3.5 text-sm text-text hover:bg-bg"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="guardarSello()"
+            [disabled]="guardandoSello() || !formSelloHitoId()"
+            class="min-h-9 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 px-4 text-sm font-medium text-white"
+          >
+            {{ guardandoSello() ? 'Estampando…' : 'Estampar sello' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Invalidar sello por auditoría antifraude ([RR-67]) -->
+  @if (selloAInvalidar(); as sInv) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        class="w-full max-w-[440px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4"
+      >
+        <h2 class="text-base font-bold text-text">¿Invalidar sello por auditoría antifraude?</h2>
+        <p class="text-sm text-text-muted">
+          El sello en <strong>«{{ sInv.nombreHito }}»</strong> pasará a estado
+          <strong>invalidado</strong> (sin borrado físico) y PostgreSQL recalculará el rango e insignias asociadas ([RR-67]).
+        </p>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            (click)="selloAInvalidar.set(null)"
+            class="min-h-9 rounded-md border border-border px-3.5 text-sm"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="confirmarInvalidarSello()"
+            [disabled]="invalidandoSello()"
+            class="min-h-9 rounded-md bg-danger px-4 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {{ invalidandoSello() ? 'Invalidando…' : 'Confirmar invalidación' }}
+          </button>
+        </div>
+      </div>
+    </div>
   }
 </div>

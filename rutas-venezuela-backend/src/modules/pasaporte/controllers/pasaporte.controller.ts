@@ -26,17 +26,26 @@ import { RolesGuard } from '../../../common/guards/roles.guard.js';
 import {
   ActualizarInsigniaDto,
   ActualizarRangoDto,
+  CompletarRecorridoDto,
+  ConsultarHitosSellablesDto,
   ConsultarInsigniasDto,
   ConsultarRangosDto,
+  ConsultarRecorridosDto,
   ConsultarSellosDto,
   CrearInsigniaDto,
   CrearRangoDto,
+  CrearSelloDto,
 } from '../dto/pasaporte.dto.js';
 import type {
+  CompletarRecorridoRespuesta,
+  CrearSelloRespuesta,
+  HitoSellableItem,
   InsigniaCatalogoItem,
+  InvalidarSelloRespuesta,
   MensajeEliminacionCatalogo,
   PasaporteCompleto,
   RangoExploradorCatalogoItem,
+  RecorridoResumenItem,
   RutaCatalogoLigera,
   SelloBitacoraItem,
 } from '../models/pasaporte.model.js';
@@ -81,6 +90,53 @@ export class PasaporteController {
     @Req() req: RequestConUsuario,
   ): Promise<ResultadoPaginado<SelloBitacoraItem>> {
     return this.pasaporteService.listarSellos(consulta, this.extraerUsuario(req));
+  }
+
+  @Get('catalogos/hitos-sellables')
+  @Roles(Rol.VISITANTE, Rol.ADMINISTRADOR)
+  listarHitosSellables(
+    @Query() consulta: ConsultarHitosSellablesDto,
+    @Req() req: RequestConUsuario,
+  ): Promise<HitoSellableItem[]> {
+    return this.pasaporteService.listarHitosSellables(consulta, this.extraerUsuario(req));
+  }
+
+  @Post('sellos')
+  @Roles(Rol.VISITANTE, Rol.ADMINISTRADOR)
+  @HttpCode(HttpStatus.CREATED)
+  registrarSello(
+    @Body() dto: CrearSelloDto,
+    @Req() req: RequestConUsuario,
+  ): Promise<CrearSelloRespuesta> {
+    return this.pasaporteService.registrarSello(dto, this.extraerUsuario(req));
+  }
+
+  @Patch('sellos/:idPaso/invalidar')
+  @Roles(Rol.ADMINISTRADOR, Rol.ENTE_PUBLICO)
+  invalidarSello(
+    @Param('idPaso', ParseIntPipe) idPaso: number,
+  ): Promise<InvalidarSelloRespuesta> {
+    return this.pasaporteService.invalidarSello(idPaso);
+  }
+
+  @Get('recorridos')
+  @Roles(Rol.VISITANTE, Rol.ADMINISTRADOR, Rol.ENTE_PUBLICO)
+  listarRecorridos(
+    @Query() consulta: ConsultarRecorridosDto,
+    @Req() req: RequestConUsuario,
+  ): Promise<ResultadoPaginado<RecorridoResumenItem>> {
+    return this.pasaporteService.listarRecorridos(consulta, this.extraerUsuario(req));
+  }
+
+  @Post('recorridos/:idRuta/completar')
+  @Roles(Rol.VISITANTE)
+  @HttpCode(HttpStatus.OK)
+  completarRecorrido(
+    @Param('idRuta', ParseIntPipe) idRuta: number,
+    @Body() dto: CompletarRecorridoDto,
+    @Req() req: RequestConUsuario,
+  ): Promise<CompletarRecorridoRespuesta> {
+    return this.pasaporteService.completarRecorrido(idRuta, dto, this.extraerUsuario(req));
   }
 
   @Get('rangos')

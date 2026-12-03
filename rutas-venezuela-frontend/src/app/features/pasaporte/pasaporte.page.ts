@@ -1,7 +1,16 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  HostListener,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { flexRenderComponent } from '@tanstack/angular-table';
 import { AuthService } from '../../core/services/auth.service';
 import {
   CambioOrdenEvento,
@@ -13,7 +22,14 @@ import { OrdenDireccion } from '../../shared/models/paginacion.model';
 import { extraerMensajeErrorHttp } from '../../shared/utils/error-http.util';
 import { VisitanteResumen } from '../visitantes/models/visitante.model';
 import { VisitantesService } from '../visitantes/services/visitantes.service';
-import { PasaporteCompleto, SelloBitacoraItem } from './models/pasaporte.model';
+import { RecorridoAccionesCellComponent } from './components/recorrido-acciones-cell.component';
+import { SelloAccionesCellComponent } from './components/sello-acciones-cell.component';
+import {
+  HitoSellableItem,
+  PasaporteCompleto,
+  RecorridoResumenItem,
+  SelloBitacoraItem,
+} from './models/pasaporte.model';
 import { PasaporteService } from './services/pasaporte.service';
 
 type FiltroVitrinaInsignia = 'todas' | 'obtenidas' | 'progreso';
@@ -42,6 +58,9 @@ export class PasaportePageComponent implements OnInit {
 
   readonly bienvenida = signal(this.route.snapshot.queryParamMap.get('bienvenida') === '1');
   readonly toastExito = signal<string | null>(null);
+  readonly puedeEstamparSello = computed(
+    () => this.esVisitante() || this.esAdministrador(),
+  );
 
   // Selector de visitante para admin / ente público
   readonly visitantesCatalogo = signal<VisitanteResumen[]>([]);
@@ -98,45 +117,154 @@ export class PasaportePageComponent implements OnInit {
       this.filtroHasta() !== '',
   );
 
-  readonly columnasSellos: readonly ColumnaTabla<SelloBitacoraItem>[] = [
+  // Modal Estampar Sello ([REQ-20])
+  readonly modalSelloAbierto = signal(false);
+  readonly hitosSellables = signal<HitoSellableItem[]>([]);
+  readonly cargandoHitosSellables = signal(false);
+  readonly formSelloHitoId = signal<number | null>(null);
+  readonly formSelloFecha = signal('');
+  readonly formSelloHora = signal('');
+  readonly guardandoSello = signal(false);
+  readonly errorModalSello = signal<string | null>(null);
+
+  // Modal Invalidar Sello por auditoría antifraude ([RR-67])
+  readonly selloAInvalidar = signal<SelloBitacoraItem | null>(null);
+  readonly invalidandoSello = signal(false);
+
+  // Recorridos y cierre de rutas ([REQ-20], [RR-47])
+  readonly recorridos = signal<RecorridoResumenItem[]>([]);
+  readonly totalRecorridos = signal(0);
+  readonly pageRecorridos = signal(1);
+  readonly limitRecorridos = signal(10);
+  readonly sortByRecorridos = signal('avance');
+  readonly orderRecorridos = signal<OrdenDireccion>('DESC');
+  readonly busquedaRecorridos = signal('');
+  readonly filtroCompletado = signal<'true' | 'false' | ''>('');
+  readonly cargandoRecorridos = signal(false);
+  readonly errorRecorridos = signal<string | null>(null);
+  readonly completandoRutaId = signal<number | null>(null);
+
+  readonly columnasSellos = computed<readonly ColumnaTabla<SelloBitacoraItem>[]>(() => {
+    const base: ColumnaTabla<SelloBitacoraItem>[] = [
+      {
+        id: 'hito',
+        accessorKey: 'nombreHito',
+        header: 'Hito patrimonial',
+        enableSorting: true,
+      },
+      {
+        id: 'estado',
+        accessorFn: (row) => `${row.parroquia}, ${row.municipio} (${row.estado})`,
+        header: 'Ubicación',
+        enableSorting: true,
+      },
+      {
+        id: 'categorias',
+        accessorFn: (row) => (row.categorias.length > 0 ? row.categorias.join(' · ') : '—'),
+        header: 'Categorías',
+        enableSorting: false,
+      },
+      {
+        id: 'coordenadas',
+        accessorFn: (row) =>
+          `${row.latitud.toFixed(4)}, ${row.longitud.toFixed(4)} · ${row.elevacionSobreNivelMar.toFixed(0)} m`,
+        header: 'Coordenadas 3D',
+        enableSorting: false,
+      },
+      {
+        id: 'fechaPaso',
+        accessorFn: (row) => `${this.formatearFechaCorta(row.fechaPaso)} ${row.horaPaso}`,
+        header: 'Fecha y hora',
+        enableSorting: true,
+      },
+      {
+        id: 'validado',
+        accessorFn: (row) => (row.validado ? 'Válido' : 'Invalidado'),
+        header: 'Estado del sello',
+        enableSorting: true,
+      },
+    ];
+
+    if (this.puedeSeleccionarVisitante()) {
+      base.push({
+        id: 'acciones',
+        header: 'Auditoría',
+        enableSorting: false,
+        cell: ({ row }) =>
+          flexRenderComponent(SelloAccionesCellComponent, {
+            inputs: {
+              sello: row.original,
+              puedeInvalidar: this.puedeSeleccionarVisitante(),
+            },
+            outputs: {
+              invalidar: (s) => this.selloAInvalidar.set(s),
+            },
+          }),
+      });
+    }
+
+    return base;
+  });
+
+  readonly columnasRecorridos: readonly ColumnaTabla<RecorridoResumenItem>[] = [
     {
-      id: 'hito',
-      accessorKey: 'nombreHito',
-      header: 'Hito patrimonial',
+      id: 'ruta',
+      accessorKey: 'nombreRecorrido',
+      header: 'Ruta turística',
       enableSorting: true,
     },
     {
-      id: 'estado',
-      accessorFn: (row) => `${row.parroquia}, ${row.municipio} (${row.estado})`,
+      id: 'ubicacion',
+      accessorFn: (row) => `${row.municipio}, ${row.estado}`,
       header: 'Ubicación',
-      enableSorting: true,
-    },
-    {
-      id: 'categorias',
-      accessorFn: (row) => (row.categorias.length > 0 ? row.categorias.join(' · ') : '—'),
-      header: 'Categorías',
       enableSorting: false,
     },
     {
-      id: 'coordenadas',
+      id: 'avance',
       accessorFn: (row) =>
-        `${row.latitud.toFixed(4)}, ${row.longitud.toFixed(4)} · ${row.elevacionSobreNivelMar.toFixed(0)} m`,
-      header: 'Coordenadas 3D',
+        `${row.hitosSellados}/${row.hitosTotales} hitos (${row.porcentajeAvance}%)`,
+      header: 'Avance de sellos',
+      enableSorting: true,
+    },
+    {
+      id: 'completado',
+      accessorFn: (row) => (row.completado ? 'Completado' : 'En progreso'),
+      header: 'Estado',
+      enableSorting: true,
+    },
+    {
+      id: 'fechaCompletado',
+      accessorFn: (row) =>
+        row.fechaCompletado ? this.formatearFechaCorta(row.fechaCompletado) : '—',
+      header: 'Fecha de cierre',
+      enableSorting: true,
+    },
+    {
+      id: 'acciones',
+      header: 'Acciones',
       enableSorting: false,
-    },
-    {
-      id: 'fechaPaso',
-      accessorFn: (row) => `${this.formatearFechaCorta(row.fechaPaso)} ${row.horaPaso}`,
-      header: 'Fecha y hora',
-      enableSorting: true,
-    },
-    {
-      id: 'validado',
-      accessorFn: (row) => (row.validado ? 'Válido' : 'Invalidado'),
-      header: 'Estado del sello',
-      enableSorting: true,
+      cell: ({ row }) =>
+        flexRenderComponent(RecorridoAccionesCellComponent, {
+          inputs: {
+            recorrido: row.original,
+            esVisitante: this.esVisitante(),
+            procesandoId: this.completandoRutaId(),
+          },
+          outputs: {
+            completar: (rec) => this.completarRecorrido(rec),
+          },
+        }),
     },
   ];
+
+  @HostListener('document:keydown.escape')
+  alPresionarEscape(): void {
+    if (this.modalSelloAbierto()) {
+      this.modalSelloAbierto.set(false);
+    } else if (this.selloAInvalidar()) {
+      this.selloAInvalidar.set(null);
+    }
+  }
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => {
@@ -148,6 +276,7 @@ export class PasaportePageComponent implements OnInit {
     if (this.esVisitante()) {
       this.cargarMiPasaporte();
       this.cargarSellos();
+      this.cargarRecorridos();
       return;
     }
 
@@ -197,8 +326,10 @@ export class PasaportePageComponent implements OnInit {
     }
     this.visitanteSeleccionadoId.set(id);
     this.pageSellos.set(1);
+    this.pageRecorridos.set(1);
     this.cargarPasaporteDeVisitante(id);
     this.cargarSellos();
+    this.cargarRecorridos();
   }
 
   recalcularActual(): void {
@@ -289,6 +420,198 @@ export class PasaportePageComponent implements OnInit {
     this.cargarSellos();
   }
 
+  abrirModalEstamparSello(): void {
+    const hoy = new Date();
+    const yyyy = hoy.getFullYear();
+    const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+    const dd = String(hoy.getDate()).padStart(2, '0');
+    const hh = String(hoy.getHours()).padStart(2, '0');
+    const min = String(hoy.getMinutes()).padStart(2, '0');
+
+    this.formSelloFecha.set(`${yyyy}-${mm}-${dd}`);
+    this.formSelloHora.set(`${hh}:${min}`);
+    this.formSelloHitoId.set(null);
+    this.errorModalSello.set(null);
+    this.modalSelloAbierto.set(true);
+    this.cargandoHitosSellables.set(true);
+
+    const idVis = this.esVisitante() ? undefined : (this.visitanteSeleccionadoId() ?? undefined);
+    this.pasaporteService.listarHitosSellables(idVis).subscribe({
+      next: (lista) => {
+        this.hitosSellables.set(lista);
+        const primeroDisponible = lista.find((h) => !h.yaSellado)?.id ?? null;
+        this.formSelloHitoId.set(primeroDisponible);
+        this.cargandoHitosSellables.set(false);
+      },
+      error: (err) => {
+        this.cargandoHitosSellables.set(false);
+        this.errorModalSello.set(
+          extraerMensajeErrorHttp(err, 'No se pudo cargar la lista de hitos sellables.'),
+        );
+      },
+    });
+  }
+
+  guardarSello(): void {
+    const idHito = Number(this.formSelloHitoId());
+    if (!idHito) {
+      this.errorModalSello.set('Selecciona un hito patrimonial disponible para estampar.');
+      return;
+    }
+
+    const idVisitante = this.esVisitante()
+      ? undefined
+      : (this.visitanteSeleccionadoId() ?? undefined);
+
+    if (!this.esVisitante() && !idVisitante) {
+      this.errorModalSello.set('Selecciona primero un visitante en la barra superior.');
+      return;
+    }
+
+    this.guardandoSello.set(true);
+    this.errorModalSello.set(null);
+
+    this.pasaporteService
+      .registrarSello({
+        idHito,
+        idVisitante,
+        fechaPaso: this.formSelloFecha().trim() || undefined,
+        horaPaso: this.formSelloHora().trim() || undefined,
+      })
+      .subscribe({
+        next: (res) => {
+          this.guardandoSello.set(false);
+          this.modalSelloAbierto.set(false);
+          this.pasaporte.set(res.pasaporteActualizado);
+          this.cargarSellos();
+          this.cargarRecorridos();
+          this.mostrarToast(
+            `Sello estampado en "${res.sello.nombreHito}" y pasaporte actualizado.`,
+          );
+        },
+        error: (err) => {
+          this.guardandoSello.set(false);
+          this.errorModalSello.set(
+            extraerMensajeErrorHttp(err, 'No se pudo estampar el sello presencial.'),
+          );
+        },
+      });
+  }
+
+  confirmarInvalidarSello(): void {
+    const sello = this.selloAInvalidar();
+    if (!sello || this.invalidandoSello()) {
+      return;
+    }
+    this.invalidandoSello.set(true);
+
+    this.pasaporteService.invalidarSello(sello.id).subscribe({
+      next: (res) => {
+        this.invalidandoSello.set(false);
+        this.selloAInvalidar.set(null);
+        this.mostrarToast(res.mensaje);
+        if (this.visitanteSeleccionadoId()) {
+          this.cargarPasaporteDeVisitante(this.visitanteSeleccionadoId()!);
+        }
+        this.cargarSellos();
+        this.cargarRecorridos();
+      },
+      error: (err) => {
+        this.invalidandoSello.set(false);
+        this.selloAInvalidar.set(null);
+        this.errorSellos.set(
+          extraerMensajeErrorHttp(err, 'No se pudo invalidar el sello seleccionado.'),
+        );
+      },
+    });
+  }
+
+  cargarRecorridos(): void {
+    if (!this.esVisitante() && this.visitanteSeleccionadoId() === null) {
+      return;
+    }
+    this.cargandoRecorridos.set(true);
+    this.errorRecorridos.set(null);
+
+    this.pasaporteService
+      .listarRecorridos({
+        page: this.pageRecorridos(),
+        limit: this.limitRecorridos(),
+        sortBy: this.sortByRecorridos(),
+        order: this.orderRecorridos(),
+        q: this.busquedaRecorridos(),
+        idVisitante: this.esVisitante() ? undefined : (this.visitanteSeleccionadoId() ?? undefined),
+        completado: this.filtroCompletado(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.recorridos.set(res.data);
+          this.totalRecorridos.set(res.meta.total);
+          this.cargandoRecorridos.set(false);
+        },
+        error: (err) => {
+          this.cargandoRecorridos.set(false);
+          this.errorRecorridos.set(
+            extraerMensajeErrorHttp(err, 'No se pudo cargar el progreso de recorridos.'),
+          );
+        },
+      });
+  }
+
+  alCambiarPaginacionRecorridos(evento: CambioPaginacionEvento): void {
+    this.pageRecorridos.set(evento.page);
+    this.limitRecorridos.set(evento.limit);
+    this.cargarRecorridos();
+  }
+
+  alCambiarOrdenRecorridos(evento: CambioOrdenEvento): void {
+    this.sortByRecorridos.set(evento.sortBy || 'avance');
+    this.orderRecorridos.set(evento.order);
+    this.pageRecorridos.set(1);
+    this.cargarRecorridos();
+  }
+
+  alBuscarRecorridos(q: string): void {
+    this.busquedaRecorridos.set(q);
+    this.pageRecorridos.set(1);
+    this.cargarRecorridos();
+  }
+
+  limpiarFiltrosRecorridos(): void {
+    this.busquedaRecorridos.set('');
+    this.filtroCompletado.set('');
+    this.pageRecorridos.set(1);
+    this.cargarRecorridos();
+  }
+
+  completarRecorrido(recorrido: RecorridoResumenItem): void {
+    if (!this.esVisitante() || this.completandoRutaId() !== null) {
+      return;
+    }
+    this.completandoRutaId.set(recorrido.idRuta);
+    this.errorRecorridos.set(null);
+
+    this.pasaporteService.completarRecorrido(recorrido.idRuta).subscribe({
+      next: (res) => {
+        this.completandoRutaId.set(null);
+        this.pasaporte.set(res.pasaporteActualizado);
+        this.cargarRecorridos();
+        this.mostrarToast(
+          `Recorrido "${res.recorrido.nombreRecorrido}" completado ([RR-47] y [RR-18]).`,
+        );
+      },
+      error: (err) => {
+        this.completandoRutaId.set(null);
+        this.errorRecorridos.set(
+          extraerMensajeErrorHttp(
+            err,
+            'No se pudo completar el recorrido (verifica que todos sus hitos tengan sello válido).',
+          ),
+        );
+      },
+    });
+  }
+
   obtenerIconoInsignia(icono: string): string {
     const limpio = icono.trim();
     if (!limpio || limpio.includes('/') || limpio.includes('.')) {
@@ -315,6 +638,7 @@ export class PasaportePageComponent implements OnInit {
             this.visitanteSeleccionadoId.set(elegido);
             this.cargarPasaporteDeVisitante(elegido);
             this.cargarSellos();
+            this.cargarRecorridos();
           } else {
             this.cargandoPasaporte.set(false);
           }
