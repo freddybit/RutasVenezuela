@@ -73,6 +73,16 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <a
+            [routerLink]="['/hitos', detalle.id, 'cronogramas']"
+            class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-3.5 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+              calendar_month
+            </span>
+            <span>Ver cronogramas</span>
+          </a>
+
           @if (puedeCambiarEstado()) {
             <button
               type="button"

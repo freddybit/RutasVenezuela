@@ -50,6 +50,24 @@ export const routes: Routes = [
           import('./features/hitos/hito-form.page').then((m) => m.HitoFormPageComponent),
       },
       {
+        path: 'hitos/cronogramas',
+        canActivate: [rolGuard],
+        data: { roles: ['administrador', 'ente_publico'] },
+        loadComponent: () =>
+          import('./features/cronogramas/cronogramas-localizador.page').then(
+            (m) => m.CronogramasLocalizadorPageComponent,
+          ),
+      },
+      {
+        path: 'hitos/:idHito/cronogramas',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['administrador', 'ente_publico', 'visitante', 'guia', 'comercio'],
+        },
+        loadComponent: () =>
+          import('./features/cronogramas/cronogramas.page').then((m) => m.CronogramasPageComponent),
+      },
+      {
         path: 'hitos/:id/editar',
         canActivate: [rolGuard],
         data: { roles: ['administrador'] },
@@ -64,6 +82,17 @@ export const routes: Routes = [
         },
         loadComponent: () =>
           import('./features/hitos/hito-detalle.page').then((m) => m.HitoDetallePageComponent),
+      },
+      {
+        path: 'agenda',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['visitante', 'guia', 'comercio'],
+        },
+        loadComponent: () =>
+          import('./features/cronogramas/cronogramas-localizador.page').then(
+            (m) => m.CronogramasLocalizadorPageComponent,
+          ),
       },
       {
         path: 'entes',

@@ -188,19 +188,16 @@ Validación en el cliente al perder el foco y al enviar (mensajes en español ba
 
 Un solo H1 (nombre del hito). Foco: al abrir un modal va al primer campo (o al botón seguro en confirmaciones) y vuelve al disparador al cerrar. Los badges y chips comunican el estado con texto; la rejilla del calendario se maneja por teclado; la tabla usa `aria-sort`; los anuncios de carga y de mes usan `aria-live="polite"`. Objetivos táctiles de 44 px en móvil y sin acciones solo por hover. Toda la funcionalidad del calendario existe también en la Lista y en la tabla (alternativa sin rejilla).
 
-## 11. Datos que el API aún no expone (para `backend-dev`, D-06)
+## 11. Estado de datos requeridos en el API (`02`, `03` y `04`)
 
-1. **Filtro `idCronograma` en `GET /api/hitos/:idHito/actividades`.** La tabla de "Actividades del cronograma" y el calendario por cronograma necesitan paginado, orden y búsqueda en servidor limitados a un cronograma. `GET /api/cronogramas/:id` devuelve todas las actividades sin paginar ni filtrar, y no cumple la regla de tablas.
-2. **Categorías y tipo de acceso del hito** (mockup: "Histórico, Arquitectura · Con horario") en `GET /api/hitos/:idHito`. Hoy solo hay `libreAcceso` (booleano); faltan `categorias[]`. "Con horario" puede derivarse de `libreAcceso=false`.
-3. **Catálogos territoriales** (estados, municipios por estado, parroquias por municipio) para los selects en cascada del localizador; lo previsible es que ya existan para M-05.
-4. **Alcance "de mi competencia"** (ente público): el mockup lista "Hitos de mi competencia". `GET /api/hitos` no filtra por ente; hace falta un parámetro (p. ej. `miCompetencia=true`) o que el API lo aplique según el actor autenticado.
-5. (Opcional) `sortBy=horaInicio` en actividades para ordenar por horario dentro del día.
-6. (Opcional) En `conteoActividades` del cronograma, ya basta para el resumen; en el detalle de actividad conviene `hito.nombre` (hoy en `hito`).
+1. **Filtro `idCronograma` en `GET /api/hitos/:idHito/actividades`:** se implementa en `04-cronogramas-culturales` (`CronogramasModule`) junto con paginado, orden y búsqueda en servidor.
+2. **Categorías y tipo de acceso del hito** (`categorias[]` y `libreAcceso`): ya implementado en `03-hitos-patrimoniales` (`GET /api/hitos/:idHito`).
+3. **Catálogos territoriales** (`estados`, `municipios`, `parroquias`): ya implementado en `02-territorio-y-entes` (`TerritorioModule` y `CatalogoTerritorialService`).
+4. **Alcance "de mi competencia"** (`competencia=mia` y `enMiCompetencia`): ya implementado en `03-hitos-patrimoniales` (`GET /api/hitos` y `GET /api/hitos/:idHito`, `D-20`/`D-25`).
+5. **`sortBy=horaInicio` en actividades:** se implementa en `04-cronogramas-culturales` para ordenar por horario dentro del día.
+6. **Datos de hito en detalle de actividad y `conteoActividades`:** se exponen en `GET /api/actividades/:id` y `GET /api/hitos/:idHito/cronogramas` en `04-cronogramas-culturales`.
 
-## 12. Desviaciones respecto al mockup
+## 12. Desviaciones respecto al mockup (Aprobadas en `D-17`, `D-18`, `D-29`)
 
-DECISIÓN PENDIENTE
-- Pregunta: ¿Se aprueban estas adiciones al mockup M-08, todas exigidas por requisitos o reglas del proyecto? (a) Pantalla localizador de hitos previa. (b) Buscador, filtros y paginador en la tabla de actividades y en la lista de cronogramas (regla de tablas del enunciado y D-05). (c) Acción "Cancelar actividad" por fila (REQ-04 U) además de lápiz y papelera. (d) Variante de solo lectura para visitante/guía (REQ-32) y elemento "Todas las actividades". (e) Columna "Cronograma" y casillas "Entrada libre".
-- Opciones: A) Aprobar todas. B) Aprobar solo (b) y (c) y resolver las demás con otra pantalla. C) Mantener el mockup literal (no cumpliría REQ-32 ni la regla de tablas).
-- Recomendación: A, porque cada adición cubre un requisito documentado sin cambiar el aspecto del mockup.
-- Qué queda bloqueado: la implementación del localizador, de los filtros de la tabla y de la variante de lectura por `frontend-dev`.
+- **Estado:** **Aprobado (`D-17`, `D-18`, `D-29`).**
+- **Adiciones ratificadas sobre `[M-08]`:** (a) localizador de hitos previo (`/hitos/cronogramas` para admin/ente y `/agenda` para visitante/guía/comercio, más acceso directo desde `/hitos` y `/hitos/:id`); (b) buscador, filtros y paginador en servidor tanto en la tabla de actividades como en la lista de cronogramas (`D-05`); (c) acción `"Cancelar actividad"` por fila (`[REQ-04] U`) además de editar y eliminar; (d) variante de solo lectura para `visitante`, `guia`, `comercio` (y `ente_publico` fuera de su `competencia`, `D-29`) con el ítem `"Todas las actividades"`; (e) columna `"Cronograma"` en modo `"Todas"` y casilla `"Entrada libre"`.

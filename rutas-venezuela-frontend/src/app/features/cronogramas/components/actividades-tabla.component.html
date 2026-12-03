@@ -1,0 +1,98 @@
+<section aria-label="Listado de actividades culturales" class="space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-base font-semibold text-text">{{ tituloSeccion() }}</h2>
+    @if (errorRangoFechas(); as errRango) {
+      <p role="alert" class="text-xs text-danger font-medium">{{ errRango }}</p>
+    }
+  </div>
+
+  <app-data-table
+    [tituloTabla]="tituloSeccion()"
+    [datos]="actividades()"
+    [columnas]="columnas()"
+    [total]="total()"
+    [page]="page()"
+    [limit]="limit()"
+    [sortBy]="sortBy()"
+    [order]="order()"
+    [busqueda]="busqueda()"
+    placeholderBusqueda="Buscar por nombre de actividad o cronograma…"
+    [cargando]="cargando()"
+    [error]="error()"
+    [tieneFiltrosActivos]="tieneFiltrosActivos()"
+    [mensajeVacio]="mensajeVacio()"
+    mensajeSinResultados="Ninguna actividad coincide con los filtros."
+    (cambioPaginacion)="cambioPaginacion.emit($event)"
+    (cambioOrden)="cambioOrden.emit($event)"
+    (cambioBusqueda)="cambioBusqueda.emit($event)"
+    (limpiarFiltros)="limpiarFiltros.emit()"
+    (reintentar)="reintentar.emit()"
+  >
+    <div accionesTabla class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-1.5">
+        <label for="filtro-act-desde" class="text-xs text-text-muted">Desde</label>
+        <input
+          id="filtro-act-desde"
+          type="date"
+          class="h-11 md:h-9 px-2 rounded-md border border-border-strong bg-surface font-mono text-xs text-text"
+          [ngModel]="filtroDesde()"
+          (ngModelChange)="cambioDesde.emit($event)"
+        />
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <label for="filtro-act-hasta" class="text-xs text-text-muted">Hasta</label>
+        <input
+          id="filtro-act-hasta"
+          type="date"
+          [min]="filtroDesde()"
+          class="h-11 md:h-9 px-2 rounded-md border border-border-strong bg-surface font-mono text-xs text-text"
+          [ngModel]="filtroHasta()"
+          (ngModelChange)="cambioHasta.emit($event)"
+        />
+      </div>
+
+      <div>
+        <label for="filtro-act-tipo" class="sr-only">Filtrar por tipo de actividad</label>
+        <select
+          id="filtro-act-tipo"
+          class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+          [ngModel]="filtroTipo()"
+          (ngModelChange)="cambioTipo.emit($event)"
+        >
+          <option value="">Todos los tipos</option>
+          @for (t of tiposDisponibles(); track t.tipo) {
+            <option [value]="t.tipo">
+              {{ capitalizarTipo(t.tipo) }} ({{ t.totalActividades }})
+            </option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="filtro-act-estado" class="sr-only">Filtrar por estado de actividad</label>
+        <select
+          id="filtro-act-estado"
+          class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+          [ngModel]="filtroEstado()"
+          (ngModelChange)="cambioEstado.emit($event)"
+        >
+          <option value="">Todos los estados</option>
+          @for (est of estadosActividad; track est) {
+            <option [value]="est">{{ est }}</option>
+          }
+        </select>
+      </div>
+
+      @if (tieneFiltrosActivos()) {
+        <button
+          type="button"
+          class="min-h-11 md:min-h-9 px-3 rounded-md border border-border-strong bg-surface text-xs font-medium text-text hover:bg-bg"
+          (click)="limpiarFiltros.emit()"
+        >
+          Limpiar filtros
+        </button>
+      }
+    </div>
+  </app-data-table>
+</section>

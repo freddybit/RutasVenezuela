@@ -45,6 +45,10 @@ describe('ShellComponent', () => {
       .find((s) => s.titulo === 'TERRITORIO');
     expect(territorio?.items.find((i) => i.ruta === '/territorio')?.deshabilitado).toBeFalsy();
     expect(territorio?.items.find((i) => i.ruta === '/hitos')?.deshabilitado).toBeFalsy();
+    const cultura = fixture.componentInstance
+      .seccionesVisibles()
+      .find((s) => s.titulo === 'CULTURA');
+    expect(cultura?.items.find((i) => i.ruta === '/hitos/cronogramas')?.deshabilitado).toBeFalsy();
   });
 
   it('debe mostrar sección INSTITUCIÓN con Datos del ente habilitado para ente_publico', () => {
@@ -66,6 +70,9 @@ describe('ShellComponent', () => {
     expect(institucion?.items[0].deshabilitado).toBeFalsy();
     const patrimonio = secciones.find((s) => s.titulo === 'PATRIMONIO');
     expect(patrimonio?.items.find((i) => i.ruta === '/hitos')?.deshabilitado).toBeFalsy();
+    expect(
+      patrimonio?.items.find((i) => i.ruta === '/hitos/cronogramas')?.deshabilitado,
+    ).toBeFalsy();
   });
 
   it('debe mostrar secciones de visitante y ocultar secciones administrativas', () => {
@@ -90,6 +97,7 @@ describe('ShellComponent', () => {
       .find((s) => s.titulo === 'EXPLORAR');
     expect(explorar?.items.find((i) => i.ruta === '/hitos')?.deshabilitado).toBeFalsy();
     expect(explorar?.items.find((i) => i.ruta === '/rutas')?.deshabilitado).toBeFalsy();
+    expect(explorar?.items.find((i) => i.ruta === '/agenda')?.deshabilitado).toBeFalsy();
     const miCuenta = fixture.componentInstance
       .seccionesVisibles()
       .find((s) => s.titulo === 'MI CUENTA');

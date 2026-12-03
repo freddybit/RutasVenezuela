@@ -90,6 +90,7 @@ describe('HitoDetallePageComponent', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Panteón Nacional');
+    expect(el.textContent).toContain('Ver cronogramas');
     expect(el.textContent).toContain('Martes');
     expect(el.textContent).toContain('09:00');
     expect(el.textContent).not.toContain('Editar hito');

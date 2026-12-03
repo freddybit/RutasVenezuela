@@ -5,6 +5,7 @@ import { AppController } from './app.controller.js';
 import { createTypeOrmOptions } from './config/typeorm.config.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CredencialesModule } from './modules/credenciales/credenciales.module.js';
+import { CronogramasModule } from './modules/cronogramas/cronogramas.module.js';
 import { EntesModule } from './modules/entes/entes.module.js';
 import { HitosModule } from './modules/hitos/hitos.module.js';
 import { PasaporteModule } from './modules/pasaporte/pasaporte.module.js';
@@ -26,6 +27,7 @@ import { VisitantesModule } from './modules/visitantes/visitantes.module.js';
     TerritorioModule,
     EntesModule,
     HitosModule,
+    CronogramasModule,
     VisitantesModule,
     PasaporteModule,
     RutasModule,
