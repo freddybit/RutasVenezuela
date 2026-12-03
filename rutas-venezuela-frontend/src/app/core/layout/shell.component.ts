@@ -43,7 +43,7 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     titulo: 'MOVILIDAD',
     roles: ['administrador'],
     items: [
-      { etiqueta: 'Rutas fijas', ruta: '/rutas', icono: 'route', deshabilitado: true },
+      { etiqueta: 'Rutas fijas', ruta: '/rutas', icono: 'route' },
       { etiqueta: 'Vías', ruta: '/vias', icono: 'edit_road', deshabilitado: true },
       {
         etiqueta: 'Paradas de transporte',
@@ -71,6 +71,11 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Pasaportes',
         ruta: '/pasaporte',
         icono: 'badge',
+      },
+      {
+        etiqueta: 'Rutas turísticas',
+        ruta: '/rutas',
+        icono: 'route',
       },
     ],
   },
@@ -113,6 +118,11 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         icono: 'badge',
       },
       {
+        etiqueta: 'Rutas turísticas',
+        ruta: '/rutas',
+        icono: 'route',
+      },
+      {
         etiqueta: 'Cronogramas de actividades',
         ruta: '/hitos/cronogramas',
         icono: 'calendar_month',
@@ -124,7 +134,7 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     titulo: 'EXPLORAR',
     roles: ['visitante'],
     items: [
-      { etiqueta: 'Rutas', ruta: '/rutas', icono: 'route', deshabilitado: true },
+      { etiqueta: 'Rutas', ruta: '/rutas', icono: 'route' },
       {
         etiqueta: 'Hitos patrimoniales',
         ruta: '/hitos',
@@ -161,7 +171,7 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     titulo: 'OPERACIÓN',
     roles: ['guia'],
     items: [
-      { etiqueta: 'Itinerarios asignados', ruta: '/rutas', icono: 'route', deshabilitado: true },
+      { etiqueta: 'Itinerarios asignados', ruta: '/rutas', icono: 'route' },
       {
         etiqueta: 'Validar credencial',
         ruta: '/validar-credencial',

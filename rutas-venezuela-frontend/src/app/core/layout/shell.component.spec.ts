@@ -89,6 +89,7 @@ describe('ShellComponent', () => {
       .seccionesVisibles()
       .find((s) => s.titulo === 'EXPLORAR');
     expect(explorar?.items.find((i) => i.ruta === '/hitos')?.deshabilitado).toBeFalsy();
+    expect(explorar?.items.find((i) => i.ruta === '/rutas')?.deshabilitado).toBeFalsy();
     const miCuenta = fixture.componentInstance
       .seccionesVisibles()
       .find((s) => s.titulo === 'MI CUENTA');

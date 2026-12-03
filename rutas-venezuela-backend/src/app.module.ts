@@ -7,6 +7,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { EntesModule } from './modules/entes/entes.module.js';
 import { HitosModule } from './modules/hitos/hitos.module.js';
 import { PasaporteModule } from './modules/pasaporte/pasaporte.module.js';
+import { RutasModule } from './modules/rutas/rutas.module.js';
 import { TerritorioModule } from './modules/territorio/territorio.module.js';
 import { VisitantesModule } from './modules/visitantes/visitantes.module.js';
 
@@ -25,6 +26,7 @@ import { VisitantesModule } from './modules/visitantes/visitantes.module.js';
     HitosModule,
     VisitantesModule,
     PasaporteModule,
+    RutasModule,
   ],
   controllers: [AppController],
 })
