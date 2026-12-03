@@ -49,6 +49,7 @@ Flujo obligatorio para cada módulo o requisito:
 - `feature/<id>-<nombre>`: Nace de `develop` y se integra de vuelta a `develop`.
 - `release/vX.Y.Z`: Nace de `develop` para cierre de entrega; se mergea a `main` (con tag) y a `develop`.
 - `hotfix/<nombre>`: Nace de `main` solo para arreglos urgentes en producción/entrega.
+- **No borrar ramas tras el merge:** Conservar todas las ramas (`feature/*`, `release/*`, `hotfix/*`) tanto en local como en `origin` para mantener trazabilidad visible para el profesor.
 - **No hacer `git commit` ni `git push` sin que el usuario lo pida.**
 
 ## Reglas no negociables
