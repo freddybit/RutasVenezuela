@@ -11,6 +11,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPageComponent),
   },
   {
+    path: 'registro',
+    canActivate: [noAuthGuard],
+    loadComponent: () =>
+      import('./features/auth/registro.page').then((m) => m.RegistroPageComponent),
+  },
+  {
     path: '',
     component: ShellComponent,
     canActivate: [authGuard],
@@ -72,6 +78,31 @@ export const routes: Routes = [
         data: { roles: ['ente_publico'] },
         loadComponent: () =>
           import('./features/entes/mi-ente.page').then((m) => m.MiEntePageComponent),
+      },
+      {
+        path: 'pasaporte',
+        canActivate: [rolGuard],
+        data: { roles: ['visitante', 'administrador', 'ente_publico'] },
+        loadComponent: () =>
+          import('./features/pasaporte/pasaporte.page').then((m) => m.PasaportePageComponent),
+      },
+      {
+        path: 'perfil',
+        canActivate: [rolGuard],
+        data: { roles: ['visitante'] },
+        loadComponent: () =>
+          import('./features/visitantes/perfil-visitante.page').then(
+            (m) => m.PerfilVisitantePageComponent,
+          ),
+      },
+      {
+        path: 'visitantes',
+        canActivate: [rolGuard],
+        data: { roles: ['administrador'] },
+        loadComponent: () =>
+          import('./features/visitantes/visitantes-admin.page').then(
+            (m) => m.VisitantesAdminPageComponent,
+          ),
       },
     ],
   },

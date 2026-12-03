@@ -62,6 +62,16 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         ruta: '/entes',
         icono: 'account_balance',
       },
+      {
+        etiqueta: 'Visitantes y gamificación',
+        ruta: '/visitantes',
+        icono: 'group',
+      },
+      {
+        etiqueta: 'Pasaportes',
+        ruta: '/pasaporte',
+        icono: 'badge',
+      },
     ],
   },
   {
@@ -98,6 +108,11 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         icono: 'account_balance',
       },
       {
+        etiqueta: 'Pasaportes',
+        ruta: '/pasaporte',
+        icono: 'badge',
+      },
+      {
         etiqueta: 'Cronogramas de actividades',
         ruta: '/hitos/cronogramas',
         icono: 'calendar_month',
@@ -127,7 +142,7 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     titulo: 'MI CUENTA',
     roles: ['visitante'],
     items: [
-      { etiqueta: 'Mi pasaporte', ruta: '/pasaporte', icono: 'badge', deshabilitado: true },
+      { etiqueta: 'Mi pasaporte', ruta: '/pasaporte', icono: 'badge' },
       {
         etiqueta: 'Mis credenciales',
         ruta: '/credenciales',
@@ -139,7 +154,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Perfil y accesibilidad',
         ruta: '/perfil',
         icono: 'accessible',
-        deshabilitado: true,
       },
     ],
   },

@@ -1,0 +1,230 @@
+<div class="space-y-6">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+        Mi cuenta / Perfil y accesibilidad
+      </p>
+      <h1 class="text-2xl font-bold text-text mt-0.5">Perfil de Visitante y Accesibilidad</h1>
+    </div>
+
+    <a
+      routerLink="/pasaporte"
+      class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md border border-border bg-surface px-3.5 py-1.5 text-sm font-medium text-primary hover:bg-bg transition-colors"
+    >
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">badge</span>
+      <span>Ver mi pasaporte</span>
+    </a>
+  </div>
+
+  @if (toastExito(); as toast) {
+    <div
+      role="status"
+      class="flex items-center gap-2 rounded-md border border-success/30 bg-success-bg px-4 py-3 text-sm text-success"
+    >
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+      <span>{{ toast }}</span>
+    </div>
+  }
+
+  @if (errorCarga(); as error) {
+    <div
+      role="alert"
+      class="flex items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger"
+    >
+      <span>{{ error }}</span>
+      <button
+        type="button"
+        (click)="cargarPerfil()"
+        class="rounded-md border border-danger/40 bg-surface px-3 py-1 text-xs font-semibold text-danger"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="rounded-lg border border-border bg-surface p-6 shadow-card animate-pulse space-y-4">
+      <div class="h-6 w-48 rounded bg-bg"></div>
+      <div class="h-24 rounded bg-bg"></div>
+    </div>
+  } @else if (perfil(); as p) {
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Ficha de solo lectura -->
+      <section
+        aria-label="Ficha de identidad y salud"
+        class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-4 h-fit"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-text">Identidad y emergencia</h2>
+          <span
+            [class]="
+              p.estadoCuenta === 'activo'
+                ? 'rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-semibold text-success'
+                : 'rounded-full bg-danger-bg px-2.5 py-0.5 text-xs font-semibold text-danger'
+            "
+          >
+            {{ p.estadoCuenta }}
+          </span>
+        </div>
+
+        <dl class="space-y-3 text-sm">
+          <div>
+            <dt class="text-xs text-text-muted">Nombre completo</dt>
+            <dd class="font-semibold text-text">{{ p.nombres }} {{ p.apellidos }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-text-muted">Cédula o pasaporte (inmutable)</dt>
+            <dd class="font-mono text-text">{{ p.cedulaPasaporte }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-text-muted">Grupo sanguíneo</dt>
+            <dd class="mt-0.5">
+              <span
+                class="inline-flex items-center rounded-md border border-danger/30 bg-danger-bg px-2 py-0.5 font-mono text-xs font-bold text-danger"
+              >
+                {{ p.grupoSanguineo }}
+              </span>
+            </dd>
+          </div>
+          <div class="border-t border-border pt-3">
+            <dt class="text-xs text-text-muted">Pasaporte turístico</dt>
+            <dd class="font-mono font-semibold text-primary">
+              {{ p.codigoPasaporte ?? '—' }} · {{ p.rangoActual ?? 'Novato' }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-text-muted">Actividad acumulada</dt>
+            <dd class="font-mono text-xs text-text">
+              {{ p.sellosValidos }} sellos · {{ p.insigniasObtenidas }} insignias ·
+              {{ p.rutasCompletadas }} rutas
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Formulario editable -->
+      <section
+        aria-label="Datos editables y accesibilidad"
+        class="lg:col-span-2 rounded-lg border border-border bg-surface p-5 sm:p-6 shadow-card space-y-5"
+      >
+        <div>
+          <h2 class="text-base font-bold text-text">Contacto, accesibilidad y clave</h2>
+          <p class="text-xs text-text-muted mt-0.5">
+            Mantén actualizados tus requerimientos de accesibilidad y teléfono de emergencia.
+          </p>
+        </div>
+
+        <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate class="space-y-4">
+          @if (errorFormulario(); as errForm) {
+            <div
+              role="alert"
+              class="rounded-md border border-danger/30 bg-danger-bg px-3.5 py-2.5 text-sm text-danger"
+            >
+              {{ errForm }}
+            </div>
+          }
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label for="perf-pais" class="block text-sm font-medium text-text">
+                País de origen
+              </label>
+              <input
+                id="perf-pais"
+                type="text"
+                formControlName="paisOrigen"
+                class="w-full min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-sm text-text"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="perf-idioma" class="block text-sm font-medium text-text">
+                Idioma nativo
+              </label>
+              <input
+                id="perf-idioma"
+                type="text"
+                formControlName="idiomaNativo"
+                class="w-full min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-sm text-text"
+              />
+            </div>
+
+            <div class="space-y-1.5 sm:col-span-2">
+              <label for="perf-telefono" class="block text-sm font-medium text-text">
+                Teléfono de emergencia
+              </label>
+              <input
+                id="perf-telefono"
+                type="tel"
+                formControlName="telefonoEmergencia"
+                class="w-full min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-3 py-1.5 font-mono text-sm text-text"
+              />
+            </div>
+
+            <div class="space-y-1.5 sm:col-span-2">
+              <label
+                for="perf-accesibilidad"
+                class="flex items-center gap-1.5 text-sm font-medium text-text"
+              >
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+                  accessible
+                </span>
+                <span>Especificaciones de accesibilidad</span>
+              </label>
+              <textarea
+                id="perf-accesibilidad"
+                rows="3"
+                formControlName="especificacionesAccesibilidad"
+                placeholder="Indica requerimientos de movilidad, audición, visión o asistencia médica..."
+                class="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-text"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="border-t border-border pt-4 space-y-3">
+            <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">
+              Cambiar contraseña (opcional)
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label for="perf-pass" class="block text-sm font-medium text-text">
+                  Nueva contraseña
+                </label>
+                <input
+                  id="perf-pass"
+                  type="password"
+                  formControlName="nuevaContrasena"
+                  placeholder="Dejar vacío para conservar la actual"
+                  class="w-full min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-sm text-text"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <label for="perf-pass-conf" class="block text-sm font-medium text-text">
+                  Confirmar nueva contraseña
+                </label>
+                <input
+                  id="perf-pass-conf"
+                  type="password"
+                  formControlName="confirmarContrasena"
+                  class="w-full min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-sm text-text"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button
+              type="submit"
+              [disabled]="guardando()"
+              [attr.aria-busy]="guardando()"
+              class="inline-flex min-h-11 md:min-h-9 items-center gap-2 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 px-4 py-2 text-sm font-medium text-white transition-colors"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+              <span>{{ guardando() ? 'Guardando…' : 'Guardar cambios' }}</span>
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</div>

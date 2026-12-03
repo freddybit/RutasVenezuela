@@ -31,7 +31,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | `02-territorio-y-entes` | Diego | Integrada en `develop` (`eb156a7`) | Sí (`Completada`) | Sí (`M-05-territorio-y-horarios.md`, `entes-publicos.md`) | Completo en `diego_mirabal_*.sql` (`dfe6f68`) | Listo |
 | `03-hitos-patrimoniales` | Gabriel | Implementada (`feature/03-hitos-patrimoniales`) | Sí (`Completada`) | Sí (`M-06-hitos-patrimoniales.md`, `M-05`) | Completo en `gabriel_bracho_*.sql` + `paso.validado` (`D-25`) | Listo |
 | `04-cronogramas-culturales` | Freddy | Diseño listo | No | `M-08-cronogramas.md` | Completo en `freddy_fernandez_*.sql` | No |
-| `05-visitantes-y-pasaporte` | Gabriel | Por iniciar | No | Pendiente (`M-07`, Perfil) | Completo en `gabriel_bracho_*.sql` | No |
+| `05-visitantes-y-pasaporte` | Gabriel | Implementada (`feature/05-visitantes-y-pasaporte`) | Sí (`Completada`) | Sí (`M-07-pasaporte.md`) | Blindado y aplicado en Supabase (`gabriel_bracho_*.sql`, `D-26`) | Listo |
 | `06-realidad-aumentada` | Diego | Por iniciar | No | Pendiente | `GRANT`/`REVOKE` `punto_geoespacial` en `diego_mirabal_seguridad.sql` | No |
 | `07-guias-y-comercios` | Freddy | Por iniciar | No | Pendiente | `RR-56`…`RR-59` + seguridad en `freddy_fernandez_*.sql` | No |
 | `08-rutas-turisticas` | Gabriel | Por iniciar | No | Pendiente | Completo en `gabriel_bracho_*.sql` | No |
@@ -91,11 +91,12 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
   - Frontend (`/hitos/:idHito/cronogramas`, calendario/lista, modales, vista de solo lectura `/agenda`), reutilizando `CatalogoTerritorialService` (`02`) y endpoints de `HitosModule` (`03`).
 
 ### `feature/05-visitantes-y-pasaporte` (Gabriel Bracho)
-- **Cubre:** `[REQ-22]`, `[VA-01]`, `[REQ-31]`, `[M-07]`, tablas `visitante`, `rango_explorador`, `pasaporte_turistico`, `insignia_turistica`, `logro`.
-- **SQL:** Completo en `gabriel_bracho_triggers.sql` y `gabriel_bracho_seguridad.sql`.
-- **Pendiente:**
-  - Spec, diseño UI (`[M-07]` Pasaporte, catálogo de rangos/insignias y pantalla `/perfil` de accesibilidad del visitante), backend y frontend.
-  - Evaluar si se habilita pantalla pública de registro de visitante (`/registro`, que quedó fuera de `01-auth`).
+- **Cubre:** `[REQ-22]`, `[VA-01]`, `[REQ-31]`, `[M-07]`, auto-registro `/registro` (`D-26`), tablas `visitante`, `perfil`, `rango_explorador`, `pasaporte_turistico`, `insignia_turistica`, `logro`.
+- **Estado:** Implementada en `feature/05-visitantes-y-pasaporte` (`docs/specs/05-visitantes-y-pasaporte.md`, `docs/design/pantallas/M-07-pasaporte.md`, `VisitantesModule`, `PasaporteModule`, `/registro`, `/pasaporte`, `/perfil`, `/visitantes`).
+- **SQL:** Triggers y seguridad de Gabriel (`sql/gabriel_bracho_triggers.sql`, `sql/gabriel_bracho_seguridad.sql`) blindados (`SECURITY DEFINER`, secuencia unificada `conforma ∪ usa`, privilegios por columna) y cargados en Supabase.
+- **Pendiente (en features posteriores):**
+  - Estampado/invalidación de sellos (`paso`), cierre de `recorrido` y reseñas en `feature/12-recorridos-credenciales-y-resenas`.
+  - Reporte `[REP-01]` PDF en `feature/14-reportes-pasaporte-y-rutas`.
 
 ### `feature/06-realidad-aumentada` (Diego Mirabal)
 - **Cubre:** `[REQ-05]`, `[REQ-06]`, `[REQ-07]`, tabla `punto_geoespacial`.

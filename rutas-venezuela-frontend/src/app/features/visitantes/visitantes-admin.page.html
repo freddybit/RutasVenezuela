@@ -1,0 +1,532 @@
+<div class="space-y-6">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+        Administración / Comunidad y gamificación
+      </p>
+      <h1 class="text-2xl font-bold text-text mt-0.5">Visitantes, Rangos e Insignias</h1>
+    </div>
+
+    <div>
+      @if (pestanaActiva() === 'visitantes') {
+        <button
+          type="button"
+          (click)="abrirModalNuevoVisitante()"
+          class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover px-3.5 py-1.5 text-sm font-medium text-white"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+          <span>+ Nuevo visitante</span>
+        </button>
+      } @else if (pestanaActiva() === 'rangos') {
+        <button
+          type="button"
+          (click)="abrirModalNuevoRango()"
+          class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover px-3.5 py-1.5 text-sm font-medium text-white"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span>+ Nuevo rango</span>
+        </button>
+      } @else {
+        <button
+          type="button"
+          (click)="abrirModalNuevaInsignia()"
+          class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover px-3.5 py-1.5 text-sm font-medium text-white"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">workspace_premium</span>
+          <span>+ Nueva insignia</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (toastExito(); as toast) {
+    <div
+      role="status"
+      class="flex items-center gap-2 rounded-md border border-success/30 bg-success-bg px-4 py-3 text-sm text-success"
+    >
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+      <span>{{ toast }}</span>
+    </div>
+  }
+
+  <!-- Pestañas -->
+  <div role="tablist" aria-label="Gestión de visitantes y gamificación" class="flex border-b border-border gap-4">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="pestanaActiva() === 'visitantes'"
+      (click)="cambiarPestana('visitantes')"
+      [class]="
+        pestanaActiva() === 'visitantes'
+          ? 'border-b-2 border-primary pb-2.5 text-sm font-semibold text-primary'
+          : 'pb-2.5 text-sm text-text-muted hover:text-text'
+      "
+    >
+      Visitantes
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="pestanaActiva() === 'rangos'"
+      (click)="cambiarPestana('rangos')"
+      [class]="
+        pestanaActiva() === 'rangos'
+          ? 'border-b-2 border-primary pb-2.5 text-sm font-semibold text-primary'
+          : 'pb-2.5 text-sm text-text-muted hover:text-text'
+      "
+    >
+      Rangos de explorador
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="pestanaActiva() === 'insignias'"
+      (click)="cambiarPestana('insignias')"
+      [class]="
+        pestanaActiva() === 'insignias'
+          ? 'border-b-2 border-primary pb-2.5 text-sm font-semibold text-primary'
+          : 'pb-2.5 text-sm text-text-muted hover:text-text'
+      "
+    >
+      Insignias turísticas
+    </button>
+  </div>
+
+  <!-- TAB 1: VISITANTES -->
+  @if (pestanaActiva() === 'visitantes') {
+    <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-4">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <select
+          aria-label="Filtrar por estado de cuenta"
+          [ngModel]="filtroEstadoVis()"
+          (ngModelChange)="filtroEstadoVis.set($event); pageVis.set(1); cargarVisitantes()"
+          class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
+        >
+          <option value="">Todos los estados</option>
+          <option value="activo">Activos</option>
+          <option value="inactivo">Inactivos</option>
+        </select>
+
+        <select
+          aria-label="Filtrar por grupo sanguíneo"
+          [ngModel]="filtroGrupoVis()"
+          (ngModelChange)="filtroGrupoVis.set($event); pageVis.set(1); cargarVisitantes()"
+          class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
+        >
+          <option value="">Todos los grupos sanguíneos</option>
+          @for (g of gruposSanguineos; track g) {
+            <option [value]="g">{{ g }}</option>
+          }
+        </select>
+
+        <select
+          aria-label="Filtrar por accesibilidad"
+          [ngModel]="filtroAccesibilidadVis()"
+          (ngModelChange)="filtroAccesibilidadVis.set($event); pageVis.set(1); cargarVisitantes()"
+          class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
+        >
+          <option value="">Accesibilidad (todos)</option>
+          <option value="true">Con requerimientos</option>
+          <option value="false">Sin requerimientos</option>
+        </select>
+      </div>
+
+      <app-data-table
+        [datos]="visitantes()"
+        [columnas]="columnasVisitantes"
+        tituloTabla="Listado de visitantes"
+        [total]="totalVisitantes()"
+        [page]="pageVis()"
+        [limit]="limitVis()"
+        [sortBy]="sortByVis()"
+        [order]="orderVis()"
+        [busqueda]="qVis()"
+        placeholderBusqueda="Buscar por cédula, nombre, país o código de pasaporte…"
+        [cargando]="cargandoVis()"
+        [error]="errorVis()"
+        [tieneFiltrosActivos]="tieneFiltrosVis()"
+        (cambioPaginacion)="alCambiarPaginacionVis($event)"
+        (cambioOrden)="alCambiarOrdenVis($event)"
+        (cambioBusqueda)="alBuscarVis($event)"
+        (limpiarFiltros)="limpiarFiltrosVis()"
+        (reintentar)="cargarVisitantes()"
+      />
+    </section>
+  }
+
+  <!-- TAB 2: RANGOS -->
+  @if (pestanaActiva() === 'rangos') {
+    <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-4">
+      <app-data-table
+        [datos]="rangos()"
+        [columnas]="columnasRangos"
+        tituloTabla="Rangos de explorador"
+        [total]="totalRangos()"
+        [page]="pageRangos()"
+        [limit]="limitRangos()"
+        [sortBy]="sortByRangos()"
+        [order]="orderRangos()"
+        [busqueda]="qRangos()"
+        placeholderBusqueda="Buscar por nombre de rango…"
+        [cargando]="cargandoRangos()"
+        [error]="errorRangos()"
+        (cambioPaginacion)="pageRangos.set($event.page); limitRangos.set($event.limit); cargarRangos()"
+        (cambioOrden)="sortByRangos.set($event.sortBy || 'sellosMinimos'); orderRangos.set($event.order); pageRangos.set(1); cargarRangos()"
+        (cambioBusqueda)="qRangos.set($event); pageRangos.set(1); cargarRangos()"
+        (limpiarFiltros)="qRangos.set(''); pageRangos.set(1); cargarRangos()"
+        (reintentar)="cargarRangos()"
+      />
+    </section>
+  }
+
+  <!-- TAB 3: INSIGNIAS -->
+  @if (pestanaActiva() === 'insignias') {
+    <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-4">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <select
+          aria-label="Filtrar por tipo de regla"
+          [ngModel]="filtroTipoInsignia()"
+          (ngModelChange)="filtroTipoInsignia.set($event); pageInsignias.set(1); cargarInsignias()"
+          class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
+        >
+          <option value="">Todas las reglas</option>
+          <option value="categoría">Por categoría</option>
+          <option value="ruta">Por ruta completada</option>
+        </select>
+      </div>
+
+      <app-data-table
+        [datos]="insignias()"
+        [columnas]="columnasInsignias"
+        tituloTabla="Insignias turísticas"
+        [total]="totalInsignias()"
+        [page]="pageInsignias()"
+        [limit]="limitInsignias()"
+        [sortBy]="sortByInsignias()"
+        [order]="orderInsignias()"
+        [busqueda]="qInsignias()"
+        placeholderBusqueda="Buscar por título, categoría o ruta…"
+        [cargando]="cargandoInsignias()"
+        [error]="errorInsignias()"
+        [tieneFiltrosActivos]="filtroTipoInsignia() !== ''"
+        (cambioPaginacion)="pageInsignias.set($event.page); limitInsignias.set($event.limit); cargarInsignias()"
+        (cambioOrden)="sortByInsignias.set($event.sortBy || 'titulo'); orderInsignias.set($event.order); pageInsignias.set(1); cargarInsignias()"
+        (cambioBusqueda)="qInsignias.set($event); pageInsignias.set(1); cargarInsignias()"
+        (limpiarFiltros)="qInsignias.set(''); filtroTipoInsignia.set(''); pageInsignias.set(1); cargarInsignias()"
+        (reintentar)="cargarInsignias()"
+      />
+    </section>
+  }
+
+  <!-- MODAL VISITANTE -->
+  @if (modalVisAbierto()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        class="w-full max-w-[540px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4"
+      >
+        <h2 class="text-lg font-bold text-text">
+          {{ editandoVisId() ? 'Editar visitante' : 'Nuevo visitante' }}
+        </h2>
+
+        @if (!editandoVisId()) {
+          <p class="rounded-md bg-primary-soft/60 px-3 py-2 text-xs text-primary">
+            Al guardar se abrirá automáticamente el Pasaporte Turístico Digital en rango Novato ([RR-62]).
+          </p>
+        }
+
+        @if (errorModalVis(); as err) {
+          <div role="alert" class="rounded-md bg-danger-bg px-3 py-2 text-xs text-danger">{{ err }}</div>
+        }
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div>
+            <label for="vis-mod-cedula" class="block text-xs font-medium text-text mb-1">Cédula o pasaporte</label>
+            <input
+              id="vis-mod-cedula"
+              type="text"
+              [ngModel]="formVisCedula()"
+              (ngModelChange)="formVisCedula.set($event)"
+              [disabled]="editandoVisId() !== null"
+              class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 font-mono text-sm disabled:bg-bg"
+            />
+          </div>
+          <div>
+            <label for="vis-mod-grupo" class="block text-xs font-medium text-text mb-1">Grupo sanguíneo</label>
+            <select
+              id="vis-mod-grupo"
+              [ngModel]="formVisGrupo()"
+              (ngModelChange)="formVisGrupo.set($event)"
+              class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 text-sm"
+            >
+              @for (g of gruposSanguineos; track g) {
+                <option [value]="g">{{ g }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label for="vis-mod-nombres" class="block text-xs font-medium text-text mb-1">Nombres</label>
+            <input
+              id="vis-mod-nombres"
+              type="text"
+              [ngModel]="formVisNombres()"
+              (ngModelChange)="formVisNombres.set($event)"
+              class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label for="vis-mod-apellidos" class="block text-xs font-medium text-text mb-1">Apellidos</label>
+            <input
+              id="vis-mod-apellidos"
+              type="text"
+              [ngModel]="formVisApellidos()"
+              (ngModelChange)="formVisApellidos.set($event)"
+              class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label for="vis-mod-pais" class="block text-xs font-medium text-text mb-1">País de origen</label>
+            <input
+              id="vis-mod-pais"
+              type="text"
+              [ngModel]="formVisPais()"
+              (ngModelChange)="formVisPais.set($event)"
+              class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label for="vis-mod-idioma" class="block text-xs font-medium text-text mb-1">Idioma nativo</label>
+            <input
+              id="vis-mod-idioma"
+              type="text"
+              [ngModel]="formVisIdioma()"
+              (ngModelChange)="formVisIdioma.set($event)"
+              class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 text-sm"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="vis-mod-telefono" class="block text-xs font-medium text-text mb-1">Teléfono de emergencia</label>
+            <input
+              id="vis-mod-telefono"
+              type="text"
+              [ngModel]="formVisTelefono()"
+              (ngModelChange)="formVisTelefono.set($event)"
+              class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 font-mono text-sm"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="vis-mod-accesibilidad" class="block text-xs font-medium text-text mb-1">Accesibilidad</label>
+            <textarea
+              id="vis-mod-accesibilidad"
+              rows="2"
+              [ngModel]="formVisAccesibilidad()"
+              (ngModelChange)="formVisAccesibilidad.set($event)"
+              class="w-full rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-sm"
+            ></textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="vis-mod-contrasena" class="block text-xs font-medium text-text mb-1">
+              {{ editandoVisId() ? 'Nueva contraseña (opcional)' : 'Contraseña inicial' }}
+            </label>
+            <input
+              id="vis-mod-contrasena"
+              type="password"
+              [ngModel]="formVisContrasena()"
+              (ngModelChange)="formVisContrasena.set($event)"
+              class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 text-sm"
+            />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="modalVisAbierto.set(false)"
+            class="min-h-9 rounded-md border border-border px-3.5 text-sm text-text hover:bg-bg"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="guardarVisitante()"
+            [disabled]="guardandoVis()"
+            class="min-h-9 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 px-4 text-sm font-medium text-white"
+          >
+            {{ guardandoVis() ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL CONFIRMAR ESTADO VISITANTE -->
+  @if (visitanteCambioEstado(); as visEstado) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        class="w-full max-w-[440px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4"
+      >
+        <h2 class="text-base font-bold text-text">
+          {{ visEstado.estadoCuenta === 'activo' ? '¿Desactivar cuenta de visitante?' : '¿Reactivar cuenta de visitante?' }}
+        </h2>
+        <p class="text-sm text-text-muted">
+          La cuenta de <strong>{{ visEstado.nombres }} {{ visEstado.apellidos }}</strong> pasará a estado
+          <strong>{{ visEstado.estadoCuenta === 'activo' ? 'inactivo' : 'activo' }}</strong> y su
+          pasaporte (<span class="font-mono">{{ visEstado.codigoPasaporte ?? '—' }}</span>) se
+          sincronizará automáticamente (regla <code>RR-63</code>).
+        </p>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            (click)="visitanteCambioEstado.set(null)"
+            class="min-h-9 rounded-md border border-border px-3.5 text-sm text-text hover:bg-bg"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="confirmarCambioEstado()"
+            [disabled]="cambiandoEstadoVis()"
+            class="min-h-9 rounded-md bg-primary hover:bg-primary-hover px-4 text-sm font-medium text-white"
+          >
+            Confirmar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL RANGO -->
+  @if (modalRangoAbierto()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div role="dialog" aria-modal="true" class="w-full max-w-[420px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4">
+        <h2 class="text-lg font-bold text-text">
+          {{ editandoRangoId() ? 'Editar rango de explorador' : 'Nuevo rango de explorador' }}
+        </h2>
+        @if (errorModalRango(); as err) {
+          <div role="alert" class="rounded-md bg-danger-bg px-3 py-2 text-xs text-danger">{{ err }}</div>
+        }
+        <div class="space-y-3">
+          <div>
+            <label for="rango-mod-nombre" class="block text-xs font-medium text-text mb-1">Nombre del rango</label>
+            <input
+              id="rango-mod-nombre"
+              type="text"
+              [ngModel]="formRangoNombre()"
+              (ngModelChange)="formRangoNombre.set($event)"
+              class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label for="rango-mod-sellos" class="block text-xs font-medium text-text mb-1">Sellos mínimos</label>
+            <input
+              id="rango-mod-sellos"
+              type="number"
+              min="0"
+              [ngModel]="formRangoSellos()"
+              (ngModelChange)="formRangoSellos.set($event)"
+              class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 font-mono text-sm"
+            />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" (click)="modalRangoAbierto.set(false)" class="min-h-9 rounded-md border border-border px-3.5 text-sm">Cancelar</button>
+          <button type="button" (click)="guardarRango()" [disabled]="guardandoRango()" class="min-h-9 rounded-md bg-primary px-4 text-sm font-medium text-white">Guardar</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL ELIMINAR RANGO -->
+  @if (rangoAEliminar(); as rngDel) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div role="dialog" aria-modal="true" class="w-full max-w-[420px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4">
+        <h2 class="text-base font-bold text-text">¿Eliminar rango «{{ rngDel.nombreRango }}»?</h2>
+        <p class="text-sm text-text-muted">Esta acción eliminará el rango del catálogo si no tiene pasaportes asociados.</p>
+        <div class="flex justify-end gap-2">
+          <button type="button" (click)="rangoAEliminar.set(null)" class="min-h-9 rounded-md border border-border px-3.5 text-sm">Cancelar</button>
+          <button type="button" (click)="confirmarEliminarRango()" [disabled]="eliminandoRango()" class="min-h-9 rounded-md bg-danger px-4 text-sm font-medium text-white">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL INSIGNIA -->
+  @if (modalInsigniaAbierto()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div role="dialog" aria-modal="true" class="w-full max-w-[480px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4">
+        <h2 class="text-lg font-bold text-text">
+          {{ editandoInsigniaId() ? 'Editar insignia turística' : 'Nueva insignia turística' }}
+        </h2>
+        @if (errorModalInsignia(); as err) {
+          <div role="alert" class="rounded-md bg-danger-bg px-3 py-2 text-xs text-danger">{{ err }}</div>
+        }
+        <div class="space-y-3 text-sm">
+          <div>
+            <label for="ins-mod-titulo" class="block text-xs font-medium text-text mb-1">Título</label>
+            <input id="ins-mod-titulo" type="text" [ngModel]="formInsTitulo()" (ngModelChange)="formInsTitulo.set($event)" class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5" />
+          </div>
+          <div>
+            <label for="ins-mod-desc" class="block text-xs font-medium text-text mb-1">Descripción</label>
+            <textarea id="ins-mod-desc" rows="2" [ngModel]="formInsDescripcion()" (ngModelChange)="formInsDescripcion.set($event)" class="w-full rounded-md border border-border-strong bg-surface px-2.5 py-1.5"></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="ins-mod-regla" class="block text-xs font-medium text-text mb-1">Tipo de regla ([RR-66])</label>
+              <select id="ins-mod-regla" [ngModel]="formInsTipoRegla()" (ngModelChange)="formInsTipoRegla.set($event)" class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5">
+                <option value="categoría">Por categoría</option>
+                <option value="ruta">Por ruta</option>
+              </select>
+            </div>
+            <div>
+              <label for="ins-mod-icono" class="block text-xs font-medium text-text mb-1">Icono (Material Symbol)</label>
+              <input id="ins-mod-icono" type="text" [ngModel]="formInsIcono()" (ngModelChange)="formInsIcono.set($event)" class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 font-mono" />
+            </div>
+          </div>
+
+          @if (formInsTipoRegla() === 'categoría') {
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="ins-mod-categoria" class="block text-xs font-medium text-text mb-1">Categoría requerida</label>
+                <input id="ins-mod-categoria" type="text" placeholder="Ej. histórico" [ngModel]="formInsCategoria()" (ngModelChange)="formInsCategoria.set($event)" class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5" />
+              </div>
+              <div>
+                <label for="ins-mod-cantidad" class="block text-xs font-medium text-text mb-1">Cantidad de sellos</label>
+                <input id="ins-mod-cantidad" type="number" min="1" [ngModel]="formInsCantidad()" (ngModelChange)="formInsCantidad.set($event)" class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5 font-mono" />
+              </div>
+            </div>
+          } @else {
+            <div>
+              <label for="ins-mod-ruta" class="block text-xs font-medium text-text mb-1">Ruta turística requerida</label>
+              <select id="ins-mod-ruta" [ngModel]="formInsIdRuta()" (ngModelChange)="formInsIdRuta.set($event)" class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5">
+                @for (ruta of rutasCatalogo(); track ruta.id) {
+                  <option [value]="ruta.id">{{ ruta.nombreRecorrido }}</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" (click)="modalInsigniaAbierto.set(false)" class="min-h-9 rounded-md border border-border px-3.5 text-sm">Cancelar</button>
+          <button type="button" (click)="guardarInsignia()" [disabled]="guardandoInsignia()" class="min-h-9 rounded-md bg-primary px-4 text-sm font-medium text-white">Guardar</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL ELIMINAR INSIGNIA -->
+  @if (insigniaAEliminar(); as insDel) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div role="dialog" aria-modal="true" class="w-full max-w-[420px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4">
+        <h2 class="text-base font-bold text-text">¿Eliminar insignia «{{ insDel.tituloInsignia }}»?</h2>
+        <p class="text-sm text-text-muted">Solo se eliminan insignias que aún no hayan sido obtenidas en pasaportes.</p>
+        <div class="flex justify-end gap-2">
+          <button type="button" (click)="insigniaAEliminar.set(null)" class="min-h-9 rounded-md border border-border px-3.5 text-sm">Cancelar</button>
+          <button type="button" (click)="confirmarEliminarInsignia()" [disabled]="eliminandoInsignia()" class="min-h-9 rounded-md bg-danger px-4 text-sm font-medium text-white">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
