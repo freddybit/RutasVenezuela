@@ -83,6 +83,7 @@ describe('ShellComponent', () => {
     const titulos = fixture.componentInstance.seccionesVisibles().map((s) => s.titulo);
     expect(titulos).toContain('EXPLORAR');
     expect(titulos).toContain('MI CUENTA');
+    expect(titulos).toContain('MIS REPORTES');
     expect(titulos).not.toContain('TERRITORIO');
     expect(titulos).not.toContain('REPORTES');
     const explorar = fixture.componentInstance
@@ -97,6 +98,11 @@ describe('ShellComponent', () => {
     expect(miCuenta?.items.find((i) => i.ruta === '/credenciales')?.deshabilitado).toBeFalsy();
     expect(miCuenta?.items.find((i) => i.ruta === '/resenas')?.deshabilitado).toBeFalsy();
     expect(miCuenta?.items.find((i) => i.ruta === '/perfil')?.deshabilitado).toBeFalsy();
+    const misReportes = fixture.componentInstance
+      .seccionesVisibles()
+      .find((s) => s.titulo === 'MIS REPORTES');
+    expect(misReportes?.items.find((i) => i.ruta === '/reportes/expediente')?.deshabilitado).toBeFalsy();
+    expect(misReportes?.items.find((i) => i.ruta === '/reportes/cobertura-rutas')?.deshabilitado).toBeFalsy();
   });
 
   it('debe limpiar sesión y navegar a /login al cerrar sesión', () => {

@@ -8,6 +8,7 @@ import { CredencialesModule } from './modules/credenciales/credenciales.module.j
 import { EntesModule } from './modules/entes/entes.module.js';
 import { HitosModule } from './modules/hitos/hitos.module.js';
 import { PasaporteModule } from './modules/pasaporte/pasaporte.module.js';
+import { ReportesModule } from './modules/reportes/reportes.module.js';
 import { ResenasModule } from './modules/resenas/resenas.module.js';
 import { RutasModule } from './modules/rutas/rutas.module.js';
 import { TerritorioModule } from './modules/territorio/territorio.module.js';
@@ -31,6 +32,7 @@ import { VisitantesModule } from './modules/visitantes/visitantes.module.js';
     RutasModule,
     CredencialesModule,
     ResenasModule,
+    ReportesModule,
   ],
   controllers: [AppController],
 })
