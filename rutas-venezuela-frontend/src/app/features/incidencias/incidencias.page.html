@@ -1,0 +1,984 @@
+<div class="space-y-6">
+  <!-- Cabecera -->
+  <div class="space-y-2">
+    <nav aria-label="Ruta de navegación" class="text-xs text-text-muted flex items-center gap-1.5">
+      <span>Operación</span>
+      <span aria-hidden="true">/</span>
+      <span class="text-text font-medium">Incidencias en ruta</span>
+    </nav>
+
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div>
+        <h1 class="text-[22px] leading-[30px] font-bold text-text">Incidencias en ruta</h1>
+        <p class="text-sm text-text-muted">{{ subtituloPagina() }}</p>
+      </div>
+
+      @if (puedeCrear()) {
+        <button
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
+          (click)="abrirModalCrear()"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_alert</span>
+          <span>Reportar incidencia</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Toast de éxito -->
+  @if (toastExito(); as mensajeToast) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-success-bg border border-success/30 text-success text-sm font-medium"
+    >
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+        <span>{{ mensajeToast }}</span>
+      </div>
+      <button
+        type="button"
+        aria-label="Cerrar notificación"
+        class="p-1 rounded hover:bg-success/10"
+        (click)="toastExito.set(null)"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+  }
+
+  <!-- Aviso territorial para ente_publico -->
+  @if (esEntePublico()) {
+    <div
+      class="flex items-center gap-2.5 px-4 py-3 rounded-lg bg-info-bg border border-info/30 text-info text-xs font-medium"
+    >
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance</span>
+      <span>
+        Las acciones institucionales (verificar, prorrogar y cerrar) se habilitan únicamente en hitos de tu jurisdicción o tramos viales vinculados a rutas de tu competencia.
+      </span>
+    </div>
+  }
+
+  <!-- Pestañas de estado + Filtros -->
+  <div class="bg-surface border border-border rounded-lg p-4 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div role="tablist" aria-label="Filtrar por estado operativo" class="inline-flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tabEstado() === 'todas'"
+          class="min-h-11 md:min-h-9 px-3 rounded-md text-xs font-medium transition-colors"
+          [class]="tabEstado() === 'todas' ? 'bg-primary text-white' : 'bg-bg text-text hover:bg-primary-soft'"
+          (click)="cambiarTabEstado('todas')"
+        >
+          Todas
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tabEstado() === 'preliminar'"
+          class="min-h-11 md:min-h-9 px-3 rounded-md text-xs font-medium transition-colors"
+          [class]="tabEstado() === 'preliminar' ? 'bg-primary text-white' : 'bg-bg text-text hover:bg-primary-soft'"
+          (click)="cambiarTabEstado('preliminar')"
+        >
+          Preliminares
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tabEstado() === 'activo'"
+          class="min-h-11 md:min-h-9 px-3 rounded-md text-xs font-medium transition-colors"
+          [class]="tabEstado() === 'activo' ? 'bg-primary text-white' : 'bg-bg text-text hover:bg-primary-soft'"
+          (click)="cambiarTabEstado('activo')"
+        >
+          Activas
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tabEstado() === 'resuelto'"
+          class="min-h-11 md:min-h-9 px-3 rounded-md text-xs font-medium transition-colors"
+          [class]="tabEstado() === 'resuelto' ? 'bg-primary text-white' : 'bg-bg text-text hover:bg-primary-soft'"
+          (click)="cambiarTabEstado('resuelto')"
+        >
+          Resueltas
+        </button>
+      </div>
+
+      @if (tieneFiltrosActivos()) {
+        <button
+          type="button"
+          class="min-h-11 md:min-h-9 px-3 rounded-md border border-border text-xs font-medium text-text hover:bg-bg transition-colors"
+          (click)="limpiarFiltros()"
+        >
+          Limpiar filtros
+        </button>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-border">
+      <div class="space-y-1">
+        <label for="filtro-severidad" class="block text-xs font-medium text-text-muted">
+          Severidad
+        </label>
+        <select
+          id="filtro-severidad"
+          class="w-full min-h-11 md:min-h-9 px-2.5 rounded-md border border-border bg-bg text-sm text-text"
+          [ngModel]="filtroSeveridad()"
+          (ngModelChange)="filtroSeveridad.set($event); aplicarFiltroDesdeControles()"
+        >
+          <option value="">Todas</option>
+          <option value="bajo">Bajo</option>
+          <option value="medio">Medio</option>
+          <option value="crítico">Crítico</option>
+        </select>
+      </div>
+
+      <div class="space-y-1">
+        <label for="filtro-tipo" class="block text-xs font-medium text-text-muted">
+          Elemento afectado
+        </label>
+        <select
+          id="filtro-tipo"
+          class="w-full min-h-11 md:min-h-9 px-2.5 rounded-md border border-border bg-bg text-sm text-text"
+          [ngModel]="filtroTipoAfectado()"
+          (ngModelChange)="alCambiarTipoFiltro($event)"
+        >
+          <option value="">Hitos y vías</option>
+          <option value="hito">Solo hitos</option>
+          <option value="via">Solo vías</option>
+        </select>
+      </div>
+
+      @if (filtroTipoAfectado() !== 'via') {
+        <div class="space-y-1">
+          <label for="filtro-hito" class="block text-xs font-medium text-text-muted">
+            Hito específico
+          </label>
+          <select
+            id="filtro-hito"
+            class="w-full min-h-11 md:min-h-9 px-2.5 rounded-md border border-border bg-bg text-sm text-text"
+            [ngModel]="filtroHitoId()"
+            (ngModelChange)="filtroHitoId.set($event ? +$event : null); aplicarFiltroDesdeControles()"
+          >
+            <option [ngValue]="null">Todos los hitos</option>
+            @for (hito of hitosCatalogo(); track hito.id) {
+              <option [ngValue]="hito.id">{{ hito.nombreHito }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      @if (filtroTipoAfectado() !== 'hito') {
+        <div class="space-y-1">
+          <label for="filtro-via" class="block text-xs font-medium text-text-muted">
+            Tramo de vía
+          </label>
+          <select
+            id="filtro-via"
+            class="w-full min-h-11 md:min-h-9 px-2.5 rounded-md border border-border bg-bg text-sm text-text"
+            [ngModel]="filtroViaId()"
+            (ngModelChange)="filtroViaId.set($event ? +$event : null); aplicarFiltroDesdeControles()"
+          >
+            <option [ngValue]="null">Todas las vías</option>
+            @for (via of viasCatalogo(); track via.id) {
+              <option [ngValue]="via.id">{{ via.codigoVia }} ({{ via.tipoVia }})</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="space-y-1">
+        <label for="filtro-desde" class="block text-xs font-medium text-text-muted">
+          Detectadas desde
+        </label>
+        <input
+          id="filtro-desde"
+          type="date"
+          class="w-full min-h-11 md:min-h-9 px-2.5 rounded-md border border-border bg-bg text-sm text-text"
+          [ngModel]="filtroDesde()"
+          (ngModelChange)="filtroDesde.set($event); aplicarFiltroDesdeControles()"
+        />
+      </div>
+
+      <div class="space-y-1">
+        <label for="filtro-hasta" class="block text-xs font-medium text-text-muted">
+          Detectadas hasta
+        </label>
+        <input
+          id="filtro-hasta"
+          type="date"
+          class="w-full min-h-11 md:min-h-9 px-2.5 rounded-md border border-border bg-bg text-sm text-text"
+          [ngModel]="filtroHasta()"
+          (ngModelChange)="filtroHasta.set($event); aplicarFiltroDesdeControles()"
+        />
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-4 pt-1">
+      @if (puedeCrear()) {
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-text cursor-pointer">
+          <input
+            type="checkbox"
+            class="h-4 w-4 rounded border-border text-primary"
+            [ngModel]="filtroSoloMios()"
+            (ngModelChange)="filtroSoloMios.set(!!$event); aplicarFiltroDesdeControles()"
+          />
+          <span>Solo mis reportes</span>
+        </label>
+      }
+
+      @if (esEntePublico()) {
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-text cursor-pointer">
+          <input
+            type="checkbox"
+            class="h-4 w-4 rounded border-border text-primary"
+            [ngModel]="filtroCompetenciaMia()"
+            (ngModelChange)="filtroCompetenciaMia.set(!!$event); aplicarFiltroDesdeControles()"
+          />
+          <span>Solo mi competencia</span>
+        </label>
+      }
+
+      <label class="inline-flex items-center gap-2 text-xs font-medium text-text cursor-pointer">
+        <input
+          type="checkbox"
+          class="h-4 w-4 rounded border-border text-primary"
+          [ngModel]="filtroSoloVencidas()"
+          (ngModelChange)="filtroSoloVencidas.set(!!$event); aplicarFiltroDesdeControles()"
+        />
+        <span>Solo activas vencidas</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Error de tabla -->
+  @if (errorTabla(); as mensajeError) {
+    <div
+      role="alert"
+      class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-lg bg-danger-bg border border-danger/30 text-danger text-sm"
+    >
+      <span>{{ mensajeError }}</span>
+      <button
+        type="button"
+        class="min-h-11 md:min-h-9 px-3 rounded-md bg-danger text-white text-xs font-medium hover:opacity-90"
+        (click)="cargarIncidencias()"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Tabla principal (5 columnas limpias) -->
+  <app-data-table
+    [datos]="incidencias()"
+    [columnas]="columnas"
+    [total]="total()"
+    [page]="page()"
+    [limit]="limit()"
+    [sortBy]="sortBy()"
+    [order]="order()"
+    [cargando]="cargando()"
+    placeholderBusqueda="Buscar por N.º de reporte, narrativa, hito o código de vía…"
+    mensajeVacio="No se encontraron incidencias con los criterios actuales."
+    (cambioPaginacion)="alCambiarPaginacion($event)"
+    (cambioOrden)="alCambiarOrden($event)"
+    (cambioBusqueda)="alBuscar($event)"
+  />
+</div>
+
+<!-- ==================== MODAL VER DETALLE ==================== -->
+@if (modalDetalleAbierto()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-detalle-titulo"
+  >
+    <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-[680px] max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+        <h2 id="modal-detalle-titulo" class="text-lg font-bold text-text">
+          @if (incidenciaDetalle(); as det) {
+            Reporte #{{ det.numeroReporte.toString().padStart(4, '0') }}
+          } @else {
+            Detalle de incidencia
+          }
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar detalle"
+          class="p-1.5 rounded-md text-text-muted hover:text-text hover:bg-bg"
+          (click)="cerrarModalDetalle()"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        @if (cargandoDetalle()) {
+          <p class="text-sm text-text-muted">Cargando detalle del reporte…</p>
+        } @else if (errorDetalle(); as errDet) {
+          <div role="alert" class="px-4 py-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+            {{ errDet }}
+          </div>
+        } @else if (incidenciaDetalle(); as det) {
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-bg border border-border text-text">
+              Severidad: {{ etiquetaSeveridad(det.nivelSeveridad) }}
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-soft text-primary">
+              {{ etiquetaEstado(det.estadoOperativo, det.estaVencido) }}
+            </span>
+            @if (det.estaVencido) {
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-danger-bg text-danger border border-danger/20">
+                Plazo de resolución vencido
+              </span>
+            }
+          </div>
+
+          <div class="rounded-md bg-bg border border-border p-3.5 space-y-1">
+            <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">
+              Elemento afectado ({{ det.tipoAfectado === 'hito' ? 'Hito patrimonial' : 'Tramo de vía' }})
+            </p>
+            @if (det.tipoAfectado === 'hito' && det.idHito) {
+              <p class="text-sm font-medium text-text">
+                <a
+                  [routerLink]="['/hitos', det.idHito]"
+                  class="text-primary hover:underline"
+                  (click)="cerrarModalDetalle()"
+                >
+                  {{ det.nombreHito }}
+                </a>
+              </p>
+              <p class="text-xs text-text-muted">
+                {{ det.parroquiaHito }} · Municipio {{ det.municipioHito }} · {{ det.estadoHito }}
+              </p>
+            } @else {
+              <p class="text-sm font-medium text-text">
+                {{ det.codigoVia }} ({{ det.tipoVia }})
+              </p>
+              <p class="text-xs text-text-muted">
+                Estado de vía: {{ det.estadoVia ?? 'N/D' }}
+                @if (det.condicionTerreno) {
+                  · Terreno: {{ det.condicionTerreno }}
+                }
+              </p>
+            }
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-md bg-bg border border-border p-3">
+              <p class="text-xs text-text-muted">Detección</p>
+              <p class="text-sm font-medium text-text">
+                {{ formatearFechaSolo(det.fechaDeteccion) }} · {{ det.horaDeteccion }}
+              </p>
+            </div>
+            <div class="rounded-md bg-bg border border-border p-3">
+              <p class="text-xs text-text-muted">Resolución estimada</p>
+              <p class="text-sm font-medium text-text">
+                {{ formatearFechaSolo(det.fechaResolucion) }}
+              </p>
+            </div>
+            <div class="rounded-md bg-bg border border-border p-3">
+              <p class="text-xs text-text-muted">Prórroga vigente</p>
+              <p class="text-sm font-medium text-text">
+                {{ formatearFechaSolo(det.fechaProrroga) }}
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Narrativa del evento</p>
+            <p class="text-sm text-text whitespace-pre-line rounded-md bg-bg border border-border p-3.5">
+              {{ det.narrativaEvento }}
+            </p>
+          </div>
+
+          @if (det.justificacionProrroga) {
+            <div class="rounded-md bg-warning-bg border border-warning/30 p-3.5 space-y-1">
+              <p class="text-xs font-semibold text-warning uppercase tracking-wide">
+                Justificación de prórroga ({{ formatearFechaSolo(det.fechaProrroga) }})
+              </p>
+              <p class="text-sm text-text whitespace-pre-line">{{ det.justificacionProrroga }}</p>
+            </div>
+          }
+
+          <div class="rounded-md bg-bg border border-border p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <p class="text-text-muted">Generado por</p>
+              <p class="font-medium text-text">{{ det.generador.nombre }}</p>
+              <p class="text-text-muted">{{ etiquetaRolGenerador(det.generador.rol) }}</p>
+            </div>
+            <div>
+              <p class="text-text-muted">Verificado por</p>
+              <p class="font-medium text-text">{{ det.enteVerifica?.nombre ?? 'Pendiente de verificación' }}</p>
+            </div>
+            <div>
+              <p class="text-text-muted">Cerrado por</p>
+              <p class="font-medium text-text">{{ det.enteCierra?.nombre ?? 'Sin cierre oficial' }}</p>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 px-5 py-3.5 border-t border-border">
+        @if (incidenciaDetalle(); as det) {
+          @if (det.esAutor && det.estadoOperativo === 'preliminar') {
+            <button
+              type="button"
+              class="min-h-11 md:min-h-9 px-3 rounded-md border border-border text-sm font-medium text-text hover:bg-bg"
+              (click)="abrirModalEditar(det)"
+            >
+              Editar
+            </button>
+          }
+          @if (esEntePublico() && det.enMiCompetencia && det.estadoOperativo === 'preliminar') {
+            <button
+              type="button"
+              class="min-h-11 md:min-h-9 px-3 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover"
+              (click)="abrirModalVerificar(det)"
+            >
+              Verificar y activar
+            </button>
+          }
+          @if (esEntePublico() && det.enMiCompetencia && det.estadoOperativo === 'activo') {
+            <button
+              type="button"
+              class="min-h-11 md:min-h-9 px-3 rounded-md bg-warning-bg text-warning border border-warning/30 text-sm font-medium"
+              (click)="abrirModalProrrogar(det)"
+            >
+              Registrar prórroga
+            </button>
+          }
+          @if (esEntePublico() && det.enMiCompetencia && det.estadoOperativo !== 'resuelto') {
+            <button
+              type="button"
+              class="min-h-11 md:min-h-9 px-3 rounded-md bg-success text-white text-sm font-medium hover:opacity-90"
+              (click)="abrirModalCerrar(det)"
+            >
+              Cerrar incidencia
+            </button>
+          }
+        }
+        <button
+          type="button"
+          class="min-h-11 md:min-h-9 px-4 rounded-md border border-border text-sm font-medium text-text hover:bg-bg"
+          (click)="cerrarModalDetalle()"
+        >
+          Cerrar ventana
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ==================== MODAL CREAR INCIDENCIA ==================== -->
+@if (modalCrearAbierto()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-crear-titulo"
+  >
+    <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-[640px] max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+        <h2 id="modal-crear-titulo" class="text-lg font-bold text-text">Reportar incidencia</h2>
+        <button
+          type="button"
+          aria-label="Cerrar formulario"
+          class="p-1.5 rounded-md text-text-muted hover:text-text hover:bg-bg"
+          (click)="cerrarModalCrear()"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="p-5 overflow-y-auto space-y-4" (ngSubmit)="guardarNuevaIncidencia()">
+        @if (errorCrear(); as err) {
+          <div role="alert" class="px-4 py-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+            {{ err }}
+          </div>
+        }
+
+        <fieldset class="space-y-2">
+          <legend class="text-xs font-medium text-text">Elemento afectado *</legend>
+          <div class="flex flex-wrap gap-4">
+            <label class="inline-flex items-center gap-2 text-sm text-text cursor-pointer">
+              <input
+                type="radio"
+                name="tipoAfectado"
+                value="hito"
+                [checked]="formTipoAfectado() === 'hito'"
+                (change)="alCambiarTipoAfectadoForm('hito')"
+              />
+              <span>Hito patrimonial</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-sm text-text cursor-pointer">
+              <input
+                type="radio"
+                name="tipoAfectado"
+                value="via"
+                [checked]="formTipoAfectado() === 'via'"
+                (change)="alCambiarTipoAfectadoForm('via')"
+              />
+              <span>Tramo de vía</span>
+            </label>
+          </div>
+        </fieldset>
+
+        @if (formTipoAfectado() === 'hito') {
+          <div class="space-y-1">
+            <label for="crear-hito" class="block text-xs font-medium text-text">Hito afectado *</label>
+            <select
+              id="crear-hito"
+              class="w-full min-h-11 md:min-h-9 px-3 rounded-md border border-border bg-bg text-sm text-text"
+              [ngModel]="formHitoId()"
+              name="idHito"
+              (ngModelChange)="formHitoId.set($event ? +$event : null)"
+            >
+              <option [ngValue]="null">Selecciona un hito…</option>
+              @for (hito of hitosCatalogo(); track hito.id) {
+                <option [ngValue]="hito.id">{{ hito.nombreHito }} ({{ hito.municipio }})</option>
+              }
+            </select>
+          </div>
+        } @else {
+          <div class="space-y-1">
+            <label for="crear-via" class="block text-xs font-medium text-text">Tramo de vía afectado *</label>
+            <select
+              id="crear-via"
+              class="w-full min-h-11 md:min-h-9 px-3 rounded-md border border-border bg-bg text-sm text-text"
+              [ngModel]="formViaId()"
+              name="idVia"
+              (ngModelChange)="formViaId.set($event ? +$event : null)"
+            >
+              <option [ngValue]="null">Selecciona una vía…</option>
+              @for (via of viasCatalogo(); track via.id) {
+                <option [ngValue]="via.id">{{ via.codigoVia }} · {{ via.tipoVia }} ({{ via.estadoVia }})</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="space-y-1">
+            <label for="crear-severidad" class="block text-xs font-medium text-text">Severidad *</label>
+            <select
+              id="crear-severidad"
+              class="w-full min-h-11 md:min-h-9 px-3 rounded-md border border-border bg-bg text-sm text-text"
+              [ngModel]="formSeveridad()"
+              name="nivelSeveridad"
+              (ngModelChange)="formSeveridad.set($event)"
+            >
+              <option value="bajo">Bajo</option>
+              <option value="medio">Medio</option>
+              <option value="crítico">Crítico</option>
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <label for="crear-fecha" class="block text-xs font-medium text-text">Fecha detección</label>
+            <input
+              id="crear-fecha"
+              type="date"
+              class="w-full min-h-11 md:min-h-9 px-3 rounded-md border border-border bg-bg text-sm text-text"
+              [ngModel]="formFechaDeteccion()"
+              name="fechaDeteccion"
+              (ngModelChange)="formFechaDeteccion.set($event)"
+            />
+          </div>
+
+          <div class="space-y-1">
+            <label for="crear-hora" class="block text-xs font-medium text-text">Hora detección</label>
+            <input
+              id="crear-hora"
+              type="time"
+              class="w-full min-h-11 md:min-h-9 px-3 rounded-md border border-border bg-bg text-sm text-text"
+              [ngModel]="formHoraDeteccion()"
+              name="horaDeteccion"
+              (ngModelChange)="formHoraDeteccion.set($event)"
+            />
+          </div>
+        </div>
+
+        @if (esEntePublico()) {
+          <div class="space-y-1">
+            <label for="crear-resolucion" class="block text-xs font-medium text-text">
+              Fecha límite de resolución estimada *
+            </label>
+            <input
+              id="crear-resolucion"
+              type="date"
+              [min]="hoyIso"
+              class="w-full min-h-11 md:min-h-9 px-3 rounded-md border border-border bg-bg text-sm text-text"
+              [ngModel]="formFechaResolucion()"
+              name="fechaResolucion"
+              (ngModelChange)="formFechaResolucion.set($event)"
+            />
+          </div>
+        }
+
+        <div class="space-y-1">
+          <label for="crear-narrativa" class="block text-xs font-medium text-text">
+            Narrativa del evento * (mín. 10 caracteres)
+          </label>
+          <textarea
+            id="crear-narrativa"
+            rows="4"
+            maxlength="2000"
+            class="w-full px-3 py-2 rounded-md border border-border bg-bg text-sm text-text"
+            placeholder="Describe el obstáculo, daño o novedad observada…"
+            [ngModel]="formNarrativa()"
+            name="narrativaEvento"
+            (ngModelChange)="formNarrativa.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border text-sm font-medium text-text hover:bg-bg"
+            [disabled]="guardandoCrear()"
+            (click)="cerrarModalCrear()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+            [disabled]="guardandoCrear()"
+          >
+            {{ guardandoCrear() ? 'Registrando…' : 'Registrar reporte' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- ==================== MODAL EDITAR PRELIMINAR ==================== -->
+@if (modalEditarAbierto()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-editar-titulo"
+  >
+    <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-[560px]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+        <h2 id="modal-editar-titulo" class="text-lg font-bold text-text">
+          Editar reporte preliminar #{{ (editandoNumero() ?? 0).toString().padStart(4, '0') }}
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar edición"
+          class="p-1.5 rounded-md text-text-muted hover:text-text hover:bg-bg"
+          (click)="cerrarModalEditar()"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="p-5 space-y-4" (ngSubmit)="guardarEdicionPreliminar()">
+        @if (cargandoEditar()) {
+          <p class="text-sm text-text-muted">Cargando contenido del reporte…</p>
+        } @else {
+          @if (errorEditar(); as err) {
+            <div role="alert" class="px-4 py-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+              {{ err }}
+            </div>
+          }
+
+          <p class="text-xs text-text-muted">
+            Solo puedes corregir la severidad y la narrativa mientras el reporte permanezca en estado preliminar.
+          </p>
+
+          <div class="space-y-1">
+            <label for="editar-severidad" class="block text-xs font-medium text-text">Severidad *</label>
+            <select
+              id="editar-severidad"
+              class="w-full min-h-11 md:min-h-9 px-3 rounded-md border border-border bg-bg text-sm text-text"
+              [ngModel]="editSeveridad()"
+              name="editSeveridad"
+              (ngModelChange)="editSeveridad.set($event)"
+            >
+              <option value="bajo">Bajo</option>
+              <option value="medio">Medio</option>
+              <option value="crítico">Crítico</option>
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <label for="editar-narrativa" class="block text-xs font-medium text-text">Narrativa del evento *</label>
+            <textarea
+              id="editar-narrativa"
+              rows="4"
+              maxlength="2000"
+              class="w-full px-3 py-2 rounded-md border border-border bg-bg text-sm text-text"
+              [ngModel]="editNarrativa()"
+              name="editNarrativa"
+              (ngModelChange)="editNarrativa.set($event)"
+            ></textarea>
+          </div>
+        }
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border text-sm font-medium text-text hover:bg-bg"
+            [disabled]="guardandoEditar()"
+            (click)="cerrarModalEditar()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+            [disabled]="cargandoEditar() || guardandoEditar()"
+          >
+            {{ guardandoEditar() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- ==================== MODAL VERIFICAR Y ACTIVAR ==================== -->
+@if (modalVerificarAbierto() && verificandoTarget(); as target) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-verificar-titulo"
+  >
+    <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-[520px]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+        <h2 id="modal-verificar-titulo" class="text-lg font-bold text-text">
+          Verificar reporte #{{ target.numeroReporte.toString().padStart(4, '0') }}
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar verificación"
+          class="p-1.5 rounded-md text-text-muted hover:text-text hover:bg-bg"
+          (click)="cerrarModalVerificar()"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="p-5 space-y-4" (ngSubmit)="confirmarVerificacion()">
+        @if (errorVerificar(); as err) {
+          <div role="alert" class="px-4 py-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+            {{ err }}
+          </div>
+        }
+
+        <p class="text-sm text-text-muted">
+          Elemento afectado: <strong class="text-text">{{ formatearAfectadoCorto(target) }}</strong>
+        </p>
+
+        <div class="space-y-1">
+          <label for="verificar-fecha" class="block text-xs font-medium text-text">
+            Fecha límite de resolución estimada *
+          </label>
+          <input
+            id="verificar-fecha"
+            type="date"
+            [min]="hoyIso"
+            class="w-full min-h-11 md:min-h-9 px-3 rounded-md border border-border bg-bg text-sm text-text"
+            [ngModel]="verificarFechaResolucion()"
+            name="verificarFechaResolucion"
+            (ngModelChange)="verificarFechaResolucion.set($event)"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label for="verificar-severidad" class="block text-xs font-medium text-text">
+            Ratificar o ajustar severidad
+          </label>
+          <select
+            id="verificar-severidad"
+            class="w-full min-h-11 md:min-h-9 px-3 rounded-md border border-border bg-bg text-sm text-text"
+            [ngModel]="verificarSeveridad()"
+            name="verificarSeveridad"
+            (ngModelChange)="verificarSeveridad.set($event)"
+          >
+            <option value="bajo">Bajo</option>
+            <option value="medio">Medio</option>
+            <option value="crítico">Crítico</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border text-sm font-medium text-text hover:bg-bg"
+            [disabled]="guardandoVerificar()"
+            (click)="cerrarModalVerificar()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+            [disabled]="guardandoVerificar()"
+          >
+            {{ guardandoVerificar() ? 'Verificando…' : 'Verificar y activar' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- ==================== MODAL REGISTRAR PRÓRROGA ==================== -->
+@if (modalProrrogarAbierto() && prorrogandoTarget(); as target) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-prorroga-titulo"
+  >
+    <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-[540px]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+        <h2 id="modal-prorroga-titulo" class="text-lg font-bold text-text">
+          Prorrogar reporte #{{ target.numeroReporte.toString().padStart(4, '0') }}
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar prórroga"
+          class="p-1.5 rounded-md text-text-muted hover:text-text hover:bg-bg"
+          (click)="cerrarModalProrrogar()"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="p-5 space-y-4" (ngSubmit)="confirmarProrroga()">
+        @if (errorProrrogar(); as err) {
+          <div role="alert" class="px-4 py-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+            {{ err }}
+          </div>
+        }
+
+        <div class="text-xs text-text-muted space-y-1">
+          <p>Fecha de resolución original: <strong class="text-text">{{ formatearFechaSolo(target.fechaResolucion) }}</strong></p>
+          @if (target.fechaProrroga) {
+            <p>Prórroga vigente actual: <strong class="text-text">{{ formatearFechaSolo(target.fechaProrroga) }}</strong></p>
+          }
+        </div>
+
+        <div class="space-y-1">
+          <label for="prorroga-fecha" class="block text-xs font-medium text-text">
+            Nueva fecha de prórroga *
+          </label>
+          <input
+            id="prorroga-fecha"
+            type="date"
+            [min]="hoyIso"
+            class="w-full min-h-11 md:min-h-9 px-3 rounded-md border border-border bg-bg text-sm text-text"
+            [ngModel]="prorrogaFecha()"
+            name="prorrogaFecha"
+            (ngModelChange)="prorrogaFecha.set($event)"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label for="prorroga-justificacion" class="block text-xs font-medium text-text">
+            Justificación oficial de la prórroga * [RR-41]
+          </label>
+          <textarea
+            id="prorroga-justificacion"
+            rows="3"
+            maxlength="2000"
+            class="w-full px-3 py-2 rounded-md border border-border bg-bg text-sm text-text"
+            placeholder="Motivo técnico u operativo de la extensión de plazo…"
+            [ngModel]="prorrogaJustificacion()"
+            name="prorrogaJustificacion"
+            (ngModelChange)="prorrogaJustificacion.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border text-sm font-medium text-text hover:bg-bg"
+            [disabled]="guardandoProrrogar()"
+            (click)="cerrarModalProrrogar()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+            [disabled]="guardandoProrrogar()"
+          >
+            {{ guardandoProrrogar() ? 'Registrando…' : 'Registrar prórroga' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- ==================== MODAL CERRAR INCIDENCIA ==================== -->
+@if (modalCerrarAbierto() && cerrandoTarget(); as target) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-cerrar-titulo"
+  >
+    <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-[480px]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+        <h2 id="modal-cerrar-titulo" class="text-lg font-bold text-text">
+          Cerrar incidencia #{{ target.numeroReporte.toString().padStart(4, '0') }}
+        </h2>
+        <button
+          type="button"
+          aria-label="Cancelar cierre"
+          class="p-1.5 rounded-md text-text-muted hover:text-text hover:bg-bg"
+          (click)="cerrarModalCerrar()"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        @if (errorCerrar(); as err) {
+          <div role="alert" class="px-4 py-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+            {{ err }}
+          </div>
+        }
+
+        <p class="text-sm text-text">
+          ¿Confirmas que la incidencia sobre <strong>{{ formatearAfectadoCorto(target) }}</strong> ha sido resuelta?
+        </p>
+        <p class="text-xs text-text-muted">
+          El reporte pasará a estado <strong>Resuelto</strong> y tu ente público quedará registrado como responsable del cierre oficial ([RR-45]).
+        </p>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border text-sm font-medium text-text hover:bg-bg"
+            [disabled]="guardandoCerrar()"
+            (click)="cerrarModalCerrar()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-success text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+            [disabled]="guardandoCerrar()"
+            (click)="confirmarCierre()"
+          >
+            {{ guardandoCerrar() ? 'Cerrando…' : 'Confirmar cierre' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

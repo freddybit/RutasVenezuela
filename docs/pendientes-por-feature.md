@@ -37,7 +37,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | `08-rutas-turisticas` | Gabriel | Implementada (`feature/08-rutas-turisticas`) | Sí (`Completada`) | Sí (`rutas-turisticas.md`) | Completo y activo en Supabase (`gabriel_bracho_*.sql`, `D-27`) | Listo |
 | `09-red-vial-y-transporte` | Diego | Por iniciar | No | Pendiente | `RR-21`, `RR-23`, `RR-25` (+ cruce `RR-17`) + seguridad | No |
 | `10-experiencias-promocionales` | Freddy | Implementada (`feature/10-experiencias-promocionales`) | Sí (`Completada`) | Sí (`experiencias-promocionales.md`) | `RR-28` + `precio_total >= 0` y seguridad en `freddy_fernandez_*.sql` (`D-32`; pendiente aplicar en Supabase) | Listo |
-| `11-incidencias-en-ruta` | Freddy | Por iniciar | No | Pendiente | `RR-42`…`RR-45` + seguridad en `freddy_fernandez_*.sql` | No |
+| `11-incidencias-en-ruta` | Freddy | Implementada (`feature/11-incidencias-en-ruta`) | Sí (`Completada`) | Sí (`incidencias-en-ruta.md`) | `RR-42`…`RR-44` y seguridad en `freddy_fernandez_*.sql` (`D-33`; pendiente aplicar en Supabase) | Listo |
 | `12-recorridos-credenciales-y-resenas` | Gabriel | Implementada (`feature/12-recorridos-credenciales-y-resenas`) | Sí (`Completada`) | Sí (`recorridos-credenciales-y-resenas.md`) | Completo en `gabriel_bracho_*.sql` (`D-28`) | Listo |
 | `13-reportes-cobertura-e-historial` | Freddy | Por iniciar | No | Pendiente (`REP-04`…`06`) | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
 | `14-reportes-pasaporte-y-rutas` | Gabriel | Implementada (`feature/14-reportes-pasaporte-y-rutas`) | Sí (`Completada`) | Sí (`reportes-pasaporte-y-rutas.md`) | Consultas solo lectura (`D-23`, `D-30`) | Listo |
@@ -130,10 +130,10 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
   - Aplicar `sql/freddy_fernandez_triggers.sql` y `sql/freddy_fernandez_seguridad.sql` actualizados en Supabase/PostgreSQL vivo y ejecutar prueba E2E (`CA-10`).
 
 ### `feature/11-incidencias-en-ruta` (Freddy Fernández)
-- **Cubre:** `[REQ-18]`, `[REQ-19]`, tabla `reporte_ruta`.
+- **Cubre:** `[REQ-18]`, `[REQ-19]`, `[RR-38]`…`[RR-45]`, `D-33`, tabla `reporte_ruta` (consumiendo `hito`, `infraestructura_fisica`, `se_despliega`, `ruta_turistica`, `competencia` y `perfil`/`visitante`/`guia`/`ente_publico`).
+- **Estado:** Implementada en `feature/11-incidencias-en-ruta` (`docs/specs/11-incidencias-en-ruta.md`, `docs/design/pantallas/incidencias-en-ruta.md`, `IncidenciasModule`, `features/incidencias/`, `/incidencias` en `app.routes.ts` y `ShellComponent`).
 - **Pendiente:**
-  - **SQL:** ampliar `sql/freddy_fernandez_triggers.sql` con las reglas `[RR-42]` (reporte activo con fecha de resolución o prórroga no vencida), `[RR-43]` (solo visitante, guía o ente público genera reportes), `[RR-44]` (preliminar si lo genera visitante/guía sin `id_ente_verifica`) y `[RR-45]` (resuelto ↔ `id_ente_cierra`), más `GRANT`/`REVOKE` en `sql/freddy_fernandez_seguridad.sql`.
-  - Spec, diseño UI (reporte ciudadano/guía y panel de verificación/prórroga/cierre para `ente_publico`), Backend y Frontend.
+  - Aplicar `sql/freddy_fernandez_triggers.sql` (`fn_reporte_validar()`) y `sql/freddy_fernandez_seguridad.sql` (`reporte_ruta`, `seq_reporte_ruta`, `seq_numero_reporte`, `rv_app` y revocación Supabase) en Supabase/PostgreSQL vivo y ejecutar prueba E2E.
 
 ### `feature/12-recorridos-credenciales-y-resenas` (Gabriel Bracho)
 - **Cubre:** `[REQ-16]`, `[REQ-17]`, `[REQ-29]` (validación de pases y promociones vigentes), `[REQ-20]`, `[REQ-21]`, tablas `credencial_digital`, `recorrido`, `paso`, `evaluacion_experiencia`.

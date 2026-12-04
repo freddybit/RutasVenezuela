@@ -49,6 +49,10 @@ describe('ShellComponent', () => {
       .seccionesVisibles()
       .find((s) => s.titulo === 'CULTURA');
     expect(cultura?.items.find((i) => i.ruta === '/hitos/cronogramas')?.deshabilitado).toBeFalsy();
+    const instituciones = fixture.componentInstance
+      .seccionesVisibles()
+      .find((s) => s.titulo === 'INSTITUCIONES');
+    expect(instituciones?.items.find((i) => i.ruta === '/incidencias')?.deshabilitado).toBeFalsy();
   });
 
   it('debe mostrar sección INSTITUCIÓN con Datos del ente habilitado para ente_publico', () => {
@@ -73,6 +77,8 @@ describe('ShellComponent', () => {
     expect(
       patrimonio?.items.find((i) => i.ruta === '/hitos/cronogramas')?.deshabilitado,
     ).toBeFalsy();
+    const supervision = secciones.find((s) => s.titulo === 'SUPERVISIÓN');
+    expect(supervision?.items.find((i) => i.ruta === '/incidencias')?.deshabilitado).toBeFalsy();
   });
 
   it('debe mostrar secciones de visitante y ocultar secciones administrativas', () => {
@@ -113,6 +119,7 @@ describe('ShellComponent', () => {
     expect(misReportes?.items.find((i) => i.ruta === '/reportes/cobertura-rutas')?.deshabilitado).toBeFalsy();
     expect(explorar?.items.find((i) => i.ruta === '/guias')?.deshabilitado).toBeFalsy();
     expect(explorar?.items.find((i) => i.ruta === '/comercios')?.deshabilitado).toBeFalsy();
+    expect(explorar?.items.find((i) => i.ruta === '/incidencias')?.deshabilitado).toBeFalsy();
   });
 
   it('debe mostrar CUENTA → Datos del guía para guia y CUENTA → Datos del comercio para comercio', () => {
