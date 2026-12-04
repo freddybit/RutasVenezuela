@@ -296,3 +296,56 @@ BEGIN
     END IF;
 END;
 $$;
+
+-- -----------------------------------------------------------------------------
+-- 6. Supabase: quitar privilegios por defecto de anon y authenticated sobre los
+--    objetos de este integrante (tablas, secuencias y funciones en public).
+-- -----------------------------------------------------------------------------
+DO $$
+DECLARE
+    v_rol TEXT;
+    v_fn  TEXT;
+BEGIN
+    FOREACH v_rol IN ARRAY ARRAY['anon', 'authenticated']
+    LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_rol) THEN
+            EXECUTE format(
+                'REVOKE ALL ON TABLE ubicacion_geografica, hito, hito_categoria, cuenta_con, '
+                'ruta_turistica, conforma, credencial_digital, recorrido, paso, '
+                'evaluacion_experiencia, visitante, rango_explorador, pasaporte_turistico, '
+                'insignia_turistica, logro, ruta_favorita FROM %I', v_rol);
+            EXECUTE format(
+                'REVOKE ALL ON SEQUENCE seq_ubicacion_geografica, seq_hito, seq_hito_categoria, '
+                'seq_cuenta_con, seq_ruta_turistica, seq_conforma, seq_credencial_digital, '
+                'seq_recorrido, seq_paso, seq_evaluacion_experiencia, seq_visitante, '
+                'seq_rango_explorador, seq_pasaporte_turistico, seq_insignia_turistica, '
+                'seq_logro, seq_ruta_favorita FROM %I', v_rol);
+            FOR v_fn IN
+                SELECT p.oid::regprocedure::text
+                  FROM pg_proc p
+                  JOIN pg_namespace n ON n.oid = p.pronamespace
+                 WHERE n.nspname = 'public'
+                   AND p.proname IN (
+                       'fn_validar_hito_horario_obligatorio',
+                       'fn_validar_hito_categoria_obligatoria',
+                       'fn_validar_ruta_composicion_minima',
+                       'fn_validar_conforma_orden_consecutivo',
+                       'fn_validar_ruta_creador_visitante',
+                       'fn_validar_credencial_digital',
+                       'fn_validar_recorrido_completado',
+                       'fn_actualizar_recorridos_realizados',
+                       'fn_validar_evaluacion_experiencia',
+                       'fn_recalcular_pasaporte_visitante',
+                       'fn_gestionar_pasaporte_visitante',
+                       'fn_validar_estado_pasaporte',
+                       'fn_trg_paso_actualizar_pasaporte',
+                       'fn_trg_recorrido_actualizar_pasaporte'
+                   )
+            LOOP
+                EXECUTE format('REVOKE ALL ON FUNCTION %s FROM %I', v_fn, v_rol);
+            END LOOP;
+            RAISE NOTICE 'Seguridad GB: privilegios revocados a % (Supabase)', v_rol;
+        END IF;
+    END LOOP;
+END;
+$$;

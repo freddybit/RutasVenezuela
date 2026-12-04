@@ -325,6 +325,8 @@ CREATE TRIGGER trg_validar_ruta_creador_visitante
 CREATE OR REPLACE FUNCTION fn_validar_credencial_digital()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_libre_acceso      BOOLEAN;
