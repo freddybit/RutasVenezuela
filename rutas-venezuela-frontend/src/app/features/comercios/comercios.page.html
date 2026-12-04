@@ -1,0 +1,705 @@
+<div class="space-y-6">
+  <!-- Cabecera -->
+  <div class="space-y-2">
+    <nav aria-label="Ruta de navegación" class="text-xs text-text-muted flex items-center gap-1.5">
+      <span>{{ esAdmin() ? 'Instituciones' : 'Directorio' }}</span>
+      <span aria-hidden="true">/</span>
+      <span class="text-text font-medium">Comercios aliados</span>
+    </nav>
+
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div>
+        <h1 class="text-[22px] leading-[30px] font-bold text-text">Comercios aliados</h1>
+        <p class="text-sm text-text-muted">
+          Establecimientos habilitados, aforo, horarios de atención y georreferenciación 3D.
+        </p>
+      </div>
+
+      @if (esAdmin()) {
+        <button
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
+          (click)="abrirModalNuevo()"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span>Nuevo comercio</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (toastExito(); as mensajeToast) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-success-bg border border-success/30 text-success text-sm font-medium"
+    >
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+        <span>{{ mensajeToast }}</span>
+      </div>
+      <button
+        type="button"
+        aria-label="Cerrar notificación"
+        class="p-1 rounded hover:bg-success/10"
+        (click)="toastExito.set(null)"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+  }
+
+  <app-data-table
+    tituloTabla="Directorio de comercios aliados"
+    [datos]="comercios()"
+    [columnas]="columnas"
+    [total]="total()"
+    [page]="page()"
+    [limit]="limit()"
+    [sortBy]="sortBy()"
+    [order]="order()"
+    [busqueda]="busqueda()"
+    placeholderBusqueda="Buscar por RIF, razón social, categoría o permiso sanitario…"
+    [cargando]="cargando()"
+    [error]="errorTabla()"
+    [tieneFiltrosActivos]="tieneFiltrosActivos()"
+    mensajeVacio="Aún no hay comercios aliados registrados."
+    mensajeSinResultados="Ningún comercio coincide con los filtros actuales."
+    (cambioPaginacion)="alCambiarPaginacion($event)"
+    (cambioOrden)="alCambiarOrden($event)"
+    (cambioBusqueda)="alBuscar($event)"
+    (limpiarFiltros)="limpiarFiltros()"
+    (reintentar)="cargarComercios()"
+  >
+    <div accionesTabla class="flex flex-wrap items-center gap-2">
+      <label for="filtro-com-cat" class="sr-only">Categoría comercial</label>
+      <select
+        id="filtro-com-cat"
+        class="h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+        [ngModel]="filtroCategoria()"
+        (ngModelChange)="filtroCategoria.set($event); alCambiarFiltro()"
+      >
+        <option value="">Todas las categorías</option>
+        @for (cat of categoriasCatalogo(); track cat) {
+          <option [value]="cat">{{ cat }}</option>
+        }
+      </select>
+
+      <label for="filtro-com-dia" class="sr-only">Día de atención</label>
+      <select
+        id="filtro-com-dia"
+        class="h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+        [ngModel]="filtroDia()"
+        (ngModelChange)="filtroDia.set($event); alCambiarFiltro()"
+      >
+        <option value="">Todos los días</option>
+        @for (d of diasSemana; track d.valor) {
+          <option [value]="d.valor">{{ d.etiqueta }}</option>
+        }
+      </select>
+
+      <label for="filtro-com-aforo" class="sr-only">Aforo mínimo</label>
+      <input
+        id="filtro-com-aforo"
+        type="number"
+        min="1"
+        step="1"
+        placeholder="Aforo mín."
+        class="h-11 md:h-9 w-28 px-2.5 rounded-md border border-border-strong bg-surface text-sm font-mono text-text"
+        [ngModel]="filtroAforoMin()"
+        (ngModelChange)="filtroAforoMin.set($event); alCambiarFiltro()"
+      />
+
+      @if (tieneFiltrosActivos()) {
+        <button
+          type="button"
+          class="min-h-11 md:min-h-9 px-3 rounded-md border border-border-strong bg-surface text-xs text-text hover:bg-bg"
+          (click)="limpiarFiltros()"
+        >
+          Limpiar filtros
+        </button>
+      }
+    </div>
+  </app-data-table>
+
+  <!-- Modal Detalle Comercio -->
+  @if (modalDetalleAbierto()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-detalle-comercio"
+    >
+      <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+        <div class="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+          <h2 id="titulo-detalle-comercio" class="text-base font-semibold text-text">
+            Ficha del comercio aliado
+          </h2>
+          <button
+            type="button"
+            aria-label="Cerrar detalle"
+            class="p-1 rounded-md text-text-muted hover:text-text hover:bg-bg"
+            (click)="cerrarDetalle()"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-5 text-sm">
+          @if (cargandoDetalle()) {
+            <div class="space-y-3" aria-busy="true">
+              <div class="h-6 w-1/2 rounded bg-border/60 animate-pulse"></div>
+              <div class="h-24 rounded bg-border/40 animate-pulse"></div>
+            </div>
+          } @else if (errorDetalle(); as err) {
+            <div role="alert" class="p-4 rounded-md bg-danger-bg border border-danger/30 text-danger">
+              {{ err }}
+            </div>
+          } @else if (comercioDetalle(); as det) {
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="sm:col-span-2">
+                <dt class="text-xs uppercase tracking-wide text-text-muted">Razón social</dt>
+                <dd class="mt-1 font-semibold text-text">{{ det.razonSocial }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs uppercase tracking-wide text-text-muted">RIF</dt>
+                <dd class="mt-1 font-mono text-text">{{ det.rif }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs uppercase tracking-wide text-text-muted">Categoría</dt>
+                <dd class="mt-1 text-text capitalize">{{ det.categoriaComercial }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs uppercase tracking-wide text-text-muted">Aforo</dt>
+                <dd class="mt-1 font-mono text-text">{{ det.aforo }} personas</dd>
+              </div>
+              <div>
+                <dt class="text-xs uppercase tracking-wide text-text-muted">Permiso sanitario</dt>
+                <dd class="mt-1 font-mono text-text">{{ det.permisoSanitario }}</dd>
+              </div>
+              @if (esAdmin() && det.cuentaBancaria) {
+                <div class="sm:col-span-2">
+                  <dt class="text-xs uppercase tracking-wide text-text-muted">Cuenta bancaria</dt>
+                  <dd class="mt-1 font-mono text-text">{{ det.cuentaBancaria }}</dd>
+                </div>
+              }
+            </dl>
+
+            <div class="p-3 rounded-md bg-bg border border-border space-y-1">
+              <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                Ubicación geográfica 3D
+              </p>
+              <p class="font-mono text-xs text-text">
+                Lat: {{ det.ubicacion.latitud }} · Lon: {{ det.ubicacion.longitud }} · Elev:
+                {{ det.ubicacion.elevacionSobreNivelMar }} m · Altura int.:
+                {{ det.ubicacion.alturaDentroEstructura }} m
+              </p>
+            </div>
+
+            @if (det.coUbicados.length > 0) {
+              <div class="space-y-1.5">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  Co-ubicados en la misma coordenada horizontal
+                </h3>
+                <ul class="divide-y divide-border border border-border rounded-md">
+                  @for (cu of det.coUbicados; track cu.tipo + '-' + cu.id) {
+                    <li class="px-3 py-2 flex items-center justify-between text-xs">
+                      <span>
+                        <strong class="uppercase">{{ cu.tipo }}</strong>: {{ cu.nombre }}
+                      </span>
+                      <span class="font-mono text-text-muted">
+                        +{{ cu.alturaDentroEstructura }} m int.
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
+            <div class="space-y-2">
+              <h3 class="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                Horarios de atención (disponible · {{ det.horarios.length }})
+              </h3>
+              <div class="flex flex-wrap gap-1.5">
+                @for (h of det.horarios; track $index) {
+                  <span class="px-2.5 py-1 rounded-md border border-border bg-bg font-mono text-xs text-text">
+                    {{ formatearDia(h.diaSemana) }} {{ h.horaApertura }}–{{ h.horaCierre }}
+                  </span>
+                } @empty {
+                  <span class="text-xs text-text-muted">Sin horarios configurados.</span>
+                }
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 pt-2 border-t border-border text-center">
+              <div class="p-2.5 rounded-md bg-bg">
+                <p class="font-mono text-base font-bold text-text">{{ det.conteos.totalExperiencias }}</p>
+                <p class="text-xs text-text-muted">Experiencias</p>
+              </div>
+              <div class="p-2.5 rounded-md bg-bg">
+                <p class="font-mono text-base font-bold text-text">
+                  {{ det.conteos.totalCredencialesValidadas }}
+                </p>
+                <p class="text-xs text-text-muted">Canjes validados</p>
+              </div>
+              <div class="p-2.5 rounded-md bg-bg">
+                <p class="font-mono text-base font-bold text-text">{{ det.conteos.totalReportes }}</p>
+                <p class="text-xs text-text-muted">Reportes ruta</p>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="px-5 py-3 border-t border-border flex justify-end">
+          <button
+            type="button"
+            class="min-h-10 px-4 rounded-md border border-border-strong text-sm text-text hover:bg-bg"
+            (click)="cerrarDetalle()"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Crear / Editar Comercio -->
+  @if (modalFormAbierto()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-form-comercio"
+    >
+      <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+        <div class="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+          <h2 id="titulo-form-comercio" class="text-base font-semibold text-text">
+            {{ modoEdicion() ? 'Editar comercio aliado' : 'Registrar nuevo comercio aliado' }}
+          </h2>
+          <button
+            type="button"
+            aria-label="Cerrar formulario"
+            class="p-1 rounded-md text-text-muted hover:text-text hover:bg-bg"
+            [disabled]="guardandoForm()"
+            (click)="cerrarModalForm()"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-4 text-sm">
+          @if (errorForm(); as err) {
+            <div role="alert" class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+              {{ err }}
+            </div>
+          }
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="com-rif" class="block text-xs font-medium text-text-muted mb-1">RIF *</label>
+              <input
+                id="com-rif"
+                type="text"
+                maxlength="15"
+                [readonly]="modoEdicion()"
+                class="w-full h-10 px-3 rounded-md border border-border-strong font-mono text-sm text-text read-only:bg-bg"
+                placeholder="J-40101371-1"
+                [ngModel]="formRif()"
+                (ngModelChange)="formRif.set($event)"
+              />
+            </div>
+
+            <div>
+              <label for="com-categoria" class="block text-xs font-medium text-text-muted mb-1">
+                Categoría comercial *
+              </label>
+              <input
+                id="com-categoria"
+                type="text"
+                maxlength="50"
+                class="w-full h-10 px-3 rounded-md border border-border-strong text-sm text-text"
+                placeholder="restaurante, posada, cafetería…"
+                [ngModel]="formCategoria()"
+                (ngModelChange)="formCategoria.set($event)"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="com-razon" class="block text-xs font-medium text-text-muted mb-1">
+              Razón social *
+            </label>
+            <input
+              id="com-razon"
+              type="text"
+              maxlength="150"
+              class="w-full h-10 px-3 rounded-md border border-border-strong text-sm text-text"
+              [ngModel]="formRazonSocial()"
+              (ngModelChange)="formRazonSocial.set($event)"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="com-aforo" class="block text-xs font-medium text-text-muted mb-1">Aforo *</label>
+              <input
+                id="com-aforo"
+                type="number"
+                min="1"
+                step="1"
+                class="w-full h-10 px-3 rounded-md border border-border-strong font-mono text-sm text-text"
+                [ngModel]="formAforo()"
+                (ngModelChange)="formAforo.set($event)"
+              />
+            </div>
+
+            <div>
+              <label for="com-permiso" class="block text-xs font-medium text-text-muted mb-1">
+                Permiso sanitario *
+              </label>
+              <input
+                id="com-permiso"
+                type="text"
+                maxlength="30"
+                class="w-full h-10 px-3 rounded-md border border-border-strong font-mono text-sm text-text"
+                placeholder="PS-2026-0001"
+                [ngModel]="formPermisoSanitario()"
+                (ngModelChange)="formPermisoSanitario.set($event)"
+              />
+            </div>
+
+            <div>
+              <label for="com-cuenta" class="block text-xs font-medium text-text-muted mb-1">
+                Cuenta bancaria {{ modoEdicion() ? '(opcional)' : '*' }}
+              </label>
+              <input
+                id="com-cuenta"
+                type="text"
+                maxlength="20"
+                class="w-full h-10 px-3 rounded-md border border-border-strong font-mono text-sm text-text"
+                placeholder="01020001000000007919"
+                [ngModel]="formCuentaBancaria()"
+                (ngModelChange)="formCuentaBancaria.set($event)"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="com-clave" class="block text-xs font-medium text-text-muted mb-1">
+              {{ modoEdicion() ? 'Nueva contraseña (opcional)' : 'Contraseña de acceso *' }}
+            </label>
+            <div class="relative max-w-sm">
+              <input
+                id="com-clave"
+                [type]="mostrarContrasena() ? 'text' : 'password'"
+                maxlength="50"
+                class="w-full h-10 pl-3 pr-10 rounded-md border border-border-strong text-sm text-text"
+                [ngModel]="formContrasena()"
+                (ngModelChange)="formContrasena.set($event)"
+              />
+              <button
+                type="button"
+                aria-label="Mostrar u ocultar contraseña"
+                class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text"
+                (click)="mostrarContrasena.update((v) => !v)"
+              >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  {{ mostrarContrasena() ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Ubicación 3D -->
+          <div class="p-3 rounded-md bg-bg border border-border space-y-3">
+            <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Ubicación geográfica 3D</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label for="com-lat" class="block text-xs text-text-muted mb-1">Latitud</label>
+                <input
+                  id="com-lat"
+                  type="number"
+                  step="0.000001"
+                  class="w-full h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-xs"
+                  [ngModel]="formLatitud()"
+                  (ngModelChange)="formLatitud.set($event)"
+                />
+              </div>
+              <div>
+                <label for="com-lon" class="block text-xs text-text-muted mb-1">Longitud</label>
+                <input
+                  id="com-lon"
+                  type="number"
+                  step="0.000001"
+                  class="w-full h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-xs"
+                  [ngModel]="formLongitud()"
+                  (ngModelChange)="formLongitud.set($event)"
+                />
+              </div>
+              <div>
+                <label for="com-elev" class="block text-xs text-text-muted mb-1">Elevación (m)</label>
+                <input
+                  id="com-elev"
+                  type="number"
+                  step="0.01"
+                  class="w-full h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-xs"
+                  [ngModel]="formElevacion()"
+                  (ngModelChange)="formElevacion.set($event)"
+                />
+              </div>
+              <div>
+                <label for="com-alt" class="block text-xs text-text-muted mb-1">Altura int. (m)</label>
+                <input
+                  id="com-alt"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  class="w-full h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-xs"
+                  [ngModel]="formAltura()"
+                  (ngModelChange)="formAltura.set($event)"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Constructor de horarios -->
+          <div class="space-y-2">
+            <span class="block text-xs font-medium text-text-muted">Horarios de atención (disponible)</span>
+            <div class="flex flex-wrap items-end gap-2">
+              <div>
+                <label for="com-h-dia" class="sr-only">Día</label>
+                <select
+                  id="com-h-dia"
+                  class="h-9 px-2.5 rounded-md border border-border-strong bg-surface text-xs"
+                  [ngModel]="nuevoDia()"
+                  (ngModelChange)="nuevoDia.set($event)"
+                >
+                  @for (d of diasSemana; track d.valor) {
+                    <option [value]="d.valor">{{ d.etiqueta }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label for="com-h-ap" class="sr-only">Hora apertura</label>
+                <input
+                  id="com-h-ap"
+                  type="time"
+                  class="h-9 px-2.5 rounded-md border border-border-strong font-mono text-xs"
+                  [ngModel]="nuevaApertura()"
+                  (ngModelChange)="nuevaApertura.set($event)"
+                />
+              </div>
+              <div>
+                <label for="com-h-ci" class="sr-only">Hora cierre</label>
+                <input
+                  id="com-h-ci"
+                  type="time"
+                  class="h-9 px-2.5 rounded-md border border-border-strong font-mono text-xs"
+                  [ngModel]="nuevoCierre()"
+                  (ngModelChange)="nuevoCierre.set($event)"
+                />
+              </div>
+              <button
+                type="button"
+                class="h-9 px-3 rounded-md border border-border-strong text-xs font-medium hover:bg-bg"
+                (click)="agregarHorarioEnForm('form')"
+              >
+                Agregar franja
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              @for (h of formHorarios(); track $index) {
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-border bg-bg font-mono text-xs">
+                  {{ formatearDia(h.diaSemana) }} {{ h.horaApertura }}–{{ h.horaCierre }}
+                  <button
+                    type="button"
+                    aria-label="Quitar franja horaria"
+                    class="hover:text-danger"
+                    (click)="quitarHorarioEnForm($index, 'form')"
+                  >
+                    ×
+                  </button>
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="px-5 py-3 border-t border-border flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-10 px-4 rounded-md border border-border-strong text-sm text-text hover:bg-bg"
+            [disabled]="guardandoForm()"
+            (click)="cerrarModalForm()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="min-h-10 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-60"
+            [disabled]="guardandoForm()"
+            (click)="guardarComercio()"
+          >
+            {{ guardandoForm() ? 'Guardando…' : modoEdicion() ? 'Guardar cambios' : 'Registrar comercio' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Gestionar Horarios -->
+  @if (modalHorariosAbierto()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-horarios-comercio"
+    >
+      <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col">
+        <div class="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+          <div>
+            <h2 id="titulo-horarios-comercio" class="text-base font-semibold text-text">
+              Horarios comerciales (disponible)
+            </h2>
+            <p class="text-xs text-text-muted">{{ comercioHorariosActual()?.razonSocial }}</p>
+          </div>
+          <button
+            type="button"
+            aria-label="Cerrar horarios"
+            class="p-1 rounded-md text-text-muted hover:text-text hover:bg-bg"
+            [disabled]="guardandoHorarios()"
+            (click)="cerrarModalHorarios()"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-4 text-sm">
+          @if (errorHorarios(); as err) {
+            <div role="alert" class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+              {{ err }}
+            </div>
+          }
+
+          <div class="flex flex-wrap items-end gap-2">
+            <label for="mod-h-dia" class="sr-only">Día</label>
+            <select
+              id="mod-h-dia"
+              class="h-9 px-2.5 rounded-md border border-border-strong bg-surface text-xs"
+              [ngModel]="nuevoDia()"
+              (ngModelChange)="nuevoDia.set($event)"
+            >
+              @for (d of diasSemana; track d.valor) {
+                <option [value]="d.valor">{{ d.etiqueta }}</option>
+              }
+            </select>
+            <label for="mod-h-ap" class="sr-only">Hora apertura</label>
+            <input
+              id="mod-h-ap"
+              type="time"
+              class="h-9 px-2.5 rounded-md border border-border-strong font-mono text-xs"
+              [ngModel]="nuevaApertura()"
+              (ngModelChange)="nuevaApertura.set($event)"
+            />
+            <label for="mod-h-ci" class="sr-only">Hora cierre</label>
+            <input
+              id="mod-h-ci"
+              type="time"
+              class="h-9 px-2.5 rounded-md border border-border-strong font-mono text-xs"
+              [ngModel]="nuevoCierre()"
+              (ngModelChange)="nuevoCierre.set($event)"
+            />
+            <button
+              type="button"
+              class="h-9 px-3 rounded-md border border-border-strong text-xs font-medium hover:bg-bg"
+              (click)="agregarHorarioEnForm('modal')"
+            >
+              Agregar
+            </button>
+          </div>
+
+          <div class="space-y-1.5">
+            @for (h of horariosModal(); track $index) {
+              <div class="flex items-center justify-between px-3 py-2 rounded-md border border-border bg-bg font-mono text-xs">
+                <span>{{ formatearDia(h.diaSemana) }} · {{ h.horaApertura }}–{{ h.horaCierre }}</span>
+                <button
+                  type="button"
+                  aria-label="Quitar franja horaria"
+                  class="text-danger hover:underline"
+                  (click)="quitarHorarioEnForm($index, 'modal')"
+                >
+                  Quitar
+                </button>
+              </div>
+            } @empty {
+              <p class="text-xs text-text-muted">Sin franjas horarias configuradas.</p>
+            }
+          </div>
+        </div>
+
+        <div class="px-5 py-3 border-t border-border flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-10 px-4 rounded-md border border-border-strong text-sm text-text hover:bg-bg"
+            [disabled]="guardandoHorarios()"
+            (click)="cerrarModalHorarios()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="min-h-10 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-60"
+            [disabled]="guardandoHorarios()"
+            (click)="guardarHorariosModal()"
+          >
+            {{ guardandoHorarios() ? 'Guardando…' : 'Guardar horarios' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Confirmar Eliminación -->
+  @if (modalEliminarAbierto()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-eliminar-comercio"
+    >
+      <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-md p-5 space-y-4">
+        <h2 id="titulo-eliminar-comercio" class="text-base font-semibold text-text">
+          ¿Eliminar el comercio «{{ comercioAEliminar()?.razonSocial }}»?
+        </h2>
+        <p class="text-sm text-text-muted">
+          Se eliminarán el comercio, sus horarios comerciales y su perfil de acceso.
+        </p>
+
+        @if (errorEliminar(); as err) {
+          <div role="alert" class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+            {{ err }}
+          </div>
+        }
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            class="min-h-10 px-4 rounded-md border border-border-strong text-sm text-text hover:bg-bg"
+            [disabled]="eliminando()"
+            (click)="cerrarModalEliminar()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="min-h-10 px-4 rounded-md bg-danger text-white text-sm font-medium hover:opacity-90 disabled:opacity-60"
+            [disabled]="eliminando()"
+            (click)="confirmarEliminar()"
+          >
+            {{ eliminando() ? 'Eliminando…' : 'Eliminar comercio' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

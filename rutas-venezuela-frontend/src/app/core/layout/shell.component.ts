@@ -63,6 +63,16 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         icono: 'account_balance',
       },
       {
+        etiqueta: 'Guías turísticos',
+        ruta: '/guias',
+        icono: 'tour',
+      },
+      {
+        etiqueta: 'Comercios aliados',
+        ruta: '/comercios',
+        icono: 'storefront',
+      },
+      {
         etiqueta: 'Visitantes y gamificación',
         ruta: '/visitantes',
         icono: 'group',
@@ -132,6 +142,16 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         icono: 'route',
       },
       {
+        etiqueta: 'Guías turísticos',
+        ruta: '/guias',
+        icono: 'tour',
+      },
+      {
+        etiqueta: 'Comercios aliados',
+        ruta: '/comercios',
+        icono: 'storefront',
+      },
+      {
         etiqueta: 'Reseñas verificadas',
         ruta: '/resenas',
         icono: 'reviews',
@@ -157,6 +177,16 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Agenda cultural',
         ruta: '/agenda',
         icono: 'calendar_month',
+      },
+      {
+        etiqueta: 'Guías turísticos',
+        ruta: '/guias',
+        icono: 'tour',
+      },
+      {
+        etiqueta: 'Comercios aliados',
+        ruta: '/comercios',
+        icono: 'storefront',
       },
     ],
   },
@@ -220,6 +250,16 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         ruta: '/agenda',
         icono: 'calendar_month',
       },
+      {
+        etiqueta: 'Guías turísticos',
+        ruta: '/guias',
+        icono: 'tour',
+      },
+      {
+        etiqueta: 'Comercios aliados',
+        ruta: '/comercios',
+        icono: 'storefront',
+      },
     ],
   },
   {
@@ -241,6 +281,16 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         ruta: '/experiencias',
         icono: 'local_offer',
         deshabilitado: true,
+      },
+      {
+        etiqueta: 'Guías turísticos',
+        ruta: '/guias',
+        icono: 'tour',
+      },
+      {
+        etiqueta: 'Comercios aliados',
+        ruta: '/comercios',
+        icono: 'storefront',
       },
     ],
   },
@@ -304,6 +354,24 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Datos del ente',
         ruta: '/mi-ente',
         icono: 'account_balance',
+      },
+    ],
+  },
+  {
+    titulo: 'CUENTA',
+    roles: ['guia', 'comercio'],
+    items: [
+      {
+        etiqueta: 'Datos del guía',
+        ruta: '/mi-guia',
+        icono: 'badge',
+        roles: ['guia'],
+      },
+      {
+        etiqueta: 'Datos del comercio',
+        ruta: '/mi-comercio',
+        icono: 'storefront',
+        roles: ['comercio'],
       },
     ],
   },

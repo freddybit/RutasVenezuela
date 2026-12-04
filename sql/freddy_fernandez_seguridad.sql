@@ -2,33 +2,36 @@
 -- RutasVenezuela - Plataforma de Rutas Turisticas y Culturales de Venezuela
 -- Script: freddy_fernandez_seguridad.sql  (PostgreSQL)
 -- Autor: Freddy Fernandez
--- Contenido: SEGURIDAD LOGICA de VA-02 Cronogramas y actividades culturales
---            (D-07, D-12): roles de grupo por actor y privilegios de minimo
---            privilegio sobre cronograma, actividad, sus secuencias y las
---            funciones de freddy_fernandez_triggers.sql.
+-- Contenido: SEGURIDAD LOGICA de los modulos de Freddy Fernandez (D-07, D-12, D-31):
+--            - VA-02 Cronogramas y actividades culturales (cronograma, actividad)
+--            - Feature 07 Guias turisticos, comercios aliados y adscripcion a rutas
+--              (guia, guia_especialidad, guia_idioma, trabaja, sirve, comercio, disponible)
+--            Roles de grupo por actor y privilegios de minimo privilegio sobre
+--            tablas, columnas, secuencias y funciones de freddy_fernandez_triggers.sql.
 --
 -- Orden de ejecucion: create.sql -> alter.sql -> insert.sql ->
 --                     freddy_fernandez_triggers.sql -> este script
--- (docker-compose.yml lo monta como 05_freddy_fernandez_seguridad.sql)
+-- (docker-compose.yml lo monta como 07_freddy_fernandez_seguridad.sql)
 --
--- Roles de grupo (NOLOGIN) por actor de la plataforma y privilegios de minimo
--- privilegio sobre las tablas, secuencias y funciones de VA-02:
+-- Matriz de privilegios resumida:
 --
---   Rol               cronograma / actividad     seq_*     fn_finalizar_cronogramas_vencidos
---   ----------------  -------------------------  --------  ---------------------------------
---   rv_administrador  SELECT INSERT UPDATE DELETE  USAGE    EXECUTE
---   rv_ente_publico   SELECT INSERT UPDATE DELETE  USAGE    -
---   rv_visitante      SELECT                       -        -
---   rv_guia           SELECT                       -        -
---   rv_comercio       SELECT                       -        -
---   rv_app            SELECT INSERT UPDATE DELETE  USAGE    EXECUTE   (rol de la API)
+--   Rol               VA-02 (cronograma/act.)  guia/esp/idioma/trabaja/sirve     comercio                         disponible
+--   ----------------  -----------------------  --------------------------------  -------------------------------  -------------------
+--   rv_administrador  SELECT INS UPD DEL       SELECT INS UPD DEL                SELECT INS UPD DEL               SELECT INS UPD DEL
+--   rv_ente_publico   SELECT INS UPD DEL       SELECT                            SELECT (sin cuenta_bancaria)     SELECT
+--   rv_visitante      SELECT                   SELECT                            SELECT (sin cuenta_bancaria)     SELECT
+--   rv_guia           SELECT                   SELECT (+UPD* guia, INS/DEL* cfg) SELECT (sin cuenta_bancaria)     SELECT
+--   rv_comercio       SELECT                   SELECT                            SELECT (+UPD* datos comercio)    SELECT INS DEL
+--   rv_app            SELECT INS UPD DEL       SELECT INS UPD DEL                SELECT INS UPD DEL               SELECT INS UPD DEL
 --
--- [REQ-04] Lectura para todos los actores; registro, modificacion,
--- cancelacion y borrado solo para el administrador y el ente publico
--- patrimonial. La vigencia (fn_finalizar_cronogramas_vencidos) la ejecutan el
--- administrador y la aplicacion (tarea diaria). Las funciones de trigger no
--- se invocan directamente: se revoca EXECUTE a PUBLIC (PostgreSQL solo exige
--- ese privilegio al crear el trigger, no al dispararlo).
+--   (*) rv_guia solo actualiza (acreditacion, anios_trayectoria, tarifa_horaria)
+--       y gestiona sus especialidades, idiomas, zonas (trabaja) y rutas (sirve).
+--       rv_comercio solo actualiza sus datos editables sin modificar rif.
+--
+-- [REQ-04] Lectura de cronogramas para todos; gestion para admin y ente publico.
+-- [REQ-23][REQ-24][REQ-09][D-31] rv_app recibe SELECT y DML sobre guia y comercio
+-- (desbloquea login de 01-auth bajo rol restringido); cuenta_bancaria se oculta
+-- a terceros mediante privilegios por columna.
 --
 -- Los usuarios con LOGIN se crean aparte y se agregan al rol que corresponda,
 -- sin escribir contrasenas en este script. Por ejemplo:
@@ -111,5 +114,166 @@ BEGIN
     ELSE
         RAISE NOTICE 'Seguridad VA-02: fn_finalizar_cronogramas_vencidos() no existe; ejecute freddy_fernandez_triggers.sql y repita este script';
     END IF;
+END;
+$$;
+
+-- =============================================================================
+-- Feature 07: Guias turisticos, comercios aliados y adscripcion a rutas
+-- ([REQ-23], [REQ-24], [REQ-09] sirve, [D-31])
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- Revocacion previa sobre las 7 tablas (idempotente y sin TRUNCATE/REFERENCES/TRIGGER)
+-- -----------------------------------------------------------------------------
+REVOKE ALL ON TABLE
+    guia,
+    guia_especialidad,
+    guia_idioma,
+    trabaja,
+    sirve,
+    comercio,
+    disponible
+FROM PUBLIC, rv_administrador, rv_ente_publico, rv_visitante, rv_guia, rv_comercio, rv_app;
+
+-- -----------------------------------------------------------------------------
+-- Administrador y API (rv_app): DML completo (cierra deuda 01-auth sobre guia/comercio)
+-- -----------------------------------------------------------------------------
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+    guia,
+    guia_especialidad,
+    guia_idioma,
+    trabaja,
+    sirve,
+    comercio,
+    disponible
+TO rv_administrador, rv_app;
+
+-- -----------------------------------------------------------------------------
+-- Lectura para actores externos (ocultando comercio.cuenta_bancaria a terceros)
+-- -----------------------------------------------------------------------------
+GRANT SELECT ON TABLE
+    guia,
+    guia_especialidad,
+    guia_idioma,
+    trabaja,
+    sirve,
+    disponible
+TO rv_ente_publico, rv_visitante, rv_guia, rv_comercio;
+
+GRANT SELECT (
+    id_comercio,
+    rif,
+    razon_social,
+    categoria_comercial,
+    aforo,
+    permiso_sanitario,
+    id_ubicacion_geografica,
+    id_perfil
+) ON TABLE comercio
+TO rv_ente_publico, rv_visitante, rv_guia;
+
+GRANT SELECT ON TABLE comercio
+TO rv_comercio;
+
+-- -----------------------------------------------------------------------------
+-- Autogestion acotada para Guia (/mi-guia) y Comercio (/mi-comercio) [D-31]
+-- -----------------------------------------------------------------------------
+GRANT UPDATE (acreditacion, anios_trayectoria, tarifa_horaria) ON TABLE guia
+TO rv_guia;
+
+GRANT INSERT, DELETE ON TABLE
+    guia_especialidad,
+    guia_idioma,
+    trabaja,
+    sirve
+TO rv_guia;
+
+GRANT UPDATE (
+    razon_social,
+    categoria_comercial,
+    aforo,
+    permiso_sanitario,
+    cuenta_bancaria,
+    id_ubicacion_geografica
+) ON TABLE comercio
+TO rv_comercio;
+
+GRANT INSERT, DELETE ON TABLE disponible
+TO rv_comercio;
+
+-- -----------------------------------------------------------------------------
+-- Secuencias de Feature 07: USAGE (nextval) solo para quien inserta
+-- -----------------------------------------------------------------------------
+REVOKE ALL ON SEQUENCE
+    seq_guia,
+    seq_guia_especialidad,
+    seq_guia_idioma,
+    seq_trabaja,
+    seq_sirve,
+    seq_comercio,
+    seq_disponible
+FROM PUBLIC, rv_administrador, rv_ente_publico, rv_visitante, rv_guia, rv_comercio, rv_app;
+
+GRANT USAGE ON SEQUENCE
+    seq_guia,
+    seq_guia_especialidad,
+    seq_guia_idioma,
+    seq_trabaja,
+    seq_sirve,
+    seq_comercio,
+    seq_disponible
+TO rv_administrador, rv_app;
+
+GRANT USAGE ON SEQUENCE
+    seq_guia_especialidad,
+    seq_guia_idioma,
+    seq_trabaja,
+    seq_sirve
+TO rv_guia;
+
+GRANT USAGE ON SEQUENCE seq_disponible
+TO rv_comercio;
+
+-- -----------------------------------------------------------------------------
+-- Supabase: revocar privilegios por defecto a anon y authenticated
+-- -----------------------------------------------------------------------------
+DO $$
+DECLARE
+    v_rol TEXT;
+    v_fn  TEXT;
+BEGIN
+    FOREACH v_rol IN ARRAY ARRAY['anon', 'authenticated']
+    LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_rol) THEN
+            EXECUTE format(
+                'REVOKE ALL ON TABLE cronograma, actividad, guia, guia_especialidad, '
+                'guia_idioma, trabaja, sirve, comercio, disponible FROM %I',
+                v_rol
+            );
+            EXECUTE format(
+                'REVOKE ALL ON SEQUENCE seq_cronograma, seq_actividad, seq_guia, '
+                'seq_guia_especialidad, seq_guia_idioma, seq_trabaja, seq_sirve, '
+                'seq_comercio, seq_disponible FROM %I',
+                v_rol
+            );
+            FOR v_fn IN
+                SELECT p.oid::regprocedure::text
+                  FROM pg_proc p
+                  JOIN pg_namespace n ON n.oid = p.pronamespace
+                 WHERE n.nspname = 'public'
+                   AND p.proname IN (
+                       'fn_actividad_validar',
+                       'fn_cronograma_validar_periodo',
+                       'fn_cronograma_finalizar_actividades',
+                       'fn_hito_cancelar_actividades',
+                       'fn_cronograma_tiene_actividades',
+                       'fn_finalizar_cronogramas_vencidos'
+                   )
+            LOOP
+                EXECUTE format('REVOKE ALL ON ROUTINE %s FROM %I', v_fn, v_rol);
+            END LOOP;
+            RAISE NOTICE 'Seguridad FF: privilegios revocados a % (Supabase)', v_rol;
+        END IF;
+    END LOOP;
 END;
 $$;

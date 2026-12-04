@@ -1,0 +1,375 @@
+<div class="space-y-6">
+  <nav aria-label="Ruta de navegación" class="text-xs text-text-muted flex items-center gap-1.5">
+    <span>Cuenta</span>
+    <span aria-hidden="true">/</span>
+    <span class="text-text font-medium">Datos del guía</span>
+  </nav>
+
+  @if (error(); as err) {
+    <div role="alert" class="p-6 rounded-lg bg-danger-bg border border-danger/30 text-center space-y-3">
+      <p class="text-sm font-semibold text-danger">No se pudo cargar tu perfil de guía</p>
+      <p class="text-sm text-text">{{ err }}</p>
+      <button
+        type="button"
+        class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover"
+        (click)="cargarDatos()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (cargando()) {
+    <div class="space-y-4" aria-busy="true">
+      <div class="h-8 w-1/2 rounded bg-border/70 animate-pulse"></div>
+      <div class="h-32 rounded-lg bg-border/50 animate-pulse"></div>
+      <div class="h-48 rounded-lg bg-border/50 animate-pulse"></div>
+    </div>
+  } @else if (perfil(); as datos) {
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-[22px] leading-[30px] font-bold text-text">Datos del guía turístico</h1>
+        <p class="text-sm text-text-muted">
+          Acreditación profesional, zonas de operación y adscripción a itinerarios turísticos.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <span class="px-3 py-1 rounded-md bg-primary-soft text-primary font-mono text-xs font-semibold">
+          {{ datos.rtn }}
+        </span>
+        <span class="px-3 py-1 rounded-md border border-border bg-surface font-mono text-xs text-text">
+          {{ datos.codigoLicencia }}
+        </span>
+      </div>
+    </div>
+
+    @if (mensajeExito(); as ok) {
+      <div
+        role="status"
+        aria-live="polite"
+        class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-success-bg border border-success/30 text-success text-sm font-medium"
+      >
+        <span>{{ ok }}</span>
+        <button type="button" class="text-xs underline" (click)="mensajeExito.set(null)">Cerrar</button>
+      </div>
+    }
+
+    <!-- KPIs -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-surface border border-border rounded-lg shadow-card p-4">
+        <p class="text-2xl font-bold font-mono text-primary">{{ datos.resumen.totalZonas }}</p>
+        <p class="text-xs text-text-muted mt-0.5">Zonas asignadas</p>
+      </div>
+      <div class="bg-surface border border-border rounded-lg shadow-card p-4">
+        <p class="text-2xl font-bold font-mono text-text">{{ datos.resumen.totalRutasAsignadas }}</p>
+        <p class="text-xs text-text-muted mt-0.5">Rutas en servicio</p>
+      </div>
+      <div class="bg-surface border border-border rounded-lg shadow-card p-4">
+        <p class="text-2xl font-bold font-mono text-text">{{ datos.resumen.totalExperiencias }}</p>
+        <p class="text-xs text-text-muted mt-0.5">Experiencias</p>
+      </div>
+      <div class="bg-surface border border-border rounded-lg shadow-card p-4">
+        <p class="text-2xl font-bold font-mono text-text">{{ datos.resumen.totalCredencialesValidadas }}</p>
+        <p class="text-xs text-text-muted mt-0.5">Credenciales validadas</p>
+      </div>
+    </div>
+
+    <!-- Formulario de edición acotada -->
+    <section class="bg-surface border border-border rounded-lg shadow-card p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-text">Perfil profesional</h2>
+        <span class="text-xs text-text-muted">RTN y licencia inmutables</span>
+      </div>
+
+      @if (errorPerfil(); as errP) {
+        <div role="alert" class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+          {{ errP }}
+        </div>
+      }
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="md:col-span-2">
+          <label for="mi-guia-acreditacion" class="block text-xs font-medium text-text-muted mb-1">
+            Acreditación oficial *
+          </label>
+          <input
+            id="mi-guia-acreditacion"
+            type="text"
+            maxlength="100"
+            class="w-full h-10 px-3 rounded-md border border-border-strong text-sm text-text"
+            [ngModel]="formAcreditacion()"
+            (ngModelChange)="formAcreditacion.set($event)"
+          />
+        </div>
+
+        <div>
+          <label for="mi-guia-anios" class="block text-xs font-medium text-text-muted mb-1">
+            Años de trayectoria *
+          </label>
+          <input
+            id="mi-guia-anios"
+            type="number"
+            min="0"
+            max="999"
+            step="1"
+            class="w-full h-10 px-3 rounded-md border border-border-strong font-mono text-sm text-text"
+            [ngModel]="formAniosTrayectoria()"
+            (ngModelChange)="formAniosTrayectoria.set($event)"
+          />
+        </div>
+
+        <div>
+          <label for="mi-guia-tarifa" class="block text-xs font-medium text-text-muted mb-1">
+            Tarifa horaria (Bs.) *
+          </label>
+          <input
+            id="mi-guia-tarifa"
+            type="number"
+            min="0"
+            step="0.01"
+            class="w-full h-10 px-3 rounded-md border border-border-strong font-mono text-sm text-text"
+            [ngModel]="formTarifaHoraria()"
+            (ngModelChange)="formTarifaHoraria.set($event)"
+          />
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="mi-guia-clave" class="block text-xs font-medium text-text-muted mb-1">
+            Nueva contraseña (opcional)
+          </label>
+          <div class="relative max-w-md">
+            <input
+              id="mi-guia-clave"
+              [type]="mostrarContrasena() ? 'text' : 'password'"
+              maxlength="50"
+              placeholder="Déjala en blanco para conservar la actual"
+              class="w-full h-10 pl-3 pr-10 rounded-md border border-border-strong text-sm text-text"
+              [ngModel]="formContrasena()"
+              (ngModelChange)="formContrasena.set($event)"
+            />
+            <button
+              type="button"
+              aria-label="Mostrar u ocultar contraseña"
+              class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text"
+              (click)="mostrarContrasena.update((v) => !v)"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                {{ mostrarContrasena() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Especialidades e idiomas -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="space-y-2">
+          <label for="mi-guia-esp" class="block text-xs font-medium text-text-muted">Especialidades</label>
+          <div class="flex gap-2">
+            <input
+              id="mi-guia-esp"
+              type="text"
+              maxlength="60"
+              placeholder="Agregar especialidad…"
+              class="flex-1 h-9 px-3 rounded-md border border-border-strong text-sm text-text"
+              [ngModel]="nuevaEspecialidad()"
+              (ngModelChange)="nuevaEspecialidad.set($event)"
+              (keydown.enter)="$event.preventDefault(); agregarEspecialidad()"
+            />
+            <button
+              type="button"
+              class="px-3 h-9 rounded-md border border-border-strong text-xs font-medium hover:bg-bg"
+              (click)="agregarEspecialidad()"
+            >
+              Agregar
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            @for (esp of formEspecialidades(); track esp) {
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs bg-primary-soft text-primary">
+                {{ esp }}
+                <button type="button" [attr.aria-label]="'Quitar ' + esp" (click)="quitarEspecialidad(esp)">
+                  ×
+                </button>
+              </span>
+            }
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label for="mi-guia-idi" class="block text-xs font-medium text-text-muted">Idiomas</label>
+          <div class="flex gap-2">
+            <input
+              id="mi-guia-idi"
+              type="text"
+              maxlength="40"
+              placeholder="Agregar idioma…"
+              class="flex-1 h-9 px-3 rounded-md border border-border-strong text-sm text-text"
+              [ngModel]="nuevoIdioma()"
+              (ngModelChange)="nuevoIdioma.set($event)"
+              (keydown.enter)="$event.preventDefault(); agregarIdioma()"
+            />
+            <button
+              type="button"
+              class="px-3 h-9 rounded-md border border-border-strong text-xs font-medium hover:bg-bg"
+              (click)="agregarIdioma()"
+            >
+              Agregar
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            @for (idi of formIdiomas(); track idi) {
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs bg-info-bg text-info">
+                {{ idi }}
+                <button type="button" [attr.aria-label]="'Quitar ' + idi" (click)="quitarIdioma(idi)">
+                  ×
+                </button>
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Zonas trabaja -->
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-medium text-text-muted">
+            Zonas de operación (trabaja · {{ formMunicipiosIds().length }} municipios)
+          </span>
+          <label for="mi-guia-estado" class="sr-only">Filtrar por estado</label>
+          <select
+            id="mi-guia-estado"
+            class="h-8 px-2.5 rounded-md border border-border-strong bg-surface text-xs text-text"
+            [ngModel]="filtroEstadoId() ?? ''"
+            (ngModelChange)="filtroEstadoId.set($event ? +$event : null)"
+          >
+            <option value="">Todos los estados</option>
+            @for (est of estadosCatalogo(); track est.id) {
+              <option [value]="est.id">{{ est.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="max-h-40 overflow-y-auto border border-border rounded-md p-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+          @for (mun of municipiosFiltrados(); track mun.id) {
+            <label class="flex items-center gap-2 text-xs text-text cursor-pointer px-1.5 py-1 rounded hover:bg-bg">
+              <input
+                type="checkbox"
+                [checked]="municipioSeleccionado(mun.id)"
+                (change)="alternarMunicipio(mun.id)"
+              />
+              <span>{{ mun.nombre }} — {{ mun.nombreEstado }}</span>
+            </label>
+          }
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button
+          type="button"
+          class="min-h-10 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-60"
+          [disabled]="guardandoPerfil()"
+          (click)="guardarPerfil()"
+        >
+          {{ guardandoPerfil() ? 'Guardando…' : 'Guardar cambios del perfil' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Itinerarios asignados (sirve) -->
+    <section class="bg-surface border border-border rounded-lg shadow-card p-5 space-y-4">
+      <div>
+        <h2 class="text-base font-semibold text-text">Mis itinerarios en servicio (sirve)</h2>
+        <p class="text-xs text-text-muted">
+          Solo puedes adscribirte a rutas fijas activas ubicadas dentro de tus zonas de operación guardadas en trabaja.
+        </p>
+      </div>
+
+      @if (errorRuta(); as errR) {
+        <div role="alert" class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+          {{ errR }}
+        </div>
+      }
+
+      @if (datos.rutasAsignadas.length === 0) {
+        <p class="text-sm text-text-muted">Aún no estás adscrito a ninguna ruta turística.</p>
+      } @else {
+        <div class="divide-y divide-border border border-border rounded-md">
+          @for (ruta of datos.rutasAsignadas; track ruta.id) {
+            <div class="p-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+              <div>
+                <a [routerLink]="['/rutas', ruta.id]" class="font-medium text-primary hover:underline">
+                  {{ ruta.nombreRecorrido }}
+                </a>
+                <p class="text-xs text-text-muted">
+                  {{ ruta.nombreMunicipio }}, {{ ruta.nombreEstado }} · {{ ruta.duracion }} h ·
+                  {{ ruta.nivelDificultad }}
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span
+                  class="px-2 py-0.5 rounded-full text-xs font-medium"
+                  [class]="
+                    ruta.coincideConZona ? 'bg-success-bg text-success' : 'bg-warning-bg text-warning'
+                  "
+                >
+                  {{ ruta.coincideConZona ? 'En tu zona' : 'Fuera de zona trabaja' }}
+                </span>
+                <button
+                  type="button"
+                  class="min-h-8 px-3 rounded-md border border-danger/40 text-xs text-danger hover:bg-danger-bg disabled:opacity-50"
+                  [disabled]="procesandoRutaId() === ruta.id"
+                  (click)="retirarseDeRuta(ruta.id)"
+                >
+                  Retirarme
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="pt-3 border-t border-border space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-medium text-text">Adscribirme a rutas fijas activas</h3>
+          <label for="mi-guia-buscar-ruta" class="sr-only">Buscar ruta fija activa</label>
+          <input
+            id="mi-guia-buscar-ruta"
+            type="search"
+            placeholder="Buscar ruta o municipio…"
+            class="h-9 px-3 rounded-md border border-border-strong text-sm text-text"
+            [ngModel]="busquedaRuta()"
+            (ngModelChange)="busquedaRuta.set($event)"
+          />
+        </div>
+
+        <div class="max-h-60 overflow-y-auto divide-y divide-border border border-border rounded-md">
+          @for (ruta of rutasDisponibles(); track ruta.id) {
+            <div class="p-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+              <div>
+                <p class="font-medium text-text">{{ ruta.nombreRecorrido }}</p>
+                <p class="text-xs text-text-muted">
+                  {{ ruta.nombreMunicipio }}, {{ ruta.nombreEstado }} · {{ ruta.duracion }} h ·
+                  {{ ruta.nivelDificultad }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="min-h-8 px-3 rounded-md bg-primary text-white text-xs font-medium hover:bg-primary-hover disabled:opacity-50"
+                [disabled]="procesandoRutaId() === ruta.id"
+                (click)="adscribirseARuta(ruta.id)"
+              >
+                Adscribirme
+              </button>
+            </div>
+          } @empty {
+            <p class="p-4 text-xs text-text-muted text-center">
+              @if (datos.municipios.length === 0) {
+                Agrega al menos un municipio en tus zonas trabaja y guarda tu perfil para ver rutas disponibles.
+              } @else {
+                No hay más rutas fijas activas disponibles dentro de tus zonas de operación.
+              }
+            </p>
+          }
+        </div>
+      </div>
+    </section>
+  }
+</div>

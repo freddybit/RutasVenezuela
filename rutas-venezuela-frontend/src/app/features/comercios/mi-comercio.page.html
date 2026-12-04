@@ -1,0 +1,314 @@
+<div class="space-y-6">
+  <nav aria-label="Ruta de navegación" class="text-xs text-text-muted flex items-center gap-1.5">
+    <span>Cuenta</span>
+    <span aria-hidden="true">/</span>
+    <span class="text-text font-medium">Datos del comercio</span>
+  </nav>
+
+  @if (error(); as err) {
+    <div role="alert" class="p-6 rounded-lg bg-danger-bg border border-danger/30 text-center space-y-3">
+      <p class="text-sm font-semibold text-danger">No se pudo cargar la ficha del comercio</p>
+      <p class="text-sm text-text">{{ err }}</p>
+      <button
+        type="button"
+        class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover"
+        (click)="cargarDatos()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (cargando()) {
+    <div class="space-y-4" aria-busy="true">
+      <div class="h-8 w-1/2 rounded bg-border/70 animate-pulse"></div>
+      <div class="h-32 rounded-lg bg-border/50 animate-pulse"></div>
+      <div class="h-48 rounded-lg bg-border/50 animate-pulse"></div>
+    </div>
+  } @else if (comercio(); as datos) {
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-[22px] leading-[30px] font-bold text-text">{{ datos.razonSocial }}</h1>
+        <p class="text-sm text-text-muted">
+          Ficha del comercio aliado, ubicación 3D, horarios de atención y cuenta bancaria.
+        </p>
+      </div>
+      <span class="px-3 py-1 rounded-md bg-primary-soft text-primary font-mono text-xs font-semibold">
+        {{ datos.rif }}
+      </span>
+    </div>
+
+    @if (mensajeExito(); as ok) {
+      <div
+        role="status"
+        aria-live="polite"
+        class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-success-bg border border-success/30 text-success text-sm font-medium"
+      >
+        <span>{{ ok }}</span>
+        <button type="button" class="text-xs underline" (click)="mensajeExito.set(null)">Cerrar</button>
+      </div>
+    }
+
+    <!-- KPIs -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-surface border border-border rounded-lg shadow-card p-4">
+        <p class="text-2xl font-bold font-mono text-primary">{{ datos.resumen.totalHorarios }}</p>
+        <p class="text-xs text-text-muted mt-0.5">Horarios activos</p>
+      </div>
+      <div class="bg-surface border border-border rounded-lg shadow-card p-4">
+        <p class="text-2xl font-bold font-mono text-text">{{ datos.resumen.totalExperiencias }}</p>
+        <p class="text-xs text-text-muted mt-0.5">Experiencias promocionales</p>
+      </div>
+      <div class="bg-surface border border-border rounded-lg shadow-card p-4">
+        <p class="text-2xl font-bold font-mono text-text">
+          {{ datos.resumen.totalCredencialesValidadas }}
+        </p>
+        <p class="text-xs text-text-muted mt-0.5">Credenciales validadas</p>
+      </div>
+    </div>
+
+    <!-- Formulario editable -->
+    <section class="bg-surface border border-border rounded-lg shadow-card p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-text">Datos del comercio</h2>
+        <span class="text-xs text-text-muted">El RIF es inmutable</span>
+      </div>
+
+      @if (errorFormulario(); as errF) {
+        <div role="alert" class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+          {{ errF }}
+        </div>
+      }
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="md:col-span-2">
+          <label for="mi-com-razon" class="block text-xs font-medium text-text-muted mb-1">
+            Razón social *
+          </label>
+          <input
+            id="mi-com-razon"
+            type="text"
+            maxlength="150"
+            class="w-full h-10 px-3 rounded-md border border-border-strong text-sm text-text"
+            [ngModel]="formRazonSocial()"
+            (ngModelChange)="formRazonSocial.set($event)"
+          />
+        </div>
+
+        <div>
+          <label for="mi-com-cat" class="block text-xs font-medium text-text-muted mb-1">
+            Categoría comercial *
+          </label>
+          <input
+            id="mi-com-cat"
+            type="text"
+            maxlength="50"
+            class="w-full h-10 px-3 rounded-md border border-border-strong text-sm text-text"
+            [ngModel]="formCategoria()"
+            (ngModelChange)="formCategoria.set($event)"
+          />
+        </div>
+
+        <div>
+          <label for="mi-com-aforo" class="block text-xs font-medium text-text-muted mb-1">
+            Aforo (personas) *
+          </label>
+          <input
+            id="mi-com-aforo"
+            type="number"
+            min="1"
+            step="1"
+            class="w-full h-10 px-3 rounded-md border border-border-strong font-mono text-sm text-text"
+            [ngModel]="formAforo()"
+            (ngModelChange)="formAforo.set($event)"
+          />
+        </div>
+
+        <div>
+          <label for="mi-com-permiso" class="block text-xs font-medium text-text-muted mb-1">
+            Permiso sanitario *
+          </label>
+          <input
+            id="mi-com-permiso"
+            type="text"
+            maxlength="30"
+            class="w-full h-10 px-3 rounded-md border border-border-strong font-mono text-sm text-text"
+            [ngModel]="formPermisoSanitario()"
+            (ngModelChange)="formPermisoSanitario.set($event)"
+          />
+        </div>
+
+        <div>
+          <label for="mi-com-cuenta" class="block text-xs font-medium text-text-muted mb-1">
+            Cuenta bancaria institucional *
+          </label>
+          <div class="relative">
+            <input
+              id="mi-com-cuenta"
+              [type]="mostrarCuenta() ? 'text' : 'password'"
+              maxlength="20"
+              class="w-full h-10 pl-3 pr-10 rounded-md border border-border-strong font-mono text-sm text-text"
+              [ngModel]="formCuentaBancaria()"
+              (ngModelChange)="formCuentaBancaria.set($event)"
+            />
+            <button
+              type="button"
+              aria-label="Mostrar u ocultar cuenta bancaria"
+              class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text"
+              (click)="mostrarCuenta.update((v) => !v)"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                {{ mostrarCuenta() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="mi-com-clave" class="block text-xs font-medium text-text-muted mb-1">
+            Nueva contraseña (opcional)
+          </label>
+          <div class="relative max-w-md">
+            <input
+              id="mi-com-clave"
+              [type]="mostrarContrasena() ? 'text' : 'password'"
+              maxlength="50"
+              placeholder="Déjala en blanco para conservar la actual"
+              class="w-full h-10 pl-3 pr-10 rounded-md border border-border-strong text-sm text-text"
+              [ngModel]="formContrasena()"
+              (ngModelChange)="formContrasena.set($event)"
+            />
+            <button
+              type="button"
+              aria-label="Mostrar u ocultar contraseña"
+              class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text"
+              (click)="mostrarContrasena.update((v) => !v)"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                {{ mostrarContrasena() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ubicación 3D -->
+      <div class="p-3 rounded-md bg-bg border border-border space-y-3">
+        <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Ubicación geográfica 3D</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label for="mi-com-lat" class="block text-xs text-text-muted mb-1">Latitud</label>
+            <input
+              id="mi-com-lat"
+              type="number"
+              step="0.000001"
+              class="w-full h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-xs"
+              [ngModel]="formLatitud()"
+              (ngModelChange)="formLatitud.set($event)"
+            />
+          </div>
+          <div>
+            <label for="mi-com-lon" class="block text-xs text-text-muted mb-1">Longitud</label>
+            <input
+              id="mi-com-lon"
+              type="number"
+              step="0.000001"
+              class="w-full h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-xs"
+              [ngModel]="formLongitud()"
+              (ngModelChange)="formLongitud.set($event)"
+            />
+          </div>
+          <div>
+            <label for="mi-com-elev" class="block text-xs text-text-muted mb-1">Elevación (m)</label>
+            <input
+              id="mi-com-elev"
+              type="number"
+              step="0.01"
+              class="w-full h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-xs"
+              [ngModel]="formElevacion()"
+              (ngModelChange)="formElevacion.set($event)"
+            />
+          </div>
+          <div>
+            <label for="mi-com-alt" class="block text-xs text-text-muted mb-1">Altura int. (m)</label>
+            <input
+              id="mi-com-alt"
+              type="number"
+              min="0"
+              step="0.01"
+              class="w-full h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-xs"
+              [ngModel]="formAltura()"
+              (ngModelChange)="formAltura.set($event)"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Horarios -->
+      <div class="space-y-2">
+        <span class="block text-xs font-medium text-text-muted">Horarios de atención (disponible)</span>
+        <div class="flex flex-wrap items-end gap-2">
+          <label for="mi-com-h-dia" class="sr-only">Día</label>
+          <select
+            id="mi-com-h-dia"
+            class="h-9 px-2.5 rounded-md border border-border-strong bg-surface text-xs"
+            [ngModel]="nuevoDia()"
+            (ngModelChange)="nuevoDia.set($event)"
+          >
+            @for (d of diasSemana; track d.valor) {
+              <option [value]="d.valor">{{ d.etiqueta }}</option>
+            }
+          </select>
+          <label for="mi-com-h-ap" class="sr-only">Hora apertura</label>
+          <input
+            id="mi-com-h-ap"
+            type="time"
+            class="h-9 px-2.5 rounded-md border border-border-strong font-mono text-xs"
+            [ngModel]="nuevaApertura()"
+            (ngModelChange)="nuevaApertura.set($event)"
+          />
+          <label for="mi-com-h-ci" class="sr-only">Hora cierre</label>
+          <input
+            id="mi-com-h-ci"
+            type="time"
+            class="h-9 px-2.5 rounded-md border border-border-strong font-mono text-xs"
+            [ngModel]="nuevoCierre()"
+            (ngModelChange)="nuevoCierre.set($event)"
+          />
+          <button
+            type="button"
+            class="h-9 px-3 rounded-md border border-border-strong text-xs font-medium hover:bg-bg"
+            (click)="agregarHorario()"
+          >
+            Agregar franja
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          @for (h of formHorarios(); track $index) {
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-border bg-bg font-mono text-xs">
+              {{ formatearDia(h.diaSemana) }} {{ h.horaApertura }}–{{ h.horaCierre }}
+              <button
+                type="button"
+                aria-label="Quitar franja horaria"
+                class="hover:text-danger"
+                (click)="quitarHorario($index)"
+              >
+                ×
+              </button>
+            </span>
+          }
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button
+          type="button"
+          class="min-h-10 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-60"
+          [disabled]="guardando()"
+          (click)="guardarCambios()"
+        >
+          {{ guardando() ? 'Guardando…' : 'Guardar cambios del comercio' }}
+        </button>
+      </div>
+    </section>
+  }
+</div>
