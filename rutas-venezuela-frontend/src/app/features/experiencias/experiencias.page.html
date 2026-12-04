@@ -1,0 +1,895 @@
+<div class="space-y-6">
+  <!-- Cabecera -->
+  <div class="space-y-2">
+    <nav aria-label="Ruta de navegación" class="text-xs text-text-muted flex items-center gap-1.5">
+      <span>Experiencias</span>
+      <span aria-hidden="true">/</span>
+      <span class="text-text font-medium">{{ migaPagina() }}</span>
+    </nav>
+
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div>
+        <h1 class="text-[22px] leading-[30px] font-bold text-text">{{ tituloPagina() }}</h1>
+        <p class="text-sm text-text-muted">
+          {{ subtituloPagina() }}
+        </p>
+      </div>
+
+      @if (mostrarBotonCrear()) {
+        <button
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
+          (click)="abrirModalNuevo()"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span>Nueva experiencia</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Toast de éxito -->
+  @if (toastExito(); as mensajeToast) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-success-bg border border-success/30 text-success text-sm font-medium"
+    >
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+        <span>{{ mensajeToast }}</span>
+      </div>
+      <button
+        type="button"
+        aria-label="Cerrar notificación"
+        class="p-1 rounded hover:bg-success/10"
+        (click)="toastExito.set(null)"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+  }
+
+  <!-- Aviso de competencia territorial para ente_publico -->
+  @if (mostrarBannerCompetencia()) {
+    <div
+      class="flex items-center gap-2.5 px-4 py-3 rounded-lg bg-info-bg border border-info/30 text-info text-xs font-medium"
+    >
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance</span>
+      <span>
+        Mostrando únicamente experiencias asociadas a rutas o hitos ubicados dentro de los municipios bajo tu competencia territorial.
+      </span>
+    </div>
+  }
+
+  <!-- Pestañas de vigencia + consulta rápida REQ-29 -->
+  <div class="bg-surface border border-border rounded-lg p-4 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div role="tablist" aria-label="Filtrar por estado de vigencia" class="inline-flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tabVigencia() === 'vigentes'"
+          class="min-h-11 md:min-h-9 px-3 rounded-md text-xs font-medium transition-colors"
+          [class]="
+            tabVigencia() === 'vigentes'
+              ? 'bg-primary text-white'
+              : 'bg-bg text-text hover:bg-primary-soft'
+          "
+          (click)="cambiarTabVigencia('vigentes')"
+        >
+          Promociones vigentes
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tabVigencia() === 'todas'"
+          class="min-h-11 md:min-h-9 px-3 rounded-md text-xs font-medium transition-colors"
+          [class]="
+            tabVigencia() === 'todas'
+              ? 'bg-primary text-white'
+              : 'bg-bg text-text hover:bg-primary-soft'
+          "
+          (click)="cambiarTabVigencia('todas')"
+        >
+          Todas
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tabVigencia() === 'programada'"
+          class="min-h-11 md:min-h-9 px-3 rounded-md text-xs font-medium transition-colors"
+          [class]="
+            tabVigencia() === 'programada'
+              ? 'bg-primary text-white'
+              : 'bg-bg text-text hover:bg-primary-soft'
+          "
+          (click)="cambiarTabVigencia('programada')"
+        >
+          Programadas
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="tabVigencia() === 'vencida'"
+          class="min-h-11 md:min-h-9 px-3 rounded-md text-xs font-medium transition-colors"
+          [class]="
+            tabVigencia() === 'vencida'
+              ? 'bg-primary text-white'
+              : 'bg-bg text-text hover:bg-primary-soft'
+          "
+          (click)="cambiarTabVigencia('vencida')"
+        >
+          Vencidas
+        </button>
+      </div>
+    </div>
+
+    <!-- Consulta en ruta [REQ-29] -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-border">
+      <div>
+        <label for="filtro-exp-ruta" class="block text-xs font-medium text-text-muted mb-1">
+          Ruta turística (REQ-29)
+        </label>
+        <select
+          id="filtro-exp-ruta"
+          class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+          [ngModel]="filtroRutaId() ?? ''"
+          (ngModelChange)="filtroRutaId.set($event ? +$event : null); alCambiarFiltroSimple()"
+        >
+          <option value="">Todas las rutas</option>
+          @for (ruta of rutasCatalogo(); track ruta.id) {
+            <option [value]="ruta.id">{{ ruta.nombreRecorrido }} ({{ ruta.nombreMunicipio }})</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="filtro-exp-hito" class="block text-xs font-medium text-text-muted mb-1">
+          Hito incluido
+        </label>
+        <select
+          id="filtro-exp-hito"
+          class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+          [ngModel]="filtroHitoId() ?? ''"
+          (ngModelChange)="filtroHitoId.set($event ? +$event : null); alCambiarFiltroSimple()"
+        >
+          <option value="">Todos los hitos</option>
+          @for (hito of hitosCatalogo(); track hito.id) {
+            <option [value]="hito.id">{{ hito.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="filtro-exp-codigo" class="block text-xs font-medium text-text-muted mb-1">
+          Código promocional
+        </label>
+        <input
+          id="filtro-exp-codigo"
+          type="text"
+          maxlength="30"
+          placeholder="Ej. BOLIVAR10"
+          class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface font-mono text-sm text-text uppercase"
+          [ngModel]="filtroCodigoPromocional()"
+          (ngModelChange)="filtroCodigoPromocional.set($event)"
+          (keyup.enter)="alCambiarFiltroSimple()"
+          (blur)="alCambiarFiltroSimple()"
+        />
+      </div>
+
+      <div class="flex items-end">
+        <label class="inline-flex items-center gap-2 h-11 md:h-9 text-xs font-medium text-text cursor-pointer">
+          <input
+            type="checkbox"
+            class="h-4 w-4 rounded border-border-strong text-primary"
+            [ngModel]="filtroConDescuento()"
+            (ngModelChange)="filtroConDescuento.set($event); alCambiarFiltroSimple()"
+          />
+          <span>Solo paquetes con descuento</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla de experiencias -->
+  <app-data-table
+    tituloTabla="Catálogo de experiencias promocionales"
+    [datos]="experiencias()"
+    [columnas]="columnas"
+    [total]="total()"
+    [page]="page()"
+    [limit]="limit()"
+    [sortBy]="sortBy()"
+    [order]="order()"
+    [busqueda]="busqueda()"
+    placeholderBusqueda="Buscar por título, código, ruta, comercio, guía o hito…"
+    [cargando]="cargando()"
+    [error]="errorTabla()"
+    [tieneFiltrosActivos]="tieneFiltrosActivos()"
+    mensajeVacio="No hay experiencias promocionales registradas para este criterio."
+    mensajeSinResultados="Ninguna experiencia coincide con los filtros actuales."
+    (cambioPaginacion)="alCambiarPaginacion($event)"
+    (cambioOrden)="alCambiarOrden($event)"
+    (cambioBusqueda)="alBuscar($event)"
+    (limpiarFiltros)="limpiarFiltros()"
+    (reintentar)="cargarExperiencias()"
+  >
+    <div accionesTabla class="flex flex-wrap items-center gap-2">
+      @if (!ocultarFiltroComercio()) {
+        <label for="filtro-exp-comercio" class="sr-only">Comercio aliado</label>
+        <select
+          id="filtro-exp-comercio"
+          class="h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+          [ngModel]="filtroComercioId() ?? ''"
+          (ngModelChange)="filtroComercioId.set($event ? +$event : null); alCambiarFiltroSimple()"
+        >
+          <option value="">Todos los comercios</option>
+          @for (com of comerciosCatalogo(); track com.id) {
+            <option [value]="com.id">{{ com.razonSocial }}</option>
+          }
+        </select>
+      }
+
+      @if (!ocultarFiltroGuia()) {
+        <label for="filtro-exp-guia" class="sr-only">Guía turístico</label>
+        <select
+          id="filtro-exp-guia"
+          class="h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+          [ngModel]="filtroGuiaId() ?? ''"
+          (ngModelChange)="filtroGuiaId.set($event ? +$event : null); alCambiarFiltroSimple()"
+        >
+          <option value="">Todos los guías</option>
+          @for (guia of guiasCatalogo(); track guia.id) {
+            <option [value]="guia.id">{{ guia.rtn }} — {{ guia.acreditacion }}</option>
+          }
+        </select>
+      }
+
+      <label for="filtro-exp-estado" class="sr-only">Estado</label>
+      <select
+        id="filtro-exp-estado"
+        class="h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+        [ngModel]="filtroEstadoId() ?? ''"
+        (ngModelChange)="alCambiarFiltroEstado($event)"
+      >
+        <option value="">Todos los estados</option>
+        @for (est of estadosCatalogo(); track est.id) {
+          <option [value]="est.id">{{ est.nombre }}</option>
+        }
+      </select>
+
+      <label for="filtro-exp-municipio" class="sr-only">Municipio</label>
+      <select
+        id="filtro-exp-municipio"
+        class="h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text disabled:bg-bg"
+        [disabled]="!filtroEstadoId()"
+        [ngModel]="filtroMunicipioId() ?? ''"
+        (ngModelChange)="filtroMunicipioId.set($event ? +$event : null); alCambiarFiltroSimple()"
+      >
+        <option value="">Todos los municipios</option>
+        @for (mun of municipiosFiltro(); track mun.id) {
+          <option [value]="mun.id">{{ mun.nombre }}</option>
+        }
+      </select>
+
+      <label for="filtro-exp-precio-min" class="sr-only">Precio mínimo</label>
+      <input
+        id="filtro-exp-precio-min"
+        type="number"
+        min="0"
+        step="0.01"
+        placeholder="Bs. mín"
+        class="w-24 h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+        [ngModel]="filtroPrecioMin()"
+        (ngModelChange)="filtroPrecioMin.set($event)"
+        (blur)="alCambiarFiltroSimple()"
+        (keyup.enter)="alCambiarFiltroSimple()"
+      />
+
+      <label for="filtro-exp-precio-max" class="sr-only">Precio máximo</label>
+      <input
+        id="filtro-exp-precio-max"
+        type="number"
+        min="0"
+        step="0.01"
+        placeholder="Bs. máx"
+        class="w-24 h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+        [ngModel]="filtroPrecioMax()"
+        (ngModelChange)="filtroPrecioMax.set($event)"
+        (blur)="alCambiarFiltroSimple()"
+        (keyup.enter)="alCambiarFiltroSimple()"
+      />
+
+      <label for="filtro-exp-cupo-min" class="sr-only">Cupo mínimo</label>
+      <input
+        id="filtro-exp-cupo-min"
+        type="number"
+        min="1"
+        placeholder="Cupo mín."
+        class="w-24 h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+        [ngModel]="filtroCupoMin()"
+        (ngModelChange)="filtroCupoMin.set($event)"
+        (blur)="alCambiarFiltroSimple()"
+        (keyup.enter)="alCambiarFiltroSimple()"
+      />
+    </div>
+  </app-data-table>
+
+  <!-- Modal Ver Detalle -->
+  @if (modalDetalleAbierto()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-detalle-experiencia"
+    >
+      <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+        <div class="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+          <h2 id="titulo-detalle-experiencia" class="text-base font-semibold text-text">
+            Detalle de experiencia promocional
+          </h2>
+          <button
+            type="button"
+            aria-label="Cerrar detalle"
+            class="p-1 rounded-md text-text-muted hover:text-text hover:bg-bg"
+            (click)="cerrarDetalle()"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-5 text-sm">
+          @if (cargandoDetalle()) {
+            <div class="space-y-3" aria-busy="true">
+              <div class="h-6 w-2/3 rounded bg-border/60 animate-pulse"></div>
+              <div class="h-24 rounded bg-border/40 animate-pulse"></div>
+            </div>
+          } @else if (errorDetalle(); as err) {
+            <div role="alert" class="p-4 rounded-md bg-danger-bg border border-danger/30 text-danger">
+              {{ err }}
+            </div>
+          } @else if (experienciaDetalle(); as det) {
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-lg font-bold text-text">{{ det.titulo }}</h3>
+                <span
+                  class="px-2.5 py-0.5 rounded-full text-xs font-medium"
+                  [class]="claseBadgeVigencia(det.estadoVigencia)"
+                >
+                  {{ etiquetaVigencia(det.estadoVigencia) }}
+                </span>
+                @if (det.codigoPromocional; as cod) {
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-accent-soft text-accent-text font-mono text-xs font-semibold hover:opacity-90"
+                    (click)="copiarCodigo(cod)"
+                  >
+                    <span>{{ cod }}</span>
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      {{ codigoCopiado() ? 'check' : 'content_copy' }}
+                    </span>
+                  </button>
+                }
+              </div>
+
+              @if (det.descripcion) {
+                <p class="text-text-muted">{{ det.descripcion }}</p>
+              }
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-3 rounded-lg bg-bg border border-border">
+                <p class="text-xs uppercase tracking-wide text-text-muted">Precio total consolidado</p>
+                <p class="mt-1 font-mono text-base font-bold text-text">
+                  Bs. {{ det.precioTotal.toFixed(2) }}
+                </p>
+                <p class="text-[11px] text-text-muted mt-0.5">
+                  Ya incluye descuento ({{ det.porcentajeDescuento }}%)
+                </p>
+              </div>
+              <div class="p-3 rounded-lg bg-bg border border-border">
+                <p class="text-xs uppercase tracking-wide text-text-muted">Cupo máximo / grupo</p>
+                <p class="mt-1 font-mono text-base font-bold text-text">
+                  {{ det.cupoMaximoPorGrupo }} personas
+                </p>
+              </div>
+              <div class="p-3 rounded-lg bg-bg border border-border">
+                <p class="text-xs uppercase tracking-wide text-text-muted">Ventana de vigencia</p>
+                <p class="mt-1 font-mono text-xs font-semibold text-text">
+                  {{ formatearFechaCorta(det.fechaActivacion) }} →
+                  {{ formatearFechaCorta(det.fechaVencimiento) }}
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border">
+              <div>
+                <h4 class="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  Ruta vinculada
+                </h4>
+                <a
+                  [routerLink]="['/rutas', det.ruta.id]"
+                  class="mt-1 inline-block font-medium text-primary hover:underline"
+                  (click)="cerrarDetalle()"
+                >
+                  {{ det.ruta.nombreRecorrido }}
+                </a>
+                <p class="text-xs text-text-muted">
+                  {{ det.ruta.nombreMunicipio }}, {{ det.ruta.nombreEstado }} ·
+                  {{ det.ruta.duracion }} h · {{ det.ruta.nivelDificultad }}
+                </p>
+              </div>
+
+              <div>
+                <h4 class="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  Comercio aliado promotor
+                </h4>
+                <p class="mt-1 font-medium text-text">{{ det.comercio.razonSocial }}</p>
+                <p class="text-xs text-text-muted font-mono">
+                  {{ det.comercio.rif }} · {{ det.comercio.categoriaComercial }} (aforo
+                  {{ det.comercio.aforo }})
+                </p>
+              </div>
+
+              <div class="sm:col-span-2">
+                <h4 class="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  Guía turístico encargado
+                </h4>
+                <p class="mt-1 font-medium text-text">{{ det.guia.acreditacion }}</p>
+                <p class="text-xs text-text-muted font-mono">
+                  {{ det.guia.rtn }} · {{ det.guia.codigoLicencia }}
+                  @if (det.guia.adscritoEnSirve) {
+                    · <span class="text-success font-sans font-medium">Adscrito en sirve</span>
+                  }
+                </p>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <h4 class="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                Hitos incluidos (incluye · {{ det.hitos.length }})
+              </h4>
+              <ul class="divide-y divide-border border border-border rounded-md">
+                @for (hito of det.hitos; track hito.id) {
+                  <li class="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <a
+                        [routerLink]="['/hitos', hito.id]"
+                        class="font-medium text-primary hover:underline"
+                        (click)="cerrarDetalle()"
+                      >
+                        {{ hito.nombre }}
+                      </a>
+                      <p class="text-xs text-text-muted">
+                        {{ hito.parroquia }}, {{ hito.municipio }} · {{ hito.estadoOperativo }}
+                      </p>
+                    </div>
+                    @if (hito.ordenEnRuta !== null) {
+                      <span class="px-2 py-0.5 rounded-full text-xs font-mono bg-primary-soft text-primary">
+                        Paso #{{ hito.ordenEnRuta }}
+                      </span>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+
+            <div class="p-3 rounded-lg bg-bg border border-border flex flex-wrap items-center justify-between gap-3">
+              <div class="text-xs text-text-muted">
+                Credenciales emitidas históricamente:
+                <strong class="font-mono text-text">{{ det.conteos.totalCredenciales }}</strong>
+                ({{ det.conteos.credencialesEmitidas }} activas ·
+                {{ det.conteos.credencialesCanjeadas }} canjeadas)
+              </div>
+
+              @if (esVisitante() && det.estadoVigencia === 'vigente') {
+                <a
+                  routerLink="/credenciales"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary text-white text-xs font-medium hover:bg-primary-hover"
+                  (click)="cerrarDetalle()"
+                >
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">qr_code_2</span>
+                  <span>Emitir credencial</span>
+                </a>
+              }
+              @if (puedeIrAValidarCredencial()) {
+                <a
+                  routerLink="/validar-credencial"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-primary text-primary text-xs font-medium hover:bg-primary-soft"
+                  (click)="cerrarDetalle()"
+                >
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">qr_code_scanner</span>
+                  <span>Validar credencial</span>
+                </a>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="px-5 py-3 border-t border-border flex justify-end">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong text-sm font-medium text-text hover:bg-bg"
+            (click)="cerrarDetalle()"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Crear / Editar -->
+  @if (modalFormAbierto()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-form-experiencia"
+    >
+      <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+        <div class="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+          <h2 id="titulo-form-experiencia" class="text-base font-semibold text-text">
+            {{ modoEdicion() ? 'Editar experiencia promocional' : 'Nueva experiencia promocional' }}
+          </h2>
+          <button
+            type="button"
+            aria-label="Cerrar formulario"
+            class="p-1 rounded-md text-text-muted hover:text-text hover:bg-bg"
+            (click)="cerrarModalForm()"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-4 text-sm">
+          @if (cargandoDetalleForm()) {
+            <div class="space-y-3" aria-busy="true">
+              <div class="h-8 rounded bg-border/60 animate-pulse"></div>
+              <div class="h-32 rounded bg-border/40 animate-pulse"></div>
+            </div>
+          } @else {
+            @if (errorForm(); as err) {
+              <div role="alert" class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+                {{ err }}
+              </div>
+            }
+
+            @if (modoEdicion() && experienciaEditando()?.conteos?.totalCredenciales) {
+              <div class="p-3 rounded-md bg-info-bg border border-info/30 text-info text-xs">
+                Esta experiencia ya posee credenciales asociadas. No se permitirá reducir el cupo por debajo del máximo emitido, dejar credenciales fuera de vigencia ni cambiar al guía o comercio responsable.
+              </div>
+            }
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="sm:col-span-2">
+                <label for="exp-titulo" class="block text-xs font-medium text-text mb-1">
+                  Título *
+                </label>
+                <input
+                  id="exp-titulo"
+                  type="text"
+                  maxlength="150"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+                  [ngModel]="formTitulo()"
+                  (ngModelChange)="formTitulo.set($event)"
+                />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="exp-descripcion" class="block text-xs font-medium text-text mb-1">
+                  Descripción
+                </label>
+                <textarea
+                  id="exp-descripcion"
+                  rows="2"
+                  maxlength="2000"
+                  class="w-full px-3 py-2 rounded-md border border-border-strong bg-surface text-sm text-text"
+                  [ngModel]="formDescripcion()"
+                  (ngModelChange)="formDescripcion.set($event)"
+                ></textarea>
+              </div>
+
+              <div>
+                <label for="exp-fecha-act" class="block text-xs font-medium text-text mb-1">
+                  Fecha de activación *
+                </label>
+                <input
+                  id="exp-fecha-act"
+                  type="date"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+                  [ngModel]="formFechaActivacion()"
+                  (ngModelChange)="formFechaActivacion.set($event)"
+                />
+              </div>
+
+              <div>
+                <label for="exp-fecha-ven" class="block text-xs font-medium text-text mb-1">
+                  Fecha de vencimiento *
+                </label>
+                <input
+                  id="exp-fecha-ven"
+                  type="date"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+                  [ngModel]="formFechaVencimiento()"
+                  (ngModelChange)="formFechaVencimiento.set($event)"
+                />
+              </div>
+
+              <div>
+                <label for="exp-precio" class="block text-xs font-medium text-text mb-1">
+                  Precio total consolidado (Bs.) *
+                </label>
+                <input
+                  id="exp-precio"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+                  [ngModel]="formPrecioTotal()"
+                  (ngModelChange)="formPrecioTotal.set($event)"
+                />
+                <p class="text-[11px] text-text-muted mt-1">
+                  Monto final con el descuento ya incluido.
+                </p>
+              </div>
+
+              <div>
+                <label for="exp-descuento" class="block text-xs font-medium text-text mb-1">
+                  Porcentaje de descuento (%) *
+                </label>
+                <input
+                  id="exp-descuento"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+                  [ngModel]="formPorcentajeDescuento()"
+                  (ngModelChange)="formPorcentajeDescuento.set($event)"
+                />
+              </div>
+
+              <div>
+                <label for="exp-cupo" class="block text-xs font-medium text-text mb-1">
+                  Cupo máximo por grupo *
+                </label>
+                <input
+                  id="exp-cupo"
+                  type="number"
+                  min="1"
+                  max="9999"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+                  [ngModel]="formCupoMaximo()"
+                  (ngModelChange)="formCupoMaximo.set($event)"
+                />
+              </div>
+
+              <div>
+                <label for="exp-codigo" class="block text-xs font-medium text-text mb-1">
+                  Código promocional (opcional)
+                </label>
+                <input
+                  id="exp-codigo"
+                  type="text"
+                  maxlength="30"
+                  placeholder="Ej. AVILA15"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface font-mono text-sm text-text uppercase"
+                  [ngModel]="formCodigoPromocional()"
+                  (ngModelChange)="formCodigoPromocional.set($event)"
+                />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="exp-ruta" class="block text-xs font-medium text-text mb-1">
+                  Ruta turística fija activa *
+                </label>
+                <select
+                  id="exp-ruta"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+                  [ngModel]="formRutaId() ?? ''"
+                  (ngModelChange)="alCambiarRutaFormulario($event)"
+                >
+                  <option value="">Selecciona una ruta turística…</option>
+                  @for (ruta of rutasDisponiblesFormulario(); track ruta.id) {
+                    <option [value]="ruta.id">
+                      {{ ruta.nombreRecorrido }} — {{ ruta.nombreMunicipio }}, {{ ruta.nombreEstado }}
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label for="exp-guia" class="block text-xs font-medium text-text mb-1">
+                  Guía turístico adscrito (sirve) *
+                </label>
+                <select
+                  id="exp-guia"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text disabled:bg-bg"
+                  [disabled]="esGuia() || !formRutaId()"
+                  [ngModel]="formGuiaId() ?? ''"
+                  (ngModelChange)="formGuiaId.set($event ? +$event : null)"
+                >
+                  <option value="">Selecciona un guía…</option>
+                  @for (guia of guiasDisponiblesFormulario(); track guia.id) {
+                    <option [value]="guia.id">{{ guia.rtn }} — {{ guia.acreditacion }}</option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label for="exp-comercio" class="block text-xs font-medium text-text mb-1">
+                  Comercio aliado promotor *
+                </label>
+                <select
+                  id="exp-comercio"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text disabled:bg-bg"
+                  [disabled]="esComercio()"
+                  [ngModel]="formComercioId() ?? ''"
+                  (ngModelChange)="formComercioId.set($event ? +$event : null)"
+                >
+                  <option value="">Selecciona un comercio…</option>
+                  @for (com of comerciosCatalogo(); track com.id) {
+                    <option [value]="com.id">{{ com.razonSocial }} ({{ com.rif }})</option>
+                  }
+                </select>
+              </div>
+
+              <div class="sm:col-span-2 space-y-2">
+                <p class="text-xs font-medium text-text">
+                  Hitos incluidos en el paquete (conforma · mínimo 1 por RR-28) *
+                </p>
+                @if (!formRutaId()) {
+                  <p class="text-xs text-text-muted">
+                    Selecciona primero una ruta turística para listar sus hitos disponibles.
+                  </p>
+                } @else if (hitosDisponiblesFormulario().length === 0) {
+                  <p class="text-xs text-text-muted">
+                    La ruta seleccionada no tiene hitos disponibles.
+                  </p>
+                } @else {
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-3 border border-border rounded-md bg-bg">
+                    @for (hito of hitosDisponiblesFormulario(); track hito.id) {
+                      <label class="flex items-start gap-2 text-xs text-text cursor-pointer">
+                        <input
+                          type="checkbox"
+                          class="mt-0.5 h-4 w-4 rounded border-border-strong text-primary"
+                          [disabled]="hito.estadoOperativo === 'cerrado permanentemente'"
+                          [checked]="formHitosIds().includes(hito.id)"
+                          (change)="alternarHitoFormulario(hito.id)"
+                        />
+                        <span>
+                          <span class="font-medium">#{{ hito.orden }} · {{ hito.nombre }}</span>
+                          <span class="block text-[11px] text-text-muted">
+                            {{ hito.parroquia }} · {{ hito.estadoOperativo }}
+                          </span>
+                        </span>
+                      </label>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="px-5 py-3 border-t border-border flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong text-sm font-medium text-text hover:bg-bg"
+            [disabled]="guardandoForm()"
+            (click)="cerrarModalForm()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-60"
+            [disabled]="guardandoForm() || cargandoDetalleForm()"
+            (click)="guardarExperiencia()"
+          >
+            {{ guardandoForm() ? 'Guardando…' : modoEdicion() ? 'Guardar cambios' : 'Registrar experiencia' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Finalizar Vigencia -->
+  @if (modalFinalizarAbierto() && experienciaAFinalizar(); as expFin) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-finalizar-experiencia"
+    >
+      <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-md p-5 space-y-4">
+        <h2 id="titulo-finalizar-experiencia" class="text-base font-semibold text-text">
+          Finalizar vigencia anticipadamente
+        </h2>
+        <p class="text-sm text-text-muted">
+          ¿Deseas cerrar la vigencia de <strong>{{ expFin.titulo }}</strong>? La experiencia conservará su historial pero dejará de ofrecerse como promoción vigente.
+        </p>
+
+        @if (errorFinalizar(); as err) {
+          <div role="alert" class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm">
+            {{ err }}
+          </div>
+        }
+
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong text-sm font-medium text-text hover:bg-bg"
+            [disabled]="finalizando()"
+            (click)="cerrarModalFinalizar()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-warning text-white text-sm font-medium hover:opacity-90 disabled:opacity-60"
+            [disabled]="finalizando()"
+            (click)="confirmarFinalizar()"
+          >
+            {{ finalizando() ? 'Finalizando…' : 'Finalizar vigencia' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Confirmar Eliminación -->
+  @if (modalEliminarAbierto() && experienciaAEliminar(); as expDel) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-eliminar-experiencia"
+    >
+      <div class="bg-surface border border-border rounded-lg shadow-xl w-full max-w-md p-5 space-y-4">
+        <h2 id="titulo-eliminar-experiencia" class="text-base font-semibold text-text">
+          Eliminar experiencia promocional
+        </h2>
+        <p class="text-sm text-text-muted">
+          ¿Confirmas eliminar permanentemente <strong>{{ expDel.titulo }}</strong>? Solo se permite si no tiene credenciales digitales emitidas o canjeadas.
+        </p>
+
+        @if (errorEliminar(); as err) {
+          <div role="alert" class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm space-y-2">
+            <p>{{ err }}</p>
+            @if (expDel.estadoVigencia === 'vigente') {
+              <button
+                type="button"
+                class="text-xs font-semibold underline hover:opacity-80"
+                (click)="pasarDeEliminarAFinalizar()"
+              >
+                Finalizar vigencia en su lugar
+              </button>
+            }
+          </div>
+        }
+
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong text-sm font-medium text-text hover:bg-bg"
+            [disabled]="eliminando()"
+            (click)="cerrarModalEliminar()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-danger text-white text-sm font-medium hover:opacity-90 disabled:opacity-60"
+            [disabled]="eliminando()"
+            (click)="confirmarEliminar()"
+          >
+            {{ eliminando() ? 'Eliminando…' : 'Eliminar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

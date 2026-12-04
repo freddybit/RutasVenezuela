@@ -3,7 +3,8 @@
 -- Script: freddy_fernandez_triggers.sql  (PostgreSQL / PL/pgSQL)
 -- Autor: Freddy Fernandez
 -- Contenido: reglas de integridad de VA-02 (Cronogramas y actividades
---            culturales) que no se pueden expresar con PK, UNIQUE, FK o CHECK.
+--            culturales) y Modulo 5 (Experiencias turisticas promocionales)
+--            que no se pueden expresar con PK, UNIQUE, FK o CHECK.
 --
 --   RR-08  Todo Cronograma tiene al menos una actividad.
 --   RR-11  La fecha de la actividad esta dentro del periodo del cronograma.
@@ -15,6 +16,8 @@
 --          Activa pasan a Finalizada.
 --   Vigencia: fn_finalizar_cronogramas_vencidos() finaliza los cronogramas
 --          cuya fecha de fin ya paso (la invoca el backend a diario).
+--   RR-28  Toda Experiencia_Turistica incluye al menos un hito en incluye.
+--   RR-29  (complemento) El precio_total de experiencia_turistica no es negativo.
 --
 -- Orden de ejecucion: create.sql -> alter.sql -> insert.sql -> este script
 -- Todas las excepciones usan ERRCODE 'P0001' y un mensaje con el codigo de la
@@ -228,3 +231,92 @@ BEGIN
     RETURN v_cantidad;
 END;
 $$;
+
+
+-- =============================================================================
+-- MODULO 5. Experiencias turisticas promocionales (D-32)
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- RR-29 (complemento): precio_total no puede ser negativo.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_experiencia_validar_precio()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.precio_total < 0 THEN
+        RAISE EXCEPTION 'RR-29: el precio total de la experiencia no puede ser negativo (%)', NEW.precio_total
+            USING ERRCODE = 'P0001';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_experiencia_validar_precio ON experiencia_turistica;
+CREATE TRIGGER trg_experiencia_validar_precio
+    BEFORE INSERT OR UPDATE OF precio_total ON experiencia_turistica
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_experiencia_validar_precio();
+
+
+-- -----------------------------------------------------------------------------
+-- RR-28: toda experiencia_turistica incluye al menos un hito en incluye.
+-- Se verifica al final de la transaccion (DEFERRABLE INITIALLY DEFERRED) para
+-- permitir insertar la experiencia y luego sus filas en incluye, o reemplazar /
+-- eliminar incluye antes de eliminar la experiencia en la misma transaccion.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_experiencia_tiene_hitos()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_ids               NUMERIC(10,0)[];
+    v_id_experiencia    experiencia_turistica.id_experiencia_turistica%TYPE;
+BEGIN
+    IF TG_TABLE_NAME = 'experiencia_turistica' THEN
+        v_ids := ARRAY[NEW.id_experiencia_turistica];
+    ELSIF TG_OP = 'DELETE' THEN
+        v_ids := ARRAY[OLD.id_experiencia_turistica];
+    ELSIF OLD.id_experiencia_turistica IS DISTINCT FROM NEW.id_experiencia_turistica THEN
+        v_ids := ARRAY[OLD.id_experiencia_turistica, NEW.id_experiencia_turistica];
+    ELSE
+        v_ids := ARRAY[NEW.id_experiencia_turistica];
+    END IF;
+
+    FOREACH v_id_experiencia IN ARRAY v_ids
+    LOOP
+        CONTINUE WHEN v_id_experiencia IS NULL;
+
+        IF EXISTS (
+            SELECT 1
+              FROM experiencia_turistica
+             WHERE id_experiencia_turistica = v_id_experiencia
+        ) AND NOT EXISTS (
+            SELECT 1
+              FROM incluye
+             WHERE id_experiencia_turistica = v_id_experiencia
+        ) THEN
+            RAISE EXCEPTION 'RR-28: la experiencia turistica % debe incluir al menos un hito', v_id_experiencia
+                USING ERRCODE = 'P0001';
+        END IF;
+    END LOOP;
+
+    RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_experiencia_tiene_hitos ON experiencia_turistica;
+CREATE CONSTRAINT TRIGGER trg_experiencia_tiene_hitos
+    AFTER INSERT ON experiencia_turistica
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_experiencia_tiene_hitos();
+
+DROP TRIGGER IF EXISTS trg_incluye_experiencia_no_vacia ON incluye;
+CREATE CONSTRAINT TRIGGER trg_incluye_experiencia_no_vacia
+    AFTER DELETE OR UPDATE OF id_experiencia_turistica ON incluye
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_experiencia_tiene_hitos();

@@ -2,10 +2,11 @@
 -- RutasVenezuela - Plataforma de Rutas Turisticas y Culturales de Venezuela
 -- Script: freddy_fernandez_seguridad.sql  (PostgreSQL)
 -- Autor: Freddy Fernandez
--- Contenido: SEGURIDAD LOGICA de los modulos de Freddy Fernandez (D-07, D-12, D-31):
+-- Contenido: SEGURIDAD LOGICA de los modulos de Freddy Fernandez (D-07, D-12, D-31, D-32):
 --            - VA-02 Cronogramas y actividades culturales (cronograma, actividad)
 --            - Feature 07 Guias turisticos, comercios aliados y adscripcion a rutas
 --              (guia, guia_especialidad, guia_idioma, trabaja, sirve, comercio, disponible)
+--            - Feature 10 Experiencias turisticas promocionales (experiencia_turistica, incluye)
 --            Roles de grupo por actor y privilegios de minimo privilegio sobre
 --            tablas, columnas, secuencias y funciones de freddy_fernandez_triggers.sql.
 --
@@ -15,14 +16,14 @@
 --
 -- Matriz de privilegios resumida:
 --
---   Rol               VA-02 (cronograma/act.)  guia/esp/idioma/trabaja/sirve     comercio                         disponible
---   ----------------  -----------------------  --------------------------------  -------------------------------  -------------------
---   rv_administrador  SELECT INS UPD DEL       SELECT INS UPD DEL                SELECT INS UPD DEL               SELECT INS UPD DEL
---   rv_ente_publico   SELECT INS UPD DEL       SELECT                            SELECT (sin cuenta_bancaria)     SELECT
---   rv_visitante      SELECT                   SELECT                            SELECT (sin cuenta_bancaria)     SELECT
---   rv_guia           SELECT                   SELECT (+UPD* guia, INS/DEL* cfg) SELECT (sin cuenta_bancaria)     SELECT
---   rv_comercio       SELECT                   SELECT                            SELECT (+UPD* datos comercio)    SELECT INS DEL
---   rv_app            SELECT INS UPD DEL       SELECT INS UPD DEL                SELECT INS UPD DEL               SELECT INS UPD DEL
+--   Rol               VA-02 (cronograma/act.)  guia/esp/idioma/trabaja/sirve     comercio                         disponible          Feature 10 (exp./incluye)
+--   ----------------  -----------------------  --------------------------------  -------------------------------  -------------------  -------------------------
+--   rv_administrador  SELECT INS UPD DEL       SELECT INS UPD DEL                SELECT INS UPD DEL               SELECT INS UPD DEL   SELECT INS UPD DEL
+--   rv_ente_publico   SELECT INS UPD DEL       SELECT                            SELECT (sin cuenta_bancaria)     SELECT               SELECT
+--   rv_visitante      SELECT                   SELECT                            SELECT (sin cuenta_bancaria)     SELECT               SELECT
+--   rv_guia           SELECT                   SELECT (+UPD* guia, INS/DEL* cfg) SELECT (sin cuenta_bancaria)     SELECT               SELECT INS UPD DEL
+--   rv_comercio       SELECT                   SELECT                            SELECT (+UPD* datos comercio)    SELECT INS DEL       SELECT INS UPD DEL
+--   rv_app            SELECT INS UPD DEL       SELECT INS UPD DEL                SELECT INS UPD DEL               SELECT INS UPD DEL   SELECT INS UPD DEL
 --
 --   (*) rv_guia solo actualiza (acreditacion, anios_trayectoria, tarifa_horaria)
 --       y gestiona sus especialidades, idiomas, zonas (trabaja) y rutas (sirve).
@@ -234,6 +235,54 @@ TO rv_guia;
 GRANT USAGE ON SEQUENCE seq_disponible
 TO rv_comercio;
 
+-- =============================================================================
+-- Feature 10: Experiencias turisticas promocionales
+-- ([REQ-13], [REQ-14], [REQ-15], [REQ-29], [RR-28], [D-32])
+-- =============================================================================
+
+REVOKE ALL ON TABLE
+    experiencia_turistica,
+    incluye
+FROM PUBLIC, rv_administrador, rv_ente_publico, rv_visitante, rv_guia, rv_comercio, rv_app;
+
+-- Administrador, comercios aliados, guias turisticos y API (rv_app): DML completo
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+    experiencia_turistica,
+    incluye
+TO rv_administrador, rv_comercio, rv_guia, rv_app;
+
+-- Visitantes y entes publicos: solo lectura del catalogo y promociones vigentes
+GRANT SELECT ON TABLE
+    experiencia_turistica,
+    incluye
+TO rv_visitante, rv_ente_publico;
+
+REVOKE ALL ON SEQUENCE
+    seq_experiencia_turistica,
+    seq_incluye
+FROM PUBLIC, rv_administrador, rv_ente_publico, rv_visitante, rv_guia, rv_comercio, rv_app;
+
+GRANT USAGE ON SEQUENCE
+    seq_experiencia_turistica,
+    seq_incluye
+TO rv_administrador, rv_comercio, rv_guia, rv_app;
+
+DO $$
+DECLARE
+    v_fn TEXT;
+BEGIN
+    FOREACH v_fn IN ARRAY ARRAY['fn_experiencia_validar_precio()',
+                                'fn_experiencia_tiene_hitos()']
+    LOOP
+        IF to_regprocedure(v_fn) IS NOT NULL THEN
+            EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', v_fn);
+        ELSE
+            RAISE NOTICE 'Seguridad Feature 10: % no existe; ejecute freddy_fernandez_triggers.sql y repita este script', v_fn;
+        END IF;
+    END LOOP;
+END;
+$$;
+
 -- -----------------------------------------------------------------------------
 -- Supabase: revocar privilegios por defecto a anon y authenticated
 -- -----------------------------------------------------------------------------
@@ -247,13 +296,14 @@ BEGIN
         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_rol) THEN
             EXECUTE format(
                 'REVOKE ALL ON TABLE cronograma, actividad, guia, guia_especialidad, '
-                'guia_idioma, trabaja, sirve, comercio, disponible FROM %I',
+                'guia_idioma, trabaja, sirve, comercio, disponible, '
+                'experiencia_turistica, incluye FROM %I',
                 v_rol
             );
             EXECUTE format(
                 'REVOKE ALL ON SEQUENCE seq_cronograma, seq_actividad, seq_guia, '
                 'seq_guia_especialidad, seq_guia_idioma, seq_trabaja, seq_sirve, '
-                'seq_comercio, seq_disponible FROM %I',
+                'seq_comercio, seq_disponible, seq_experiencia_turistica, seq_incluye FROM %I',
                 v_rol
             );
             FOR v_fn IN
@@ -267,7 +317,9 @@ BEGIN
                        'fn_cronograma_finalizar_actividades',
                        'fn_hito_cancelar_actividades',
                        'fn_cronograma_tiene_actividades',
-                       'fn_finalizar_cronogramas_vencidos'
+                       'fn_finalizar_cronogramas_vencidos',
+                       'fn_experiencia_validar_precio',
+                       'fn_experiencia_tiene_hitos'
                    )
             LOOP
                 EXECUTE format('REVOKE ALL ON ROUTINE %s FROM %I', v_fn, v_rol);

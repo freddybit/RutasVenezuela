@@ -141,6 +141,58 @@ describe('ShellComponent', () => {
     const seccionesCom = fixtureCom.componentInstance.seccionesVisibles();
     const cuentaCom = seccionesCom.find((s) => s.titulo === 'CUENTA');
     expect(cuentaCom?.items.map((i) => i.ruta)).toEqual(['/mi-comercio']);
+    const expCom = seccionesCom.find((s) => s.titulo === 'EXPERIENCIAS');
+    expect(expCom?.items.map((i) => ({ ruta: i.ruta, etiqueta: i.etiqueta }))).toEqual([
+      { ruta: '/promociones', etiqueta: 'Promociones vigentes' },
+      { ruta: '/experiencias', etiqueta: 'Mis experiencias' },
+    ]);
+  });
+
+  it('debe mostrar la sección EXPERIENCIAS separada según rol (/promociones y /experiencias)', () => {
+    authService.establecerSesion({
+      id: 1,
+      idPerfil: 1,
+      rol: 'visitante',
+      nombre: 'Visitante',
+    });
+    const fixVis = TestBed.createComponent(ShellComponent);
+    fixVis.detectChanges();
+    const expVis = fixVis.componentInstance
+      .seccionesVisibles()
+      .find((s) => s.titulo === 'EXPERIENCIAS');
+    expect(expVis?.items.map((i) => i.ruta)).toEqual(['/promociones']);
+
+    authService.establecerSesion({
+      id: 1,
+      idPerfil: 81,
+      rol: 'administrador',
+      nombre: 'Admin',
+    });
+    const fixAdm = TestBed.createComponent(ShellComponent);
+    fixAdm.detectChanges();
+    const expAdm = fixAdm.componentInstance
+      .seccionesVisibles()
+      .find((s) => s.titulo === 'EXPERIENCIAS');
+    expect(expAdm?.items.map((i) => ({ ruta: i.ruta, etiqueta: i.etiqueta }))).toEqual([
+      { ruta: '/promociones', etiqueta: 'Promociones vigentes' },
+      { ruta: '/experiencias', etiqueta: 'Gestión de experiencias' },
+    ]);
+
+    authService.establecerSesion({
+      id: 1,
+      idPerfil: 61,
+      rol: 'ente_publico',
+      nombre: 'Ente',
+    });
+    const fixEnte = TestBed.createComponent(ShellComponent);
+    fixEnte.detectChanges();
+    const expEnte = fixEnte.componentInstance
+      .seccionesVisibles()
+      .find((s) => s.titulo === 'EXPERIENCIAS');
+    expect(expEnte?.items.map((i) => ({ ruta: i.ruta, etiqueta: i.etiqueta }))).toEqual([
+      { ruta: '/promociones', etiqueta: 'Promociones vigentes' },
+      { ruta: '/experiencias', etiqueta: 'En mi competencia' },
+    ]);
   });
 
   it('debe limpiar sesión y navegar a /login al cerrar sesión', () => {

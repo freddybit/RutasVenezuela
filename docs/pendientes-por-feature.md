@@ -36,7 +36,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | `07-guias-y-comercios` | Freddy | Implementada (`feature/07-guias-y-comercios`) | Sí (`Completada`) | Sí (`guias-y-comercios.md`) | `freddy_fernandez_seguridad.sql` ampliado (`D-31`; pendiente aplicar en Supabase) | Listo |
 | `08-rutas-turisticas` | Gabriel | Implementada (`feature/08-rutas-turisticas`) | Sí (`Completada`) | Sí (`rutas-turisticas.md`) | Completo y activo en Supabase (`gabriel_bracho_*.sql`, `D-27`) | Listo |
 | `09-red-vial-y-transporte` | Diego | Por iniciar | No | Pendiente | `RR-21`, `RR-23`, `RR-25` (+ cruce `RR-17`) + seguridad | No |
-| `10-experiencias-promocionales` | Freddy | Por iniciar | No | Pendiente | `RR-28` + seguridad en `freddy_fernandez_*.sql` | No |
+| `10-experiencias-promocionales` | Freddy | Implementada (`feature/10-experiencias-promocionales`) | Sí (`Completada`) | Sí (`experiencias-promocionales.md`) | `RR-28` + `precio_total >= 0` y seguridad en `freddy_fernandez_*.sql` (`D-32`; pendiente aplicar en Supabase) | Listo |
 | `11-incidencias-en-ruta` | Freddy | Por iniciar | No | Pendiente | `RR-42`…`RR-45` + seguridad en `freddy_fernandez_*.sql` | No |
 | `12-recorridos-credenciales-y-resenas` | Gabriel | Implementada (`feature/12-recorridos-credenciales-y-resenas`) | Sí (`Completada`) | Sí (`recorridos-credenciales-y-resenas.md`) | Completo en `gabriel_bracho_*.sql` (`D-28`) | Listo |
 | `13-reportes-cobertura-e-historial` | Freddy | Por iniciar | No | Pendiente (`REP-04`…`06`) | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
@@ -124,10 +124,10 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
   - Spec, diseño UI (`/vias`, `/paradas`), Backend (reutilizando `HorariosService` de `02` para `funciona`) y Frontend.
 
 ### `feature/10-experiencias-promocionales` (Freddy Fernández)
-- **Cubre:** `[REQ-13]`, `[REQ-14]`, `[REQ-15]`, consulta de promociones vigentes (`[REQ-29]` parte promociones), tablas `experiencia_turistica`, `incluye`, `sirve`.
+- **Cubre:** `[REQ-13]`, `[REQ-14]`, `[REQ-15]`, consulta en tiempo real de promociones vigentes (`[REQ-29]` parte promociones), `D-32`, tablas `experiencia_turistica`, `incluye` (consumiendo `ruta_turistica`, `conforma`, `sirve`, `guia`, `comercio`, `credencial_digital`).
+- **Estado:** Implementada en `feature/10-experiencias-promocionales` (`docs/specs/10-experiencias-promocionales.md`, `docs/design/pantallas/experiencias-promocionales.md`, `ExperienciasModule`, `features/experiencias/`, `/promociones`, `/experiencias`, `ShellComponent` sección `EXPERIENCIAS`).
 - **Pendiente:**
-  - **SQL:** ampliar `sql/freddy_fernandez_triggers.sql` (`[RR-28]` toda experiencia incluye al menos un hito en `incluye`) y `sql/freddy_fernandez_seguridad.sql` (`GRANT`/`REVOKE` para comercios, guías, visitantes, admin y `rv_app`).
-  - Spec, diseño UI, Backend y Frontend.
+  - Aplicar `sql/freddy_fernandez_triggers.sql` y `sql/freddy_fernandez_seguridad.sql` actualizados en Supabase/PostgreSQL vivo y ejecutar prueba E2E (`CA-10`).
 
 ### `feature/11-incidencias-en-ruta` (Freddy Fernández)
 - **Cubre:** `[REQ-18]`, `[REQ-19]`, tabla `reporte_ruta`.

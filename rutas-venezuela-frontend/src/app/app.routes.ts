@@ -141,6 +141,30 @@ export const routes: Routes = [
           import('./features/comercios/mi-comercio.page').then((m) => m.MiComercioPageComponent),
       },
       {
+        path: 'promociones',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['administrador', 'ente_publico', 'visitante', 'guia', 'comercio'],
+          modoVista: 'promociones',
+        },
+        loadComponent: () =>
+          import('./features/experiencias/experiencias.page').then(
+            (m) => m.ExperienciasPageComponent,
+          ),
+      },
+      {
+        path: 'experiencias',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['administrador', 'ente_publico', 'guia', 'comercio'],
+          modoVista: 'gestion',
+        },
+        loadComponent: () =>
+          import('./features/experiencias/experiencias.page').then(
+            (m) => m.ExperienciasPageComponent,
+          ),
+      },
+      {
         path: 'pasaporte',
         canActivate: [rolGuard],
         data: { roles: ['visitante', 'administrador', 'ente_publico'] },
