@@ -283,6 +283,58 @@ BEGIN
 END;
 $$;
 
+-- =============================================================================
+-- Feature 11: Incidencias en ruta (reporte_ruta)
+-- ([REQ-18], [REQ-19], [RR-38]..[RR-45], [D-33])
+-- =============================================================================
+
+REVOKE ALL ON TABLE reporte_ruta
+FROM PUBLIC, rv_administrador, rv_ente_publico, rv_visitante, rv_guia, rv_comercio, rv_app;
+
+-- Backend NestJS (rv_app)
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE reporte_ruta
+TO rv_app;
+
+-- Ente publico: lectura, notificacion directa y ciclo institucional (verificar/prorrogar/cerrar)
+GRANT SELECT, INSERT, UPDATE ON TABLE reporte_ruta
+TO rv_ente_publico;
+
+-- Visitante y guia: lectura, reporte preliminar y edicion acotada en preliminar (D-33)
+GRANT SELECT, INSERT ON TABLE reporte_ruta
+TO rv_visitante, rv_guia;
+
+GRANT UPDATE (narrativa_evento, nivel_severidad) ON TABLE reporte_ruta
+TO rv_visitante, rv_guia;
+
+-- Administrador y comercio: solo lectura de monitoreo
+GRANT SELECT ON TABLE reporte_ruta
+TO rv_administrador, rv_comercio;
+
+REVOKE ALL ON SEQUENCE
+    seq_reporte_ruta,
+    seq_numero_reporte
+FROM PUBLIC, rv_administrador, rv_ente_publico, rv_visitante, rv_guia, rv_comercio, rv_app;
+
+GRANT USAGE, SELECT ON SEQUENCE
+    seq_reporte_ruta,
+    seq_numero_reporte
+TO rv_app, rv_ente_publico, rv_visitante, rv_guia;
+
+DO $$
+DECLARE
+    v_fn TEXT;
+BEGIN
+    FOREACH v_fn IN ARRAY ARRAY['fn_reporte_validar()']
+    LOOP
+        IF to_regprocedure(v_fn) IS NOT NULL THEN
+            EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', v_fn);
+        ELSE
+            RAISE NOTICE 'Seguridad Feature 11: % no existe; ejecute freddy_fernandez_triggers.sql y repita este script', v_fn;
+        END IF;
+    END LOOP;
+END;
+$$;
+
 -- -----------------------------------------------------------------------------
 -- Supabase: revocar privilegios por defecto a anon y authenticated
 -- -----------------------------------------------------------------------------
@@ -297,13 +349,14 @@ BEGIN
             EXECUTE format(
                 'REVOKE ALL ON TABLE cronograma, actividad, guia, guia_especialidad, '
                 'guia_idioma, trabaja, sirve, comercio, disponible, '
-                'experiencia_turistica, incluye FROM %I',
+                'experiencia_turistica, incluye, reporte_ruta FROM %I',
                 v_rol
             );
             EXECUTE format(
                 'REVOKE ALL ON SEQUENCE seq_cronograma, seq_actividad, seq_guia, '
                 'seq_guia_especialidad, seq_guia_idioma, seq_trabaja, seq_sirve, '
-                'seq_comercio, seq_disponible, seq_experiencia_turistica, seq_incluye FROM %I',
+                'seq_comercio, seq_disponible, seq_experiencia_turistica, seq_incluye, '
+                'seq_reporte_ruta, seq_numero_reporte FROM %I',
                 v_rol
             );
             FOR v_fn IN
@@ -319,7 +372,8 @@ BEGIN
                        'fn_cronograma_tiene_actividades',
                        'fn_finalizar_cronogramas_vencidos',
                        'fn_experiencia_validar_precio',
-                       'fn_experiencia_tiene_hitos'
+                       'fn_experiencia_tiene_hitos',
+                       'fn_reporte_validar'
                    )
             LOOP
                 EXECUTE format('REVOKE ALL ON ROUTINE %s FROM %I', v_fn, v_rol);

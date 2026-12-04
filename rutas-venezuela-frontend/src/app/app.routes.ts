@@ -235,6 +235,17 @@ export const routes: Routes = [
           import('./features/resenas/resenas.page').then((m) => m.ResenasPageComponent),
       },
       {
+        path: 'incidencias',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['administrador', 'ente_publico', 'visitante', 'guia', 'comercio'],
+        },
+        loadComponent: () =>
+          import('./features/incidencias/incidencias.page').then(
+            (m) => m.IncidenciasPageComponent,
+          ),
+      },
+      {
         path: 'reportes/expediente',
         canActivate: [rolGuard],
         data: { roles: ['visitante', 'administrador'] },

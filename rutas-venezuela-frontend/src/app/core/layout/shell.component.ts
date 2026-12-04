@@ -97,6 +97,11 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         ruta: '/resenas',
         icono: 'reviews',
       },
+      {
+        etiqueta: 'Incidencias en ruta',
+        ruta: '/incidencias',
+        icono: 'report_problem',
+      },
     ],
   },
   {
@@ -118,7 +123,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Incidencias por validar',
         ruta: '/incidencias',
         icono: 'report_problem',
-        deshabilitado: true,
       },
     ],
   },
@@ -188,6 +192,11 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         ruta: '/comercios',
         icono: 'storefront',
       },
+      {
+        etiqueta: 'Incidencias en ruta',
+        ruta: '/incidencias',
+        icono: 'report_problem',
+      },
     ],
   },
   {
@@ -253,6 +262,11 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Comercios aliados',
         ruta: '/comercios',
         icono: 'storefront',
+      },
+      {
+        etiqueta: 'Incidencias en ruta',
+        ruta: '/incidencias',
+        icono: 'report_problem',
       },
     ],
   },

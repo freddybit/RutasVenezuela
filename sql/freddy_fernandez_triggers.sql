@@ -320,3 +320,66 @@ CREATE CONSTRAINT TRIGGER trg_incluye_experiencia_no_vacia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
     EXECUTE FUNCTION fn_experiencia_tiene_hitos();
+
+
+-- =============================================================================
+-- MODULO 7. Incidencias en ruta (reporte_ruta: RR-42, RR-43, RR-44) (D-33)
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- RR-43: id_perfil_genera debe pertenecer a un visitante, guia o ente_publico.
+-- RR-44: reportes generados por visitante/guia nacen en 'preliminar' sin
+--        id_ente_verifica y solo pasan a 'activo'/'resuelto' con verificador;
+--        los reportes en 'activo' o 'resuelto' deben tener id_ente_verifica.
+-- RR-42: un reporte 'activo' debe tener fecha de resolucion o prorroga
+--        vigente (>= CURRENT_DATE). Permite cerrar ('resuelto') o prorrogar
+--        un reporte previamente vencido si la nueva fecha_prorroga >= hoy.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_reporte_validar()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_es_visitante BOOLEAN;
+    v_es_guia      BOOLEAN;
+    v_es_ente      BOOLEAN;
+BEGIN
+    SELECT EXISTS (SELECT 1 FROM visitante WHERE id_perfil = NEW.id_perfil_genera),
+           EXISTS (SELECT 1 FROM guia WHERE id_perfil = NEW.id_perfil_genera),
+           EXISTS (SELECT 1 FROM ente_publico WHERE id_perfil = NEW.id_perfil_genera)
+      INTO v_es_visitante, v_es_guia, v_es_ente;
+
+    IF NOT (v_es_visitante OR v_es_guia OR v_es_ente) THEN
+        RAISE EXCEPTION 'El perfil generador del reporte (%) debe pertenecer a un visitante, guia o ente publico [RR-43]',
+            NEW.id_perfil_genera
+            USING ERRCODE = 'P0001';
+    END IF;
+
+    IF v_es_visitante OR v_es_guia THEN
+        IF (NEW.estado_operativo = 'preliminar') IS DISTINCT FROM (NEW.id_ente_verifica IS NULL) THEN
+            RAISE EXCEPTION 'RR-44: los reportes de visitante o guia requieren estado preliminar sin ente verificador o estado activo/resuelto con ente verificador'
+                USING ERRCODE = 'P0001';
+        END IF;
+    ELSIF v_es_ente AND NEW.estado_operativo IN ('activo', 'resuelto') AND NEW.id_ente_verifica IS NULL THEN
+        RAISE EXCEPTION 'RR-44: un reporte en estado % debe registrar el ente publico verificador',
+            NEW.estado_operativo
+            USING ERRCODE = 'P0001';
+    END IF;
+
+    IF NEW.estado_operativo = 'activo' THEN
+        IF NEW.fecha_resolucion IS NULL
+           OR CAST(COALESCE(NEW.fecha_prorroga, NEW.fecha_resolucion) AS DATE) < CURRENT_DATE THEN
+            RAISE EXCEPTION 'RR-42: un reporte activo debe tener fecha de resolucion o prorroga vigente (>= fecha actual)'
+                USING ERRCODE = 'P0001';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_reporte_validar ON reporte_ruta;
+CREATE TRIGGER trg_reporte_validar
+    BEFORE INSERT OR UPDATE ON reporte_ruta
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_reporte_validar();
