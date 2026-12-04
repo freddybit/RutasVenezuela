@@ -139,9 +139,10 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 - **Cubre:** `[REQ-16]`, `[REQ-17]`, `[REQ-29]` (validación de pases y promociones vigentes), `[REQ-20]`, `[REQ-21]`, tablas `credencial_digital`, `recorrido`, `paso`, `evaluacion_experiencia`.
 - **Estado:** Implementada en `feature/12-recorridos-credenciales-y-resenas` (`docs/specs/12-recorridos-credenciales-y-resenas.md`, `docs/design/pantallas/recorridos-credenciales-y-resenas.md`, `PasaporteModule` ampliado, `CredencialesModule`, `ResenasModule`, `/pasaporte`, `/rutas/:id`, `/credenciales`, `/validar-credencial`, `/resenas`).
 - **SQL:** Completo y activo en Supabase (`gabriel_bracho_triggers.sql` y `gabriel_bracho_seguridad.sql`, `D-28`).
-- **Mejoras futuras (ronda de pulido UX):**
+- **Pendientes por revisar (Gabriel Bracho — solo alcance de mis módulos, no tocar desde otras features):**
   - En el modal de emitir credencial (`/credenciales`), sugerir automáticamente el próximo día/horario abierto del hito según `cuenta_con` y mostrar aviso preventivo si la fecha elegida cae en un día cerrado (`[RR-36]`).
-  - Pulido general de filtros y selectores en tablas/formularios para acotar combinaciones y evitar selecciones o resultados imposibles.
+  - En `/validar-credencial` (`CredencialesModule`), permitir cancelar una credencial digital en estado `emitido` cuando la fecha u horario del hito impida validarla (`[RR-36]`).
+  - Pulido general de filtros y selectores en mis tablas y formularios para acotar combinaciones y evitar selecciones o resultados imposibles.
 
 ### `feature/13-reportes-cobertura-e-historial` (Freddy Fernández)
 - **Cubre:** `[REP-04]` Cobertura Territorial del Catálogo Patrimonial, `[REP-05]` Cobertura de Realidad Aumentada, `[REP-06]` Historial del Visitante.
