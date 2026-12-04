@@ -383,7 +383,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Administradores',
         ruta: '/administradores',
         icono: 'admin_panel_settings',
-        deshabilitado: true,
       },
     ],
   },
