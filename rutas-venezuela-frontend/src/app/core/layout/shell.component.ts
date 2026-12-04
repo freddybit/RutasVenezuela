@@ -240,12 +240,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         icono: 'reviews',
       },
       {
-        etiqueta: 'Experiencias promocionales',
-        ruta: '/experiencias',
-        icono: 'local_offer',
-        deshabilitado: true,
-      },
-      {
         etiqueta: 'Agenda cultural',
         ruta: '/agenda',
         icono: 'calendar_month',
@@ -277,12 +271,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         icono: 'reviews',
       },
       {
-        etiqueta: 'Experiencias promocionales',
-        ruta: '/experiencias',
-        icono: 'local_offer',
-        deshabilitado: true,
-      },
-      {
         etiqueta: 'Guías turísticos',
         ruta: '/guias',
         icono: 'tour',
@@ -291,6 +279,35 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Comercios aliados',
         ruta: '/comercios',
         icono: 'storefront',
+      },
+    ],
+  },
+  {
+    titulo: 'EXPERIENCIAS',
+    roles: ['administrador', 'ente_publico', 'visitante', 'guia', 'comercio'],
+    items: [
+      {
+        etiqueta: 'Promociones vigentes',
+        ruta: '/promociones',
+        icono: 'local_offer',
+      },
+      {
+        etiqueta: 'Gestión de experiencias',
+        ruta: '/experiencias',
+        icono: 'confirmation_number',
+        roles: ['administrador'],
+      },
+      {
+        etiqueta: 'Mis experiencias',
+        ruta: '/experiencias',
+        icono: 'assignment_ind',
+        roles: ['comercio', 'guia'],
+      },
+      {
+        etiqueta: 'En mi competencia',
+        ruta: '/experiencias',
+        icono: 'account_balance',
+        roles: ['ente_publico'],
       },
     ],
   },

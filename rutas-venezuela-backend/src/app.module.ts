@@ -8,6 +8,7 @@ import { ComerciosModule } from './modules/comercios/comercios.module.js';
 import { CredencialesModule } from './modules/credenciales/credenciales.module.js';
 import { CronogramasModule } from './modules/cronogramas/cronogramas.module.js';
 import { EntesModule } from './modules/entes/entes.module.js';
+import { ExperienciasModule } from './modules/experiencias/experiencias.module.js';
 import { GuiasModule } from './modules/guias/guias.module.js';
 import { HitosModule } from './modules/hitos/hitos.module.js';
 import { PasaporteModule } from './modules/pasaporte/pasaporte.module.js';
@@ -35,6 +36,7 @@ import { VisitantesModule } from './modules/visitantes/visitantes.module.js';
     PasaporteModule,
     GuiasModule,
     ComerciosModule,
+    ExperienciasModule,
     RutasModule,
     CredencialesModule,
     ResenasModule,
