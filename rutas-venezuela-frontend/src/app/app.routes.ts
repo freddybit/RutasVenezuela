@@ -109,6 +109,38 @@ export const routes: Routes = [
           import('./features/entes/mi-ente.page').then((m) => m.MiEntePageComponent),
       },
       {
+        path: 'guias',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['administrador', 'ente_publico', 'visitante', 'guia', 'comercio'],
+        },
+        loadComponent: () =>
+          import('./features/guias/guias.page').then((m) => m.GuiasPageComponent),
+      },
+      {
+        path: 'mi-guia',
+        canActivate: [rolGuard],
+        data: { roles: ['guia'] },
+        loadComponent: () =>
+          import('./features/guias/mi-guia.page').then((m) => m.MiGuiaPageComponent),
+      },
+      {
+        path: 'comercios',
+        canActivate: [rolGuard],
+        data: {
+          roles: ['administrador', 'ente_publico', 'visitante', 'guia', 'comercio'],
+        },
+        loadComponent: () =>
+          import('./features/comercios/comercios.page').then((m) => m.ComerciosPageComponent),
+      },
+      {
+        path: 'mi-comercio',
+        canActivate: [rolGuard],
+        data: { roles: ['comercio'] },
+        loadComponent: () =>
+          import('./features/comercios/mi-comercio.page').then((m) => m.MiComercioPageComponent),
+      },
+      {
         path: 'pasaporte',
         canActivate: [rolGuard],
         data: { roles: ['visitante', 'administrador', 'ente_publico'] },

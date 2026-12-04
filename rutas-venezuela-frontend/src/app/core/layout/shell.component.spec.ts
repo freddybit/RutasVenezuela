@@ -111,6 +111,36 @@ describe('ShellComponent', () => {
       .find((s) => s.titulo === 'MIS REPORTES');
     expect(misReportes?.items.find((i) => i.ruta === '/reportes/expediente')?.deshabilitado).toBeFalsy();
     expect(misReportes?.items.find((i) => i.ruta === '/reportes/cobertura-rutas')?.deshabilitado).toBeFalsy();
+    expect(explorar?.items.find((i) => i.ruta === '/guias')?.deshabilitado).toBeFalsy();
+    expect(explorar?.items.find((i) => i.ruta === '/comercios')?.deshabilitado).toBeFalsy();
+  });
+
+  it('debe mostrar CUENTA → Datos del guía para guia y CUENTA → Datos del comercio para comercio', () => {
+    authService.establecerSesion({
+      id: 1,
+      idPerfil: 21,
+      rol: 'guia',
+      nombre: 'Guía RTN-10037',
+    });
+
+    const fixtureGuia = TestBed.createComponent(ShellComponent);
+    fixtureGuia.detectChanges();
+    const seccionesGuia = fixtureGuia.componentInstance.seccionesVisibles();
+    const cuentaGuia = seccionesGuia.find((s) => s.titulo === 'CUENTA');
+    expect(cuentaGuia?.items.map((i) => i.ruta)).toEqual(['/mi-guia']);
+
+    authService.establecerSesion({
+      id: 1,
+      idPerfil: 41,
+      rol: 'comercio',
+      nombre: 'Restaurant El Techo',
+    });
+
+    const fixtureCom = TestBed.createComponent(ShellComponent);
+    fixtureCom.detectChanges();
+    const seccionesCom = fixtureCom.componentInstance.seccionesVisibles();
+    const cuentaCom = seccionesCom.find((s) => s.titulo === 'CUENTA');
+    expect(cuentaCom?.items.map((i) => i.ruta)).toEqual(['/mi-comercio']);
   });
 
   it('debe limpiar sesión y navegar a /login al cerrar sesión', () => {

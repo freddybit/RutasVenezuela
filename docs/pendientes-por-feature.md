@@ -26,14 +26,14 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | Feature | Responsable | Estado | Spec | Diseño UI | Deuda SQL (Triggers / Seguridad) | Código (BE / FE) |
 | :--- | :--- | :--- | :---: | :---: | :--- | :---: |
 | `00-arquitectura` | Equipo | Completada | Sí | `sistema-de-diseno.md` | Completo en `docker-compose.yml` (`01`–`09`, `D-25`) | Listo |
-| `01-auth` | Diego / Equipo | Integrada en `develop` (`15b6bce`) | Sí | `login.md` | Completo en `diego_mirabal_seguridad.sql` (`dfe6f68`); falta `guia`/`comercio` (Freddy) | Listo |
+| `01-auth` | Diego / Equipo | Integrada en `develop` (`15b6bce`) | Sí | `login.md` | `diego_mirabal_seguridad.sql` (`dfe6f68`) + `guia`/`comercio` en `freddy_fernandez_seguridad.sql` | Listo |
 | `01b-administradores` | Diego | Por iniciar | No | Pendiente (`M-01`…`M-04`) | Completo en `diego_mirabal_*.sql` (`dfe6f68`) | No |
 | `02-territorio-y-entes` | Diego | Integrada en `develop` (`eb156a7`) | Sí (`Completada`) | Sí (`M-05-territorio-y-horarios.md`, `entes-publicos.md`) | Completo en `diego_mirabal_*.sql` (`dfe6f68`) | Listo |
 | `03-hitos-patrimoniales` | Gabriel | Implementada (`feature/03-hitos-patrimoniales`) | Sí (`Completada`) | Sí (`M-06-hitos-patrimoniales.md`, `M-05`) | Completo en `gabriel_bracho_*.sql` + `paso.validado` (`D-25`) | Listo |
 | `04-cronogramas-culturales` | Freddy | Implementada (`feature/04-cronogramas-culturales`) | Sí (`Completada`) | `M-08-cronogramas.md` (cerrado `D-29`) | Completo en `freddy_fernandez_*.sql` | Listo |
 | `05-visitantes-y-pasaporte` | Gabriel | Implementada (`feature/05-visitantes-y-pasaporte`) | Sí (`Completada`) | Sí (`M-07-pasaporte.md`) | Blindado y aplicado en Supabase (`gabriel_bracho_*.sql`, `D-26`) | Listo |
 | `06-realidad-aumentada` | Diego | Por iniciar | No | Pendiente | `GRANT`/`REVOKE` `punto_geoespacial` en `diego_mirabal_seguridad.sql` | No |
-| `07-guias-y-comercios` | Freddy | Por iniciar | No | Pendiente | `RR-56`…`RR-59` + seguridad en `freddy_fernandez_*.sql` | No |
+| `07-guias-y-comercios` | Freddy | Implementada (`feature/07-guias-y-comercios`) | Sí (`Completada`) | Sí (`guias-y-comercios.md`) | `freddy_fernandez_seguridad.sql` ampliado (`D-31`; pendiente aplicar en Supabase) | Listo |
 | `08-rutas-turisticas` | Gabriel | Implementada (`feature/08-rutas-turisticas`) | Sí (`Completada`) | Sí (`rutas-turisticas.md`) | Completo y activo en Supabase (`gabriel_bracho_*.sql`, `D-27`) | Listo |
 | `09-red-vial-y-transporte` | Diego | Por iniciar | No | Pendiente | `RR-21`, `RR-23`, `RR-25` (+ cruce `RR-17`) + seguridad | No |
 | `10-experiencias-promocionales` | Freddy | Por iniciar | No | Pendiente | `RR-28` + seguridad en `freddy_fernandez_*.sql` | No |
@@ -56,7 +56,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 ### `feature/01-auth` (Diego Mirabal / Equipo)
 - **Estado:** Integrada en `develop` (`15b6bce`).
 - **Pendiente:**
-  - **Seguridad SQL (`GRANT SELECT` para `rv_app`):** falta en `sql/diego_mirabal_seguridad.sql` sobre `perfil`, `ente_publico` y `administrador` (Diego), y falta ampliar `sql/freddy_fernandez_seguridad.sql` sobre `guia` y `comercio` (Freddy). *(Gabriel ya otorgó `SELECT` sobre `visitante`.)*
+  - **Seguridad SQL (`GRANT SELECT` para `rv_app`):** `sql/diego_mirabal_seguridad.sql` y `sql/freddy_fernandez_seguridad.sql` (`guia`/`comercio`) ya incluyen `rv_app`; pendiente aplicar la última versión en Supabase si la API conecta con ese rol restringido. *(Gabriel ya otorgó `SELECT` sobre `visitante`.)*
   - **Menú lateral (`ShellComponent`):** falta agregar la sección `INSTITUCIÓN → Datos del ente` (`/mi-ente`) para `ente_publico` (se incorpora en `feature/02-territorio-y-entes`).
   - **Alcance separado:** `[VA-03]` / `[REQ-33]` (CRUD de `administrador`, `[M-01]`…`[M-04]`) quedó fuera y pasa a `feature/01b-administradores`.
 
@@ -104,10 +104,10 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
   - Backend y Frontend. *(Depende de `03-hitos-patrimoniales`.)*
 
 ### `feature/07-guias-y-comercios` (Freddy Fernández)
-- **Cubre:** `[REQ-23]`, `[REQ-24]`, adscripción a rutas (`[REQ-09]`), tablas `guia`, `guia_especialidad`, `guia_idioma`, `trabaja`, `comercio`, `disponible`.
+- **Cubre:** `[REQ-23]`, `[REQ-24]`, adscripción a rutas (`[REQ-09]` `sirve`), referencia sidebar `CUENTA → Datos del comercio` (`[M-11]`), `D-31`, tablas `guia`, `guia_especialidad`, `guia_idioma`, `trabaja`, `sirve`, `comercio`, `disponible`.
+- **Estado:** Implementada en `feature/07-guias-y-comercios` (`docs/specs/07-guias-y-comercios.md`, `docs/design/pantallas/guias-y-comercios.md`, `GuiasModule`, `ComerciosModule`, `/guias`, `/comercios`, `/mi-guia`, `/mi-comercio`).
 - **Pendiente:**
-  - **SQL:** ampliar `sql/freddy_fernandez_triggers.sql` (reglas `RR-55`..`RR-58` y validación de `perfil` exclusivo `[RR-52]`) y `sql/freddy_fernandez_seguridad.sql` (`GRANT`/`REVOKE` sobre las 6 tablas y secuencias, incluyendo `GRANT SELECT` para `rv_app` requerido por `01-auth`).
-  - Spec, diseño UI, Backend (reutilizando `HorariosService.obtenerOCrear` de `02` para `disponible`) y Frontend.
+  - Aplicar `sql/freddy_fernandez_seguridad.sql` actualizado en Supabase y ejecutar prueba E2E contra PostgreSQL vivo (`CA-10`).
 
 ### `feature/08-rutas-turisticas` (Gabriel Bracho)
 - **Cubre:** `[REQ-08]`, `[REQ-09]`, `[REQ-26]`, `[REQ-27]`, `[REQ-30]`, tablas `ruta_turistica`, `conforma`, `ruta_favorita`.
