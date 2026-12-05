@@ -32,7 +32,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | `03-hitos-patrimoniales` | Gabriel | Implementada (`feature/03-hitos-patrimoniales`) | Sí (`Completada`) | Sí (`M-06-hitos-patrimoniales.md`, `M-05`) | Completo en `gabriel_bracho_*.sql` + `paso.validado` (`D-25`) | Listo |
 | `04-cronogramas-culturales` | Freddy | Implementada (`feature/04-cronogramas-culturales`) | Sí (`Completada`) | `M-08-cronogramas.md` (cerrado `D-29`) | Completo en `freddy_fernandez_*.sql` | Listo |
 | `05-visitantes-y-pasaporte` | Gabriel | Implementada (`feature/05-visitantes-y-pasaporte`) | Sí (`Completada`) | Sí (`M-07-pasaporte.md`) | Blindado y aplicado en Supabase (`gabriel_bracho_*.sql`, `D-26`) | Listo |
-| `06-realidad-aumentada` | Diego | Por iniciar | No | Pendiente | `GRANT`/`REVOKE` `punto_geoespacial` en `diego_mirabal_seguridad.sql` | No |
+| `06-realidad-aumentada` | Diego | Implementada en rama | Sí | Spec 06 | Permisos existentes en `diego_mirabal_seguridad.sql` | Listo |
 | `07-guias-y-comercios` | Freddy | Implementada (`feature/07-guias-y-comercios`) | Sí (`Completada`) | Sí (`guias-y-comercios.md`) | `freddy_fernandez_seguridad.sql` ampliado (`D-31`; pendiente aplicar en Supabase) | Listo |
 | `08-rutas-turisticas` | Gabriel | Implementada (`feature/08-rutas-turisticas`) | Sí (`Completada`) | Sí (`rutas-turisticas.md`) | Completo y activo en Supabase (`gabriel_bracho_*.sql`, `D-27`) | Listo |
 | `09-red-vial-y-transporte` | Diego | Por iniciar | No | Pendiente | `RR-21`, `RR-23`, `RR-25` (+ cruce `RR-17`) + seguridad | No |
@@ -96,12 +96,9 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
   - Estampado/invalidación de sellos (`paso`), cierre de `recorrido` y reseñas en `feature/12-recorridos-credenciales-y-resenas`.
   - Reporte `[REP-01]` PDF en `feature/14-reportes-pasaporte-y-rutas`.
 
-### `feature/06-realidad-aumentada` (Diego Mirabal)
-- **Cubre:** `[REQ-05]`, `[REQ-06]`, `[REQ-07]`, tabla `punto_geoespacial`.
-- **Pendiente:**
-  - Spec, diseño UI (`/ra`, formulario de puntos 3D y consulta espacial por proximidad con cálculo trigonométrico sobre decimales primitivos).
-  - **SQL:** agregar `GRANT`/`REVOKE` de `punto_geoespacial` y `seq_punto_geoespacial` en `sql/diego_mirabal_seguridad.sql`.
-  - Backend y Frontend. *(Depende de `03-hitos-patrimoniales`.)*
+### `feature/diego-06-realidad-aumentada` (Diego Mirabal)
+- **Cubre** `REQ-05`, `REQ-06` y `REQ-07`.
+- **Estado** Implementada en rama. Simulador en `/ra` y gestión administrativa en `/ra/puntos`. [Spec y pruebas de aceptación](specs/06-realidad-aumentada/spec.md).
 
 ### `feature/07-guias-y-comercios` (Freddy Fernández)
 - **Cubre:** `[REQ-23]`, `[REQ-24]`, adscripción a rutas (`[REQ-09]` `sirve`), referencia sidebar `CUENTA → Datos del comercio` (`[M-11]`), `D-31`, tablas `guia`, `guia_especialidad`, `guia_idioma`, `trabaja`, `sirve`, `comercio`, `disponible`.

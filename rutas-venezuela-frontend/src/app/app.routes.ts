@@ -27,6 +27,22 @@ export const routes: Routes = [
           import('./features/inicio/inicio.page').then((m) => m.InicioPageComponent),
       },
       {
+        path: 'ra/puntos',
+        canActivate: [rolGuard],
+        data: { roles: ['administrador'] },
+        loadComponent: () =>
+          import('./features/realidad-aumentada/ra-puntos.page').then(
+            (m) => m.RaPuntosPageComponent,
+          ),
+      },
+      {
+        path: 'ra',
+        loadComponent: () =>
+          import('./features/realidad-aumentada/ra-proximidad.page').then(
+            (m) => m.RaProximidadPageComponent,
+          ),
+      },
+      {
         path: 'territorio',
         canActivate: [rolGuard],
         data: { roles: ['administrador'] },

@@ -28,6 +28,7 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         icono: 'home',
         exacto: true,
       },
+      { etiqueta: 'Realidad aumentada', ruta: '/ra', icono: 'view_in_ar' },
     ],
   },
   {
@@ -36,7 +37,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     items: [
       { etiqueta: 'División territorial', ruta: '/territorio', icono: 'map' },
       { etiqueta: 'Catálogo de hitos', ruta: '/hitos', icono: 'location_on' },
-      { etiqueta: 'Realidad aumentada', ruta: '/ra', icono: 'view_in_ar', deshabilitado: true },
     ],
   },
   {
