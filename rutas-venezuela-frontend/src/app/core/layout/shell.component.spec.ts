@@ -53,6 +53,18 @@ describe('ShellComponent', () => {
       .seccionesVisibles()
       .find((s) => s.titulo === 'INSTITUCIONES');
     expect(instituciones?.items.find((i) => i.ruta === '/incidencias')?.deshabilitado).toBeFalsy();
+    const reportesAdmin = fixture.componentInstance
+      .seccionesVisibles()
+      .find((s) => s.titulo === 'REPORTES');
+    expect(
+      reportesAdmin?.items.find((i) => i.ruta === '/reportes/cobertura-territorial')?.deshabilitado,
+    ).toBeFalsy();
+    expect(
+      reportesAdmin?.items.find((i) => i.ruta === '/reportes/cobertura-ra')?.deshabilitado,
+    ).toBeFalsy();
+    expect(
+      reportesAdmin?.items.find((i) => i.ruta === '/reportes/historial-visitante')?.deshabilitado,
+    ).toBeFalsy();
   });
 
   it('debe mostrar sección INSTITUCIÓN con Datos del ente habilitado para ente_publico', () => {
@@ -79,6 +91,16 @@ describe('ShellComponent', () => {
     ).toBeFalsy();
     const supervision = secciones.find((s) => s.titulo === 'SUPERVISIÓN');
     expect(supervision?.items.find((i) => i.ruta === '/incidencias')?.deshabilitado).toBeFalsy();
+    const reportesEnte = secciones.find((s) => s.titulo === 'REPORTES');
+    expect(
+      reportesEnte?.items.find((i) => i.ruta === '/reportes/cobertura-territorial')?.deshabilitado,
+    ).toBeFalsy();
+    expect(
+      reportesEnte?.items.find((i) => i.ruta === '/reportes/cobertura-ra')?.deshabilitado,
+    ).toBeFalsy();
+    expect(
+      reportesEnte?.items.find((i) => i.ruta === '/reportes/historial-visitante'),
+    ).toBeUndefined();
   });
 
   it('debe mostrar secciones de visitante y ocultar secciones administrativas', () => {
@@ -117,6 +139,7 @@ describe('ShellComponent', () => {
       .find((s) => s.titulo === 'MIS REPORTES');
     expect(misReportes?.items.find((i) => i.ruta === '/reportes/expediente')?.deshabilitado).toBeFalsy();
     expect(misReportes?.items.find((i) => i.ruta === '/reportes/cobertura-rutas')?.deshabilitado).toBeFalsy();
+    expect(misReportes?.items.find((i) => i.ruta === '/reportes/historial-visitante')?.deshabilitado).toBeFalsy();
     expect(explorar?.items.find((i) => i.ruta === '/guias')?.deshabilitado).toBeFalsy();
     expect(explorar?.items.find((i) => i.ruta === '/comercios')?.deshabilitado).toBeFalsy();
     expect(explorar?.items.find((i) => i.ruta === '/incidencias')?.deshabilitado).toBeFalsy();

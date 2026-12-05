@@ -39,7 +39,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | `10-experiencias-promocionales` | Freddy | Implementada (`feature/10-experiencias-promocionales`) | Sí (`Completada`) | Sí (`experiencias-promocionales.md`) | `RR-28` + `precio_total >= 0` y seguridad en `freddy_fernandez_*.sql` (`D-32`; pendiente aplicar en Supabase) | Listo |
 | `11-incidencias-en-ruta` | Freddy | Implementada (`feature/11-incidencias-en-ruta`) | Sí (`Completada`) | Sí (`incidencias-en-ruta.md`) | `RR-42`…`RR-44` y seguridad en `freddy_fernandez_*.sql` (`D-33`; pendiente aplicar en Supabase) | Listo |
 | `12-recorridos-credenciales-y-resenas` | Gabriel | Implementada (`feature/12-recorridos-credenciales-y-resenas`) | Sí (`Completada`) | Sí (`recorridos-credenciales-y-resenas.md`) | Completo en `gabriel_bracho_*.sql` (`D-28`) | Listo |
-| `13-reportes-cobertura-e-historial` | Freddy | Por iniciar | No | Pendiente (`REP-04`…`06`) | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
+| `13-reportes-cobertura-e-historial` | Freddy | Implementada (`feature/13-reportes-cobertura-e-historial`) | Sí (`Completada`) | Sí (`reportes-cobertura-e-historial.md`) | Consultas solo lectura (`D-23`, `D-30`, `D-35`; sin cambios en `sql/`) | Listo |
 | `14-reportes-pasaporte-y-rutas` | Gabriel | Implementada (`feature/14-reportes-pasaporte-y-rutas`) | Sí (`Completada`) | Sí (`reportes-pasaporte-y-rutas.md`) | Consultas solo lectura (`D-23`, `D-30`) | Listo |
 | `15-reportes-infraestructura-y-liquidacion` | Diego | Por iniciar | No | Pendiente (`REP-07`…`09` sobre `M-09`…`M-11`) | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
 
@@ -142,10 +142,9 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
   - Pulido general de filtros y selectores en mis tablas y formularios para acotar combinaciones y evitar selecciones o resultados imposibles.
 
 ### `feature/13-reportes-cobertura-e-historial` (Freddy Fernández)
-- **Cubre:** `[REP-04]` Cobertura Territorial del Catálogo Patrimonial, `[REP-05]` Cobertura de Realidad Aumentada, `[REP-06]` Historial del Visitante.
-- **Pendiente:**
-  - Cerrar detalle de exportación PDF (`D-23`) compartido para los 9 reportes.
-  - Spec, diseño UI (no tienen mockups propios en `M-01`…`M-11`), endpoints agregados en Backend y vistas nativas en Angular con botón de exportación a PDF.
+- **Cubre:** `[REP-04]` Cobertura Territorial del Catálogo Patrimonial, `[REP-05]` Cobertura de Realidad Aumentada, `[REP-06]` Historial del Visitante (`D-23`, `D-30`, `D-35`).
+- **Estado:** Implementada en `feature/13-reportes-cobertura-e-historial` (`docs/specs/13-reportes-cobertura-e-historial.md`, `docs/design/pantallas/reportes-cobertura-e-historial.md`, `ReportesCoberturaController` y `ReportesCoberturaService` en `ReportesModule`, `PdfExportService`, `/reportes/cobertura-territorial`, `/reportes/cobertura-ra`, `/reportes/historial-visitante` en `app.routes.ts` y `ShellComponent`).
+- **SQL:** Consultas agregadas de solo lectura (`SELECT`) sin cambios en `sql/`.
 
 ### `feature/14-reportes-pasaporte-y-rutas` (Gabriel Bracho)
 - **Cubre:** `[REP-01]` Expediente del Visitante, Accesibilidad y Pasaporte, `[REP-02]` Auditoría de Rutas, Cobertura y Progreso, `[REP-03]` Catálogo Geográfico 3D y Afluencia de Hitos.

@@ -288,6 +288,33 @@ export const routes: Routes = [
             (m) => m.AfluenciaHitosReportePageComponent,
           ),
       },
+      {
+        path: 'reportes/cobertura-territorial',
+        canActivate: [rolGuard],
+        data: { roles: ['administrador', 'ente_publico'] },
+        loadComponent: () =>
+          import('./features/reportes/cobertura-territorial-reporte.page').then(
+            (m) => m.CoberturaTerritorialReportePageComponent,
+          ),
+      },
+      {
+        path: 'reportes/cobertura-ra',
+        canActivate: [rolGuard],
+        data: { roles: ['administrador', 'ente_publico'] },
+        loadComponent: () =>
+          import('./features/reportes/cobertura-ra-reporte.page').then(
+            (m) => m.CoberturaRaReportePageComponent,
+          ),
+      },
+      {
+        path: 'reportes/historial-visitante',
+        canActivate: [rolGuard],
+        data: { roles: ['visitante', 'administrador'] },
+        loadComponent: () =>
+          import('./features/reportes/historial-visitante-reporte.page').then(
+            (m) => m.HistorialVisitanteReportePageComponent,
+          ),
+      },
     ],
   },
   {

@@ -1,0 +1,395 @@
+<div class="space-y-6">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+        Reportes oficiales · REP-04
+      </p>
+      <h1 class="text-2xl font-bold text-text mt-0.5">
+        Cobertura Territorial del Catálogo Patrimonial
+      </h1>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        (click)="exportarPdf()"
+        [disabled]="cargando() || !reporte() || exportandoPdf()"
+        class="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 px-4 text-sm font-medium text-white"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+        <span>{{ exportandoPdf() ? 'Generando PDF…' : 'Exportar PDF' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <section class="rounded-lg border border-border bg-surface p-4 shadow-card">
+    <div class="flex flex-wrap items-end gap-3 text-xs">
+      <div>
+        <label for="rep04-estado" class="block font-medium text-text mb-1">Estado</label>
+        <select
+          id="rep04-estado"
+          [ngModel]="idEstado() ?? ''"
+          (ngModelChange)="alCambiarEstado($event)"
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+        >
+          <option value="">Todos los estados</option>
+          @for (est of estados(); track est.id) {
+            <option [value]="est.id">{{ est.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="rep04-municipio" class="block font-medium text-text mb-1">Municipio</label>
+        <select
+          id="rep04-municipio"
+          [ngModel]="idMunicipio() ?? ''"
+          (ngModelChange)="idMunicipio.set($event ? +$event : null); cargarReporte()"
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+        >
+          <option value="">Todos los municipios</option>
+          @for (m of municipiosFiltrados(); track m.id) {
+            <option [value]="m.id">{{ m.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="rep04-estado-op" class="block font-medium text-text mb-1">Estado operativo</label>
+        <select
+          id="rep04-estado-op"
+          [ngModel]="estadoOperativo()"
+          (ngModelChange)="estadoOperativo.set($event); cargarReporte()"
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5 capitalize"
+        >
+          <option value="">Todos</option>
+          @for (eo of estadosOperativos; track eo) {
+            <option [value]="eo">{{ eo }}</option>
+          }
+        </select>
+      </div>
+
+      <label class="inline-flex min-h-9 items-center gap-1.5 font-medium text-text cursor-pointer px-2">
+        <input
+          type="checkbox"
+          [ngModel]="soloSinHitos()"
+          (ngModelChange)="soloSinHitos.set($event); cargarReporte()"
+          class="rounded border-border-strong"
+        />
+        <span>Solo parroquias sin hitos</span>
+      </label>
+
+      @if (esEntePublico()) {
+        <label class="inline-flex min-h-9 items-center gap-1.5 font-medium text-text cursor-pointer px-2">
+          <input
+            type="checkbox"
+            [ngModel]="soloMiCompetencia()"
+            (ngModelChange)="soloMiCompetencia.set($event); cargarReporte()"
+            class="rounded border-border-strong"
+          />
+          <span>Solo mi competencia</span>
+        </label>
+      }
+
+      <button
+        type="button"
+        (click)="limpiarFiltros()"
+        class="min-h-9 rounded-md border border-border px-3 font-medium text-text hover:bg-bg"
+      >
+        Limpiar
+      </button>
+    </div>
+  </section>
+
+  @if (error(); as err) {
+    <div
+      role="alert"
+      class="flex items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger"
+    >
+      <span>{{ err }}</span>
+      <button
+        type="button"
+        (click)="cargarReporte()"
+        class="rounded-md border border-danger/40 bg-surface px-3 py-1 text-xs font-semibold"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (cargando()) {
+    <div
+      aria-busy="true"
+      class="rounded-lg border border-border bg-surface p-6 shadow-card animate-pulse space-y-4"
+    >
+      <div class="h-6 w-64 rounded bg-bg"></div>
+      <div class="h-32 rounded bg-bg"></div>
+    </div>
+  } @else if (reporte(); as rep) {
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="rounded-lg border border-border bg-surface p-4 shadow-card">
+        <p class="text-xs text-text-muted">Parroquias totales</p>
+        <p class="mt-1 font-mono text-2xl font-bold text-primary">{{ rep.totales.totalParroquias }}</p>
+      </div>
+      <div class="rounded-lg border border-border bg-surface p-4 shadow-card">
+        <p class="text-xs text-text-muted">Parroquias sin hitos</p>
+        <p
+          class="mt-1 font-mono text-2xl font-bold"
+          [class.text-warning]="rep.totales.parroquiasSinHitos > 0"
+          [class.text-success]="rep.totales.parroquiasSinHitos === 0"
+        >
+          {{ rep.totales.parroquiasSinHitos }}
+        </p>
+      </div>
+      <div class="rounded-lg border border-border bg-surface p-4 shadow-card">
+        <p class="text-xs text-text-muted">Cobertura parroquial</p>
+        <p class="mt-1 font-mono text-2xl font-bold text-primary">
+          {{ rep.totales.porcentajeCoberturaParroquial }}%
+        </p>
+      </div>
+      <div class="rounded-lg border border-border bg-surface p-4 shadow-card">
+        <p class="text-xs text-text-muted">Total hitos</p>
+        <p class="mt-1 font-mono text-2xl font-bold text-primary">{{ rep.totales.totalHitos }}</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+      <div class="flex gap-2">
+        <button
+          type="button"
+          (click)="pestanaActiva.set('parroquias')"
+          [class]="
+            pestanaActiva() === 'parroquias'
+              ? 'min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-white'
+              : 'min-h-9 rounded-md border border-border bg-surface px-3 text-xs font-medium text-text hover:bg-bg'
+          "
+        >
+          Por parroquia ({{ rep.parroquias.length }})
+        </button>
+        <button
+          type="button"
+          (click)="pestanaActiva.set('resumen')"
+          [class]="
+            pestanaActiva() === 'resumen'
+              ? 'min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-white'
+              : 'min-h-9 rounded-md border border-border bg-surface px-3 text-xs font-medium text-text hover:bg-bg'
+          "
+        >
+          Resumen territorial
+        </button>
+      </div>
+      <span class="text-xs text-text-muted">
+        Generado el {{ rep.generadoEn | date: 'dd/MM/yyyy HH:mm' }}
+      </span>
+    </div>
+
+    @if (pestanaActiva() === 'parroquias') {
+      <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-3">
+        @if (rep.parroquias.length === 0) {
+          <p class="text-sm text-text-muted">
+            No hay parroquias que coincidan con los filtros seleccionados.
+          </p>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-border text-text-muted uppercase">
+                <tr>
+                  <th class="py-2 pr-3">Parroquia</th>
+                  <th class="py-2 pr-3">Municipio</th>
+                  <th class="py-2 pr-3">Estado</th>
+                  <th class="py-2 pr-3 text-right">Disponibles</th>
+                  <th class="py-2 pr-3 text-right">Total hitos</th>
+                  <th class="py-2 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (p of rep.parroquias; track p.idParroquia) {
+                  <tr class="align-middle">
+                    <td class="py-2.5 pr-3 font-semibold text-text">{{ p.parroquia }}</td>
+                    <td class="py-2.5 pr-3 whitespace-nowrap">{{ p.municipio }}</td>
+                    <td class="py-2.5 pr-3 whitespace-nowrap">{{ p.estado }}</td>
+                    <td class="py-2.5 pr-3 text-right font-mono">{{ p.disponibles }}</td>
+                    <td class="py-2.5 pr-3 text-right">
+                      @if (p.sinHitos) {
+                        <span class="inline-flex items-center rounded-full bg-warning-bg px-2 py-0.5 font-mono text-[11px] font-semibold text-warning">
+                          Sin hitos (0)
+                        </span>
+                      } @else {
+                        <span class="font-mono font-bold text-primary">{{ p.totalHitos }}</span>
+                      }
+                    </td>
+                    <td class="py-2.5 text-right">
+                      <button
+                        type="button"
+                        (click)="abrirDetalle(p)"
+                        class="rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-primary hover:bg-bg"
+                      >
+                        Ver detalle
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    } @else {
+      <div class="grid gap-4 lg:grid-cols-2">
+        <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-3">
+          <h2 class="text-base font-bold text-text">Resumen por estado</h2>
+          @if (rep.resumenEstados.length === 0) {
+            <p class="text-sm text-text-muted">Sin datos por estado.</p>
+          } @else {
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b border-border text-text-muted uppercase">
+                  <tr>
+                    <th class="py-2 pr-3">Estado</th>
+                    <th class="py-2 pr-3 text-right">Municipios</th>
+                    <th class="py-2 pr-3 text-right">Sin hitos</th>
+                    <th class="py-2 pr-3 text-right">Cobertura</th>
+                    <th class="py-2 text-right">Hitos</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  @for (e of rep.resumenEstados; track e.idEstado) {
+                    <tr>
+                      <td class="py-2 pr-3 font-semibold text-text">{{ e.estado }}</td>
+                      <td class="py-2 pr-3 text-right font-mono">{{ e.totalMunicipios }}</td>
+                      <td class="py-2 pr-3 text-right font-mono">{{ e.parroquiasSinHitos }}</td>
+                      <td class="py-2 pr-3 text-right font-mono font-semibold text-primary">
+                        {{ e.porcentajeCobertura }}%
+                      </td>
+                      <td class="py-2 text-right font-mono font-bold text-primary">{{ e.totalHitos }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-3">
+          <h2 class="text-base font-bold text-text">Resumen por municipio</h2>
+          @if (rep.resumenMunicipios.length === 0) {
+            <p class="text-sm text-text-muted">Sin datos por municipio.</p>
+          } @else {
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b border-border text-text-muted uppercase">
+                  <tr>
+                    <th class="py-2 pr-3">Municipio</th>
+                    <th class="py-2 pr-3">Estado</th>
+                    <th class="py-2 pr-3 text-right">Sin hitos</th>
+                    <th class="py-2 pr-3 text-right">Cobertura</th>
+                    <th class="py-2 text-right">Hitos</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  @for (m of rep.resumenMunicipios; track m.idMunicipio) {
+                    <tr>
+                      <td class="py-2 pr-3 font-semibold text-text">{{ m.municipio }}</td>
+                      <td class="py-2 pr-3 whitespace-nowrap">{{ m.estado }}</td>
+                      <td class="py-2 pr-3 text-right font-mono">{{ m.parroquiasSinHitos }}</td>
+                      <td class="py-2 pr-3 text-right font-mono font-semibold text-primary">
+                        {{ m.porcentajeCobertura }}%
+                      </td>
+                      <td class="py-2 text-right font-mono font-bold text-primary">{{ m.totalHitos }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      </div>
+    }
+  }
+
+  @if (parroquiaSeleccionada(); as p) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-rep04-titulo"
+    >
+      <div class="w-full max-w-lg rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+              Detalle parroquial · REP-04
+            </p>
+            <h2 id="modal-rep04-titulo" class="text-lg font-bold text-text mt-0.5">
+              {{ p.parroquia }}
+            </h2>
+            <p class="text-xs text-text-muted">{{ p.municipio }} · {{ p.estado }}</p>
+          </div>
+          <button
+            type="button"
+            (click)="cerrarDetalle()"
+            class="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text hover:bg-bg"
+          >
+            Cerrar
+          </button>
+        </div>
+
+        @if (p.sinHitos) {
+          <div class="rounded-md border border-warning/30 bg-warning-bg px-3 py-2 text-xs text-warning font-medium">
+            Parroquia prioritaria: no registra hitos patrimoniales para los criterios filtrados.
+          </div>
+        }
+
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="rounded-md border border-border bg-bg p-3">
+            <p class="text-text-muted">Disponibles</p>
+            <p class="mt-1 font-mono text-lg font-bold text-success">{{ p.disponibles }}</p>
+          </div>
+          <div class="rounded-md border border-border bg-bg p-3">
+            <p class="text-text-muted">En restauración</p>
+            <p class="mt-1 font-mono text-lg font-bold text-warning">{{ p.enRestauracion }}</p>
+          </div>
+          <div class="rounded-md border border-border bg-bg p-3">
+            <p class="text-text-muted">Clausurados temporalmente</p>
+            <p class="mt-1 font-mono text-lg font-bold text-text">{{ p.clausurados }}</p>
+          </div>
+          <div class="rounded-md border border-border bg-bg p-3">
+            <p class="text-text-muted">Cerrados permanentemente</p>
+            <p class="mt-1 font-mono text-lg font-bold text-danger">{{ p.cerrados }}</p>
+          </div>
+        </div>
+
+        @if (resumenMunicipioDetalle(); as mun) {
+          <div class="rounded-md border border-border p-3 text-xs space-y-1">
+            <p class="font-semibold text-text">Contexto del municipio {{ mun.municipio }}</p>
+            <p class="text-text-muted">
+              {{ mun.totalParroquias }} parroquias ({{ mun.parroquiasSinHitos }} sin hitos) ·
+              Cobertura {{ mun.porcentajeCobertura }}% · {{ mun.totalHitos }} hitos totales
+            </p>
+          </div>
+        }
+
+        @if (resumenEstadoDetalle(); as est) {
+          <div class="rounded-md border border-border p-3 text-xs space-y-1">
+            <p class="font-semibold text-text">Contexto del estado {{ est.estado }}</p>
+            <p class="text-text-muted">
+              {{ est.totalMunicipios }} municipios · {{ est.totalParroquias }} parroquias
+              ({{ est.parroquiasSinHitos }} sin hitos) · {{ est.totalHitos }} hitos totales
+            </p>
+          </div>
+        }
+
+        <div class="flex justify-end">
+          <button
+            type="button"
+            (click)="cerrarDetalle()"
+            class="min-h-9 rounded-md bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-hover"
+          >
+            Entendido
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -231,6 +231,11 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         ruta: '/reportes/cobertura-rutas',
         icono: 'timeline',
       },
+      {
+        etiqueta: 'Mi historial',
+        ruta: '/reportes/historial-visitante',
+        icono: 'history',
+      },
     ],
   },
   {
@@ -358,15 +363,19 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Cobertura territorial',
         ruta: '/reportes/cobertura-territorial',
         icono: 'analytics',
-        roles: ['administrador'],
-        deshabilitado: true,
+        roles: ['administrador', 'ente_publico'],
       },
       {
         etiqueta: 'Cobertura de RA',
         ruta: '/reportes/cobertura-ra',
         icono: 'radar',
+        roles: ['administrador', 'ente_publico'],
+      },
+      {
+        etiqueta: 'Historial visitante',
+        ruta: '/reportes/historial-visitante',
+        icono: 'history',
         roles: ['administrador'],
-        deshabilitado: true,
       },
       {
         etiqueta: 'Liquidación',
