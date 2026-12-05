@@ -19,6 +19,7 @@ import { ReportesModule } from './modules/reportes/reportes.module.js';
 import { ResenasModule } from './modules/resenas/resenas.module.js';
 import { RutasModule } from './modules/rutas/rutas.module.js';
 import { TerritorioModule } from './modules/territorio/territorio.module.js';
+import { ViasModule } from './modules/vias/vias.module.js';
 import { VisitantesModule } from './modules/visitantes/visitantes.module.js';
 
 @Module({
@@ -37,6 +38,7 @@ import { VisitantesModule } from './modules/visitantes/visitantes.module.js';
     HitosModule,
     CronogramasModule,
     VisitantesModule,
+    ViasModule,
     PasaporteModule,
     GuiasModule,
     ComerciosModule,

@@ -43,6 +43,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path : 'vias',
+        loadComponent: () =>
+          import('./features/vias/vias.page').then((m) => m.ViasPage),
+      },
+      {
         path: 'territorio',
         canActivate: [rolGuard],
         data: { roles: ['administrador'] },
