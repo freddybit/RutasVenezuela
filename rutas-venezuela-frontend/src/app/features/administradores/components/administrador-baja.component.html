@@ -1,0 +1,70 @@
+<dialog
+  #dialogo
+  aria-labelledby="titulo-baja"
+  class="m-auto w-[min(92vw,30rem)] rounded-lg border border-border bg-surface p-5 text-text shadow-modal backdrop:bg-overlay"
+  (cancel)="eliminando() && $event.preventDefault()"
+  (close)="destino.set(null)"
+>
+  @if (destino(); as cuenta) {
+    @if (auth.sesion()?.id === cuenta.id) {
+      <h2 id="titulo-baja" class="text-lg font-semibold">No puede eliminar su propia cuenta</h2>
+      <p class="mt-2 text-sm text-text-muted">
+        {{ cuenta.cedulaPasaporte }} · {{ cuenta.nombre }} {{ cuenta.apellido }}
+      </p>
+      <p class="my-4 text-sm">
+        Otro administrador puede dar de baja esta cuenta. Puedes editar tus datos o cambiar tu
+        contraseña desde la ficha.
+      </p>
+      <button
+        type="button"
+        class="rounded-md bg-primary px-4 py-2 text-sm text-white"
+        (click)="cerrarBaja()"
+      >
+        Entendido
+      </button>
+    } @else {
+      <h2 id="titulo-baja" class="text-lg font-semibold">
+        ¿Eliminar la cuenta de {{ cuenta.nombre }} {{ cuenta.apellido }}?
+      </h2>
+      <p class="mt-2 break-words text-sm text-text-muted">
+        {{ cuenta.cedulaPasaporte }} · {{ cuenta.correo }}
+      </p>
+      <p class="my-4 text-sm">
+        La cuenta se eliminará de forma permanente y perderá el acceso al sistema.
+      </p>
+      <form (ngSubmit)="confirmarBaja()">
+        <label class="block text-sm font-medium" for="confirmar-documento"
+          >Para confirmar, escribe su cédula o pasaporte</label
+        >
+        <input
+          id="confirmar-documento"
+          name="confirmarDocumento"
+          [(ngModel)]="documentoConfirmacion"
+          autocomplete="off"
+          [disabled]="eliminando()"
+          class="mt-1 w-full rounded-md border border-border-strong px-3 py-2 text-sm"
+        />
+        @if (errorBaja()) {
+          <p role="alert" class="mt-2 text-sm text-danger">{{ errorBaja() }}</p>
+        }
+        <div class="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            class="rounded-md border border-border-strong px-4 py-2 text-sm"
+            [disabled]="eliminando()"
+            (click)="cerrarBaja()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="rounded-md bg-danger px-4 py-2 text-sm text-white disabled:opacity-50"
+            [disabled]="eliminando() || documentoConfirmacion !== cuenta.cedulaPasaporte"
+          >
+            {{ eliminando() ? 'Eliminando…' : 'Eliminar cuenta' }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</dialog>

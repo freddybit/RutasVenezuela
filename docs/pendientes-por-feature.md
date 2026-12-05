@@ -27,7 +27,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | :--- | :--- | :--- | :---: | :---: | :--- | :---: |
 | `00-arquitectura` | Equipo | Completada | Sí | `sistema-de-diseno.md` | Completo en `docker-compose.yml` (`01`–`09`, `D-25`) | Listo |
 | `01-auth` | Diego / Equipo | Integrada en `develop` (`15b6bce`) | Sí | `login.md` | `diego_mirabal_seguridad.sql` (`dfe6f68`) + `guia`/`comercio` en `freddy_fernandez_seguridad.sql` | Listo |
-| `01b-administradores` | Diego | Por iniciar | No | Pendiente (`M-01`…`M-04`) | Completo en `diego_mirabal_*.sql` (`dfe6f68`) | No |
+| `01b-administradores` | Diego | Implementada en rama | Sí | M-01…M-04 | Rutinas existentes de Diego | Lista para revisión |
 | `02-territorio-y-entes` | Diego | Integrada en `develop` (`eb156a7`) | Sí (`Completada`) | Sí (`M-05-territorio-y-horarios.md`, `entes-publicos.md`) | Completo en `diego_mirabal_*.sql` (`dfe6f68`) | Listo |
 | `03-hitos-patrimoniales` | Gabriel | Implementada (`feature/03-hitos-patrimoniales`) | Sí (`Completada`) | Sí (`M-06-hitos-patrimoniales.md`, `M-05`) | Completo en `gabriel_bracho_*.sql` + `paso.validado` (`D-25`) | Listo |
 | `04-cronogramas-culturales` | Freddy | Implementada (`feature/04-cronogramas-culturales`) | Sí (`Completada`) | `M-08-cronogramas.md` (cerrado `D-29`) | Completo en `freddy_fernandez_*.sql` | Listo |
@@ -60,13 +60,11 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
   - **Menú lateral (`ShellComponent`):** falta agregar la sección `INSTITUCIÓN → Datos del ente` (`/mi-ente`) para `ente_publico` (se incorpora en `feature/02-territorio-y-entes`).
   - **Alcance separado:** `[VA-03]` / `[REQ-33]` (CRUD de `administrador`, `[M-01]`…`[M-04]`) quedó fuera y pasa a `feature/01b-administradores`.
 
-### `feature/01b-administradores` (Diego Mirabal)
-- **Cubre:** `[VA-03]`, `[REQ-33]`, `[M-01]`…`[M-04]`, tablas `administrador` y `perfil`.
-- **Pendiente:**
-  - Redactar `docs/specs/01b-administradores.md`.
-  - Redactar diseño en `docs/design/pantallas/M-01-04-administradores.md`.
-  - **SQL (`diego_mirabal_triggers.sql` y `diego_mirabal_seguridad.sql`):** trigger `[RR-69]` (la cédula/pasaporte de un administrador no puede coincidir con la de un visitante), `[RR-52]` (exclusividad de `perfil`), y `GRANT`/`REVOKE` sobre `administrador` y `perfil` (`rv_administrador` y `rv_app` con DML completo; sin acceso para otros roles).
-  - **Backend + Frontend:** módulo `AdministradoresModule` (incluyendo regla de `[M-04]` Caso B: un administrador no puede eliminar su propia cuenta), habilitar ruta `/administradores` en `ShellComponent` y `app.routes.ts`.
+### `feature/diego-01b-administradores` (Diego Mirabal)
+
+- **Cubre:** VA-03, REQ-33 y M-01 a M-04. Revisión e integración en develop pendientes.
+- **Implementación:** especificación 01b, diseño M-01-04, módulo NestJS y ruta Angular /administradores. Las operaciones utilizan las tablas y rutinas SQL existentes de Diego.
+- **Seguridad:** guardas por rol y procedimiento de baja con ejecutor y objetivo. El procedimiento elimina el perfil junto con la cuenta.
 
 ### `feature/02-territorio-y-entes` (Diego Mirabal)
 - **Cubre:** `[REQ-01]`, `[REQ-25]`, catálogos de `D-18`, `D-20`, parte superior de `[M-05]`, `horario`, `ente_publico`, `competencia`, `perfil`.

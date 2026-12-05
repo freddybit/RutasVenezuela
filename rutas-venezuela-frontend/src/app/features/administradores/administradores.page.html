@@ -1,0 +1,85 @@
+@if (formulario()) {
+  <app-administrador-form
+    [id]="idFicha()"
+    (cancelar)="volverAlListado()"
+    (guardado)="alGuardar($event)"
+    (baja)="dialogo().abrir($event)"
+  />
+} @else {
+  <section class="space-y-5">
+    <header>
+      <p class="text-xs text-text-muted">Seguridad / Administradores</p>
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-[22px] font-bold text-text">Administradores</h1>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
+          (click)="editar(null)"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Nuevo
+          administrador
+        </button>
+      </div>
+    </header>
+    @if (mensaje()) {
+      <p
+        role="status"
+        class="rounded-lg border border-success/30 bg-success-bg px-4 py-3 text-sm text-success"
+      >
+        {{ mensaje() }}
+      </p>
+    }
+    <app-data-table
+      tituloTabla="Listado de administradores"
+      [columnas]="columnas"
+      [datos]="cuentas()"
+      [tieneFiltrosActivos]="hayFiltros()"
+      [tamanosPagina]="[5, 10, 20, 50]"
+      [total]="total()"
+      [page]="consulta().page"
+      [limit]="consulta().limit"
+      [sortBy]="consulta().sortBy"
+      [order]="consulta().order"
+      [busqueda]="consulta().q ?? ''"
+      [error]="error()"
+      [cargando]="cargando()"
+      placeholderBusqueda="Buscar por documento, nombre, apellido o correo"
+      mensajeVacio="Aún no hay administradores registrados."
+      mensajeSinResultados="Ninguna cuenta coincide con la búsqueda."
+      (cambioBusqueda)="listar({ page: 1, q: $event })"
+      (cambioPaginacion)="listar($event)"
+      (cambioOrden)="listar({ page: 1, sortBy: $event.sortBy || 'apellido', order: $event.order })"
+      (limpiarFiltros)="limpiarFiltros()"
+      (reintentar)="listar()"
+    >
+      <details accionesTabla class="w-full">
+        <summary class="cursor-pointer text-sm font-semibold text-primary">
+          Filtros por campo
+        </summary>
+        <form class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" (ngSubmit)="aplicarFiltros()">
+          @for (campo of camposFiltro; track campo.clave) {
+            <label class="grid gap-1 text-sm"
+              >{{ campo.etiqueta }}
+              <input
+                class="rounded-md border border-border-strong px-3 py-2"
+                [name]="campo.clave"
+                [(ngModel)]="filtros[campo.clave]"
+              />
+            </label>
+          }
+          <button type="submit" class="rounded-md bg-primary px-3 py-2 text-sm text-white">
+            Aplicar filtros
+          </button>
+          <button
+            type="button"
+            class="rounded-md border border-border px-3 py-2 text-sm"
+            (click)="limpiarFiltros()"
+          >
+            Limpiar filtros
+          </button>
+        </form>
+      </details>
+    </app-data-table>
+  </section>
+}
+<app-administrador-baja (eliminada)="alEliminar()" />

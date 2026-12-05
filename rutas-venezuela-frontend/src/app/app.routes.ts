@@ -111,6 +111,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'administradores',
+        canActivate: [rolGuard],
+        data: { roles: ['administrador'] },
+        loadComponent: () => import('./features/administradores/administradores.page').then((m) => m.AdministradoresPage),
+      },
+      {
         path: 'entes',
         canActivate: [rolGuard],
         data: { roles: ['administrador'] },

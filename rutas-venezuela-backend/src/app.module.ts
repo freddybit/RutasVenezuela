@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { createTypeOrmOptions } from './config/typeorm.config.js';
+import { AdministradoresModule } from './modules/administradores/administradores.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { ComerciosModule } from './modules/comercios/comercios.module.js';
 import { CredencialesModule } from './modules/credenciales/credenciales.module.js';
@@ -30,6 +31,7 @@ import { VisitantesModule } from './modules/visitantes/visitantes.module.js';
       useFactory: createTypeOrmOptions,
     }),
     AuthModule,
+    AdministradoresModule,
     TerritorioModule,
     EntesModule,
     HitosModule,
