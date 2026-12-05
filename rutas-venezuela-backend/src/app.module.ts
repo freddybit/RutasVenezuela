@@ -13,6 +13,7 @@ import { GuiasModule } from './modules/guias/guias.module.js';
 import { HitosModule } from './modules/hitos/hitos.module.js';
 import { IncidenciasModule } from './modules/incidencias/incidencias.module.js';
 import { PasaporteModule } from './modules/pasaporte/pasaporte.module.js';
+import { RealidadAumentadaModule } from './modules/realidad-aumentada/realidad-aumentada.module.js';
 import { ReportesModule } from './modules/reportes/reportes.module.js';
 import { ResenasModule } from './modules/resenas/resenas.module.js';
 import { RutasModule } from './modules/rutas/rutas.module.js';
@@ -43,6 +44,7 @@ import { VisitantesModule } from './modules/visitantes/visitantes.module.js';
     CredencialesModule,
     ResenasModule,
     ReportesModule,
+    RealidadAumentadaModule,
   ],
   controllers: [AppController],
 })

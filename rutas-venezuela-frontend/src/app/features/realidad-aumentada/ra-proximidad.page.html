@@ -1,0 +1,114 @@
+<div class="space-y-6">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-text">Realidad aumentada</h1>
+      <p class="mt-1 text-text-muted">
+        Simula una posición para descubrir los recursos digitales que se activan en ella.
+      </p>
+    </div>
+    @if (auth.rolActual() === 'administrador') {
+      <a
+        routerLink="/ra/puntos"
+        class="rounded-md border border-border-strong bg-surface px-4 py-2 font-medium text-primary hover:bg-primary-soft"
+        >Gestionar puntos de anclaje</a
+      >
+    }
+  </header>
+
+  <form
+    (ngSubmit)="consultar()"
+    (input)="limpiarResultado()"
+    class="rounded-lg border border-border bg-surface p-5 shadow-card"
+  >
+    <fieldset [disabled]="cargando()" class="space-y-4">
+      <legend class="text-lg font-semibold text-text">Posición de origen</legend>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <label class="space-y-1 text-sm font-medium">
+          <span>Latitud (°)</span>
+          <input
+            type="text"
+            name="latitud"
+            inputmode="decimal"
+            [(ngModel)]="latitud"
+            placeholder="10,50621"
+            required
+            class="block w-full rounded-md border border-border-strong px-3 py-2"
+          />
+        </label>
+        <label class="space-y-1 text-sm font-medium">
+          <span>Longitud (°)</span>
+          <input
+            type="text"
+            name="longitud"
+            inputmode="decimal"
+            [(ngModel)]="longitud"
+            placeholder="-66,91469"
+            required
+            class="block w-full rounded-md border border-border-strong px-3 py-2"
+          />
+        </label>
+        <label class="space-y-1 text-sm font-medium">
+          <span>Elevación sobre el nivel del mar (m)</span>
+          <input
+            type="text"
+            name="elevacion"
+            inputmode="decimal"
+            [(ngModel)]="elevacion"
+            placeholder="901,50"
+            required
+            class="block w-full rounded-md border border-border-strong px-3 py-2"
+          />
+        </label>
+      </div>
+      <button
+        type="submit"
+        class="rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover disabled:opacity-60"
+        [disabled]="cargando()"
+      >
+        {{ cargando() ? 'Consultando…' : 'Consultar recursos cercanos' }}
+      </button>
+    </fieldset>
+  </form>
+
+  @if (error(); as mensaje) {
+    <p role="alert" class="rounded-md border border-danger/30 bg-danger-bg p-3 text-danger">
+      {{ mensaje }}
+    </p>
+  }
+  @if (puntos(); as resultados) {
+    <section aria-labelledby="recursos-titulo" class="space-y-3">
+      <h2 id="recursos-titulo" class="text-lg font-semibold">Recursos cercanos</h2>
+      @if (!resultados.length) {
+        <p role="status" class="rounded-lg border border-border bg-surface p-5 text-text-muted">
+          La posición está fuera del radio de todos los puntos de anclaje.
+        </p>
+      } @else {
+        <p role="status" class="text-sm text-text-muted">
+          Recursos encontrados: {{ resultados.length }}
+        </p>
+        <ul class="grid gap-3 md:grid-cols-2">
+          @for (punto of resultados; track punto.id) {
+            <li class="space-y-2 rounded-lg border border-border bg-surface p-5 shadow-card">
+              <h3 class="font-semibold text-text">{{ punto.nombreHito }}</h3>
+              <p class="text-sm text-text-muted">
+                Anclaje {{ punto.id }} · Distancia {{ metros.format(punto.distanciaMetros) }} m ·
+                Radio {{ metros.format(punto.radioEfectivo) }} m
+              </p>
+              @if (enlaceRecurso(punto.recursoTridimensional); as enlace) {
+                <a
+                  [href]="enlace"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="break-all text-sm text-primary underline"
+                  >{{ punto.recursoTridimensional }}</a
+                >
+              } @else {
+                <code class="break-all text-sm">{{ punto.recursoTridimensional }}</code>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</div>
