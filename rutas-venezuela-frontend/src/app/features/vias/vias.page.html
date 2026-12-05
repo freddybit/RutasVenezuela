@@ -1,0 +1,226 @@
+<section class="space-y-5">
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold text-text">Red vial física</h1>
+    @if (administrador()) {
+      <button class="rounded bg-primary px-4 py-2 text-white" (click)="abrir()">Nueva vía</button>
+    }
+  </header>
+  @if (mensaje()) {
+    <p role="status" class="text-primary">{{ mensaje() }}</p>
+  }
+  <fieldset class="flex flex-wrap gap-4 rounded border border-border bg-white p-4">
+    <legend class="px-1 font-semibold">Filtrar vías</legend>
+    <label
+      >Tipo
+      <select [(ngModel)]="filtros.tipo" (ngModelChange)="cargar({ page: 1 })">
+        <option value="">Todos</option>
+        @for (t of tipos; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Estado
+      <select [(ngModel)]="filtros.estado" (ngModelChange)="cargar({ page: 1 })">
+        <option value="">Todos</option>
+        @for (t of estados; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Modo
+      <select [(ngModel)]="filtros.modo" (ngModelChange)="cargar({ page: 1 })">
+        <option value="">Todos</option>
+        @for (t of modos; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Municipio
+      <select
+        [(ngModel)]="filtros.municipio"
+        (ngModelChange)="filtros.ruta = ''; cargar({ page: 1 })"
+      >
+        <option value="">Todos</option>
+        @for (m of municipios(); track m[0]) {
+          <option [value]="m[0]">{{ m[1] }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Ruta
+      <select [(ngModel)]="filtros.ruta" (ngModelChange)="cargar({ page: 1 })">
+        <option value="">Todas</option>
+        @for (r of catalogo(); track r.id) {
+          @if (!filtros.municipio || +filtros.municipio === r.municipio) {
+            <option [value]="r.id">{{ r.nombre }}</option>
+          }
+        }
+      </select></label
+    >
+    @if (errorCatalogo()) {
+      <p role="alert">
+        {{ errorCatalogo() }}
+        <button (click)="cargarCatalogo()">Reintentar filtros territoriales</button>
+      </p>
+    }
+  </fieldset>
+  <app-data-table
+    tituloTabla="Vías físicas"
+    placeholderBusqueda="Buscar código o terreno…"
+    [datos]="tabla()"
+    [columnas]="columnas"
+    [total]="total()"
+    [page]="consulta.page"
+    [limit]="consulta.limit"
+    [sortBy]="consulta.sortBy"
+    [order]="consulta.order"
+    [busqueda]="consulta.q || ''"
+    [cargando]="cargando()"
+    [error]="error()"
+    [tieneFiltrosActivos]="
+      !!(filtros.tipo || filtros.estado || filtros.ruta || filtros.municipio || filtros.modo)
+    "
+    (cambioPaginacion)="cargar($event)"
+    (cambioOrden)="cargar({ page: 1, sortBy: $event.sortBy || 'codigo', order: $event.order })"
+    (cambioBusqueda)="cargar({ page: 1, q: $event })"
+    (limpiarFiltros)="limpiar()"
+    (reintentar)="cargar()"
+  />
+</section>
+<dialog
+  #dialogo
+  aria-labelledby="tituloVia"
+  class="m-auto w-full max-w-lg rounded-lg border border-border p-6 shadow-xl backdrop:bg-black/40"
+  (cancel)="ocupado() && $event.preventDefault()"
+>
+  <header class="mb-4 flex items-center justify-between gap-3">
+    <h2 id="tituloVia" class="text-xl font-bold">
+      {{
+        vista() === 'eliminar'
+          ? 'Eliminar vía'
+          : vista() === 'formulario'
+            ? detalle()
+              ? 'Editar vía'
+              : 'Nueva vía'
+            : detalle()?.codigo || 'Ficha de vía'
+      }}
+    </h2>
+    <button type="button" class="text-primary" [disabled]="ocupado()" (click)="dialogo.close()">
+      Cerrar
+    </button>
+  </header>
+  @if (errorFicha()) {
+    <p class="mb-3 text-danger" role="alert">{{ errorFicha() }}</p>
+  }
+  @if (vista() === 'formulario') {
+    <form #formVia="ngForm" (ngSubmit)="guardar()" class="space-y-4">
+      <fieldset
+        [disabled]="ocupado()"
+        class="grid gap-3 [&_input:not([type=checkbox])]:w-full [&_select]:w-full [&_input]:rounded [&_select]:rounded [&_input]:border [&_select]:border [&_input]:p-2 [&_select]:p-2"
+      >
+        <label
+          >Código de vía <input name="codigo" [(ngModel)]="form.codigo" maxlength="20" required
+        /></label>
+        <label
+          >Tipo de vía
+          <select name="tipo" [(ngModel)]="form.tipo">
+            @for (t of tipos; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Estado operativo
+          <select name="estado" [(ngModel)]="form.estado">
+            @for (t of estados; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select></label
+        >
+        @if (form.estado === 'cierre total' && detalle() && detalle()?.estado !== 'cierre total') {
+          <p>
+            Al guardar, las paradas activas de esta vía pasarán a mantenimiento. La reapertura
+            requiere reactivarlas individualmente.
+          </p>
+        }
+        <label
+          >Condición del terreno <input name="terreno" [(ngModel)]="form.terreno" maxlength="100"
+        /></label>
+        <label
+          >Desnivel en metros
+          <input
+            type="number"
+            name="desnivel"
+            [(ngModel)]="form.desnivel"
+            step="0.01"
+            min="-99999.99"
+            max="99999.99"
+        /></label>
+        <fieldset class="flex flex-wrap gap-3">
+          <legend>Modos permitidos</legend>
+          @for (m of modos; track m) {
+            <label
+              ><input
+                type="checkbox"
+                #casilla
+                [checked]="form.modos.includes(m)"
+                (change)="cambiarModo(m, casilla.checked)"
+              />
+              {{ m }}</label
+            >
+          }
+        </fieldset>
+      </fieldset>
+      <button
+        class="rounded bg-primary px-4 py-2 text-white disabled:opacity-50"
+        [disabled]="ocupado() || formVia.invalid || !form.modos.length"
+      >
+        Guardar vía
+      </button>
+    </form>
+  } @else if (detalle(); as v) {
+    @if (vista() === 'eliminar') {
+      <p>¿Eliminar la vía {{ v.codigo }}?</p>
+      <button
+        class="mt-4 rounded bg-danger px-3 py-2 text-white"
+        [disabled]="ocupado()"
+        (click)="eliminar(v)"
+      >
+        Confirmar eliminación
+      </button>
+    } @else {
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+        <dt>Tipo</dt>
+        <dd>{{ v.tipo }}</dd>
+        <dt>Estado</dt>
+        <dd>{{ v.estado }}</dd>
+        <dt>Terreno</dt>
+        <dd>{{ v.terreno || 'Sin registrar' }}</dd>
+        <dt>Desnivel (m)</dt>
+        <dd>{{ v.desnivel ?? 'Sin registrar' }}</dd>
+        <dt>Modos</dt>
+        <dd>{{ v.modos.join(', ') }}</dd>
+      </dl>
+      <h3 class="mt-4 font-semibold">Rutas y municipios</h3>
+      <ul>
+        @for (r of v.rutas; track $index) {
+          <li>{{ r.nombre }} · {{ r.municipio }}</li>
+        } @empty {
+          <li>Sin rutas asociadas.</li>
+        }
+      </ul>
+      @if (administrador()) {
+        <footer class="mt-5 flex gap-4">
+          <button class="rounded bg-primary px-4 py-2 text-white" (click)="editar(v)">
+            Editar vía</button
+          ><button class="text-danger" (click)="vista.set('eliminar')">Eliminar vía</button>
+        </footer>
+      }
+    }
+  } @else if (ocupado()) {
+    <p role="status">Cargando ficha…</p>
+  }
+</dialog>

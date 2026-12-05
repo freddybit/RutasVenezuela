@@ -22,6 +22,7 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
   {
     titulo: 'GENERAL',
     items: [
+      { etiqueta: 'Vías', ruta: '/vias', icono: 'edit_road', roles: ['ente_publico', 'visitante', 'guia', 'comercio'] },
       {
         etiqueta: 'Inicio',
         ruta: '/',
@@ -44,7 +45,7 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     roles: ['administrador'],
     items: [
       { etiqueta: 'Rutas fijas', ruta: '/rutas', icono: 'route' },
-      { etiqueta: 'Vías', ruta: '/vias', icono: 'edit_road', deshabilitado: true },
+      { etiqueta: 'Vías', ruta: '/vias', icono: 'edit_road' },
       {
         etiqueta: 'Paradas de transporte',
         ruta: '/paradas',
