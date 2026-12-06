@@ -416,7 +416,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         ruta: '/reportes/monitoreo-vias',
         icono: 'monitoring',
         roles: ['administrador', 'ente_publico'],
-        deshabilitado: true,
       },
       {
         etiqueta: 'Cobertura territorial',
