@@ -1,0 +1,211 @@
+<div class="space-y-6 rv-fade-in">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-mono font-semibold uppercase tracking-wider text-primary">
+        Reportes oficiales · REP-08
+      </p>
+      <h1 class="text-2xl font-bold text-text mt-0.5">{{ titulo }}</h1>
+    </div>
+    <button
+      type="button"
+      (click)="exportarPdf()"
+      [disabled]="!reporte() || exportando()"
+      class="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-60"
+    >
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+      {{ exportando() ? 'Generando PDF…' : 'Exportar PDF' }}
+    </button>
+  </header>
+
+  <form class="rounded-lg border border-border bg-surface p-4 shadow-card" (ngSubmit)="cargar()">
+    <div class="flex flex-wrap items-end gap-3 text-xs">
+      <label class="grid gap-1 font-medium"
+        >Fecha inicial
+        <input
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+          type="date"
+          name="inicio"
+          [(ngModel)]="filtros.inicio"
+        />
+      </label>
+      <label class="grid gap-1 font-medium"
+        >Fecha final
+        <input
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+          type="date"
+          name="fin"
+          [(ngModel)]="filtros.fin"
+        />
+      </label>
+      <label class="grid gap-1 font-medium"
+        >Estado
+        <select
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+          name="idEstado"
+          [(ngModel)]="filtros.idEstado"
+          (ngModelChange)="filtros.idMunicipio = null; filtros.idHito = null"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (e of catalogos().estados; track e.id) {
+            <option [ngValue]="e.id">{{ e.nombre }}</option>
+          }
+        </select>
+      </label>
+      <label class="grid gap-1 font-medium"
+        >Municipio
+        <select
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+          name="idMunicipio"
+          [(ngModel)]="filtros.idMunicipio"
+          (ngModelChange)="filtros.idHito = null"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (m of catalogos().municipios; track m.id) {
+            @if (!filtros.idEstado || filtros.idEstado === m.idEstado) {
+              <option [ngValue]="m.id">{{ m.nombre }} ({{ m.nombreEstado }})</option>
+            }
+          }
+        </select>
+      </label>
+      <label class="grid gap-1 font-medium"
+        >Hito
+        <select
+          class="min-h-9 max-w-72 rounded-md border border-border-strong bg-surface px-2.5"
+          name="idHito"
+          [(ngModel)]="filtros.idHito"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (h of catalogos().hitos; track h.id) {
+            @if (
+              (!filtros.idEstado || h.estado.id === filtros.idEstado) &&
+              (!filtros.idMunicipio || h.municipio.id === filtros.idMunicipio)
+            ) {
+              <option [ngValue]="h.id">{{ h.nombre }} · {{ h.parroquia.nombre }}</option>
+            }
+          }
+        </select>
+      </label>
+      <label class="grid gap-1 font-medium"
+        >Franja horaria
+        <select
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+          name="franja"
+          [(ngModel)]="filtros.franja"
+        >
+          <option [ngValue]="null">Todas</option>
+          @for (f of franjas; track f) {
+            <option [value]="f">{{ f }}</option>
+          }
+        </select>
+      </label>
+      <button
+        type="submit"
+        class="min-h-9 rounded-md bg-primary px-3 font-medium text-white hover:bg-primary-hover"
+      >
+        Aplicar filtros
+      </button>
+      <button
+        type="button"
+        class="min-h-9 rounded-md border border-border px-3 hover:bg-bg"
+        (click)="limpiar()"
+      >
+        Limpiar
+      </button>
+    </div>
+    @if (errorCatalogo()) {
+      <p class="mt-2 text-sm text-danger" role="alert">{{ errorCatalogo() }}</p>
+    }
+  </form>
+  @if (error()) {
+    <p class="text-sm text-danger" role="alert">{{ error() }}</p>
+  }
+  @if (errorPdf()) {
+    <p class="text-sm text-danger" role="alert">{{ errorPdf() }}</p>
+  }
+  @if (cargando()) {
+    <p role="status" class="text-sm text-text-muted">Cargando visitas…</p>
+  }
+
+  @if (reporte(); as rep) {
+    <p class="text-xs text-text-muted">
+      Período · {{ periodo(rep.filtros) }} · Generado por {{ generador(rep) }}
+    </p>
+    <section aria-label="Resumen de visitas" class="grid grid-cols-2 gap-3 md:grid-cols-4">
+      @for (kpi of tarjetas(); track kpi.etiqueta) {
+        <div class="rounded-lg border border-border bg-surface p-4 shadow-card">
+          <p class="text-xs text-text-muted">{{ kpi.etiqueta }}</p>
+          <p class="mt-1 text-2xl font-bold text-primary">{{ kpi.valor }}</p>
+        </div>
+      }
+    </section>
+
+    <section class="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+      <h2 class="px-4 pt-3 font-bold">Visitas por municipio, hito y franja horaria</h2>
+      <p class="px-4 py-2 text-xs text-text-muted">
+        Pasos validados desde las 06:00 hasta antes de las 22:00. La negrita destaca las franjas con
+        más visitas de cada fila.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-sm">
+          <thead class="bg-bg text-xs text-text-muted">
+            <tr>
+              <th scope="col" class="p-2 text-left">Hito</th>
+              <th scope="col" class="p-2 text-left">Parroquia</th>
+              @for (f of rep.franjas; track f) {
+                <th scope="col" class="whitespace-nowrap p-2">{{ f }}</th>
+              }
+              <th scope="col" class="p-2">Total</th>
+            </tr>
+          </thead>
+          @for (m of rep.municipios; track m.idMunicipio) {
+            <tbody>
+              <tr class="border-y border-border bg-bg">
+                <th
+                  scope="rowgroup"
+                  class="px-3 py-2 text-left text-primary"
+                  [attr.colspan]="3 + rep.franjas.length"
+                >
+                  {{ m.municipio }} · {{ m.estado }}
+                </th>
+              </tr>
+              @for (h of m.hitos; track h.idHito) {
+                <tr class="border-t border-border">
+                  <th scope="row" class="p-2 text-left font-medium">{{ h.hito }}</th>
+                  <td class="p-2 text-left">{{ h.parroquia }}</td>
+                  @for (n of h.porFranja; track $index) {
+                    <td class="p-2 tabular-nums" [class.font-bold]="esMaximo(n, h)">{{ n }}</td>
+                  }
+                  <td class="p-2 tabular-nums">{{ h.total }}</td>
+                </tr>
+              }
+              <tr class="border-t border-border bg-bg">
+                <th scope="row" colspan="2" class="p-2 text-left">Subtotal {{ m.municipio }}</th>
+                @for (n of m.subtotal.porFranja; track $index) {
+                  <td class="p-2" [class.font-bold]="esMaximo(n, m.subtotal)">{{ n }}</td>
+                }
+                <td class="p-2 font-bold">{{ m.subtotal.total }}</td>
+              </tr>
+            </tbody>
+          } @empty {
+            <tbody>
+              <tr>
+                <td [attr.colspan]="3 + rep.franjas.length" class="p-4 text-left text-text-muted">
+                  Sin visitas validadas para los filtros aplicados.
+                </td>
+              </tr>
+            </tbody>
+          }
+          <tfoot class="border-t border-border bg-bg text-primary">
+            <tr>
+              <th scope="row" colspan="2" class="p-2 text-left">Total general</th>
+              @for (n of rep.totalGeneral.porFranja; track $index) {
+                <td class="p-2" [class.font-bold]="esMaximo(n, rep.totalGeneral)">{{ n }}</td>
+              }
+              <td class="p-2 font-bold">{{ rep.totalGeneral.total }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  }
+</div>
