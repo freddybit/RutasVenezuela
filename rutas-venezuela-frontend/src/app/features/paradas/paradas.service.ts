@@ -25,6 +25,9 @@ export interface Parada {
   tarifa: number | null;
   accesibilidad: string | null;
 }
+export interface NodoSeguro extends Pick<Parada, 'id' | 'codigo' | 'nombre' | 'modalidad' | 'via'> {
+  orden: number;
+}
 export interface DatosParada {
   codigo: string;
   nombre: string;
@@ -66,6 +69,11 @@ export class ParadasService {
   listar(consulta: ConsultaPaginada & FiltrosParadas) {
     const params = Object.fromEntries(Object.entries(consulta).filter(([, v]) => v !== ''));
     return this.http.get<RespuestaPaginada<Parada>>(this.base, { params });
+  }
+  nodosSeguros(idRuta: number) {
+    return this.http.get<NodoSeguro[]>(
+      environment.apiUrl + '/red-vial/rutas/' + idRuta + '/nodos-seguros',
+    );
   }
   catalogo() {
     return this.http.get<CatalogoParadas>(this.base + '/catalogo');
