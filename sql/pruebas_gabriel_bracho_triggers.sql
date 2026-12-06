@@ -380,3 +380,64 @@ SELECT COUNT(*) AS obtuvo_insignia_13
  WHERE pt.id_visitante = 900
    AND l.id_insignia_turistica = 13;
 ROLLBACK;
+
+\echo '== Procedimientos almacenados (sp_auditar_sello_paso, sp_canjear, sp_cerrar) ='
+\echo '39 PASA  : sp_auditar_sello_paso invalida sello y recalcula rango/logro'
+BEGIN;
+INSERT INTO perfil (id_perfil, contrasena) VALUES (900, 'clave123');
+INSERT INTO visitante (id_visitante, cedula_pasaporte, nombres, apellidos, pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, estado_cuenta, id_perfil)
+VALUES (900, 'V-99900900', 'Ana', 'Prueba', 'Venezuela', 'español', '+58-414-0000900', 'O+', 'activo', 900);
+INSERT INTO paso (id_paso, id_visitante, id_hito, fecha_paso, hora_paso, validado)
+VALUES (900, 900, 1, '2026-12-01 00:00:00', '09:00:00', TRUE);
+CALL sp_auditar_sello_paso(900, FALSE);
+SELECT validado,
+       (SELECT COUNT(*) FROM logro l JOIN pasaporte_turistico pt USING (id_pasaporte_turistico) WHERE pt.id_visitante = 900) AS logros_tras_auditoria
+  FROM paso
+ WHERE id_paso = 900;
+ROLLBACK;
+
+\echo '40 FALLA : sp_auditar_sello_paso falla si el sello no existe'
+BEGIN;
+CALL sp_auditar_sello_paso(999999, FALSE);
+ROLLBACK;
+
+\echo '41 PASA  : sp_canjear_credencial_digital canjea pase emitido dentro de horario'
+BEGIN;
+INSERT INTO credencial_digital (id_credencial_digital, codigo_credencial, fecha_credencial, hora_credencial, monto_abonado, cantidad_beneficiarios, estado_pase, id_visitante, id_hito)
+VALUES (900, 'CRED-TEST-900', '2026-12-08 00:00:00', '10:00:00', 10, 1, 'emitido', 1, 2);
+CALL sp_canjear_credencial_digital('CRED-TEST-900', 21, '2026-12-08 11:00:00');
+SELECT codigo_credencial, estado_pase, id_perfil_valida FROM credencial_digital WHERE id_credencial_digital = 900;
+ROLLBACK;
+
+\echo '42 FALLA [RR-34]: sp_canjear_credencial_digital rechaza doble canje'
+BEGIN;
+INSERT INTO credencial_digital (id_credencial_digital, codigo_credencial, fecha_credencial, hora_credencial, monto_abonado, cantidad_beneficiarios, estado_pase, id_visitante, id_hito)
+VALUES (900, 'CRED-TEST-900', '2026-12-08 00:00:00', '10:00:00', 10, 1, 'emitido', 1, 2);
+CALL sp_canjear_credencial_digital('CRED-TEST-900', 21, '2026-12-08 11:00:00');
+CALL sp_canjear_credencial_digital('CRED-TEST-900', 21, '2026-12-08 12:00:00');
+ROLLBACK;
+
+\echo '43 PASA  : sp_cerrar_recorrido_ruta completa ruta 1 tras sellos y otorga insignia 13'
+BEGIN;
+INSERT INTO perfil (id_perfil, contrasena) VALUES (900, 'clave123');
+INSERT INTO visitante (id_visitante, cedula_pasaporte, nombres, apellidos, pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, estado_cuenta, id_perfil)
+VALUES (900, 'V-99900900', 'Ana', 'Prueba', 'Venezuela', 'español', '+58-414-0000900', 'O+', 'activo', 900);
+INSERT INTO paso (id_paso, id_visitante, id_hito, fecha_paso, hora_paso, validado)
+VALUES (900, 900, 1, '2026-12-01 00:00:00', '09:00:00', TRUE),
+       (901, 900, 3, '2026-12-01 00:00:00', '10:00:00', TRUE),
+       (902, 900, 2, '2026-12-01 00:00:00', '11:00:00', TRUE);
+CALL sp_cerrar_recorrido_ruta(900, 1, '2026-12-01 12:00:00');
+SELECT r.completado,
+       (SELECT recorridos_realizados FROM ruta_turistica WHERE id_ruta_turistica = 1) AS total_ruta_1,
+       (SELECT COUNT(*) FROM logro l JOIN pasaporte_turistico pt USING (id_pasaporte_turistico) WHERE pt.id_visitante = 900 AND l.id_insignia_turistica = 13) AS tiene_insignia_13
+  FROM recorrido r
+ WHERE r.id_visitante = 900 AND r.id_ruta_turistica = 1;
+ROLLBACK;
+
+\echo '44 FALLA [RR-47]: sp_cerrar_recorrido_ruta falla si faltan sellos validos'
+BEGIN;
+INSERT INTO perfil (id_perfil, contrasena) VALUES (900, 'clave123');
+INSERT INTO visitante (id_visitante, cedula_pasaporte, nombres, apellidos, pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, estado_cuenta, id_perfil)
+VALUES (900, 'V-99900900', 'Ana', 'Prueba', 'Venezuela', 'español', '+58-414-0000900', 'O+', 'activo', 900);
+CALL sp_cerrar_recorrido_ruta(900, 1, '2026-12-01 12:00:00');
+ROLLBACK;

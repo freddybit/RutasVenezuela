@@ -135,9 +135,47 @@ UPDATE credencial_digital
  WHERE id_credencial_digital = 900;
 ROLLBACK;
 
-\echo '== Funciones SECURITY DEFINER ======================================'
+\echo '== Funciones SECURITY DEFINER y procedimientos almacenados (sp_*) =='
 \echo 'S25 FALLA : rv_visitante intenta invocar fn_recalcular_pasaporte_visitante directamente'
 BEGIN; SET ROLE rv_visitante; SELECT fn_recalcular_pasaporte_visitante(1); ROLLBACK;
 
 \echo 'S26 PASA  : rv_app ejecuta fn_recalcular_pasaporte_visitante correctamente'
 BEGIN; SET ROLE rv_app; SELECT fn_recalcular_pasaporte_visitante(1); ROLLBACK;
+
+\echo 'S27 PASA  : rv_ente_publico ejecuta sp_auditar_sello_paso correctamente'
+BEGIN; SET ROLE rv_ente_publico; CALL sp_auditar_sello_paso(1, FALSE); ROLLBACK;
+
+\echo 'S28 FALLA : rv_visitante intenta ejecutar sp_auditar_sello_paso'
+BEGIN; SET ROLE rv_visitante; CALL sp_auditar_sello_paso(1, FALSE); ROLLBACK;
+
+\echo 'S29 PASA  : rv_guia ejecuta sp_canjear_credencial_digital sobre hito 2'
+BEGIN;
+INSERT INTO credencial_digital (id_credencial_digital, codigo_credencial, fecha_credencial, hora_credencial, monto_abonado, cantidad_beneficiarios, estado_pase, id_visitante, id_hito)
+VALUES (900, 'CRED-SEC-900', '2026-12-08 00:00:00', '10:00:00', 10, 1, 'emitido', 1, 2);
+SET ROLE rv_guia;
+CALL sp_canjear_credencial_digital('CRED-SEC-900', 21, '2026-12-08 11:00:00');
+ROLLBACK;
+
+\echo 'S30 FALLA : rv_visitante intenta ejecutar sp_canjear_credencial_digital'
+BEGIN;
+INSERT INTO credencial_digital (id_credencial_digital, codigo_credencial, fecha_credencial, hora_credencial, monto_abonado, cantidad_beneficiarios, estado_pase, id_visitante, id_hito)
+VALUES (900, 'CRED-SEC-900', '2026-12-08 00:00:00', '10:00:00', 10, 1, 'emitido', 1, 2);
+SET ROLE rv_visitante;
+CALL sp_canjear_credencial_digital('CRED-SEC-900', 21, '2026-12-08 11:00:00');
+ROLLBACK;
+
+\echo 'S31 PASA  : rv_visitante ejecuta sp_cerrar_recorrido_ruta tras sellar los 3 hitos'
+BEGIN;
+INSERT INTO perfil (id_perfil, contrasena) VALUES (900, 'clave123');
+INSERT INTO visitante (id_visitante, cedula_pasaporte, nombres, apellidos, pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, estado_cuenta, id_perfil)
+VALUES (900, 'V-99900900', 'Ana', 'Prueba', 'Venezuela', 'español', '+58-414-0000900', 'O+', 'activo', 900);
+INSERT INTO paso (id_paso, id_visitante, id_hito, fecha_paso, hora_paso, validado)
+VALUES (900, 900, 1, '2026-12-01 00:00:00', '09:00:00', TRUE),
+       (901, 900, 3, '2026-12-01 00:00:00', '10:00:00', TRUE),
+       (902, 900, 2, '2026-12-01 00:00:00', '11:00:00', TRUE);
+SET ROLE rv_visitante;
+CALL sp_cerrar_recorrido_ruta(900, 1, '2026-12-01 12:00:00');
+ROLLBACK;
+
+\echo 'S32 FALLA : rv_comercio intenta ejecutar sp_cerrar_recorrido_ruta'
+BEGIN; SET ROLE rv_comercio; CALL sp_cerrar_recorrido_ruta(1, 1, '2026-12-01 12:00:00'); ROLLBACK;
