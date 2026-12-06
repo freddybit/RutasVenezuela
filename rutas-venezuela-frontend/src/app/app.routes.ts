@@ -304,6 +304,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'reportes/liquidacion',
+        canActivate: [rolGuard],
+        data: { roles: ['guia', 'comercio'] },
+        loadComponent: () =>
+          import('./features/reportes/liquidacion-credenciales-reporte.page').then(
+            (m) => m.LiquidacionCredencialesReportePageComponent,
+          ),
+      },
+      {
         path: 'reportes/impacto-patrimonial',
         canActivate: [rolGuard],
         data: { roles: ['ente_publico'] },

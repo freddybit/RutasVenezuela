@@ -31,3 +31,25 @@ El campo «Generado por» identifica la cuenta que consultó el informe. La matr
 ## Alcance de REP-09
 
 REP-09 corresponde a la liquidación de canjes por mes y servicio del guía o comercio de sesión.
+
+## REP-09 · Liquidación de credenciales y promociones
+
+GET /api/reportes/liquidacion-credenciales acepta inicio, fin, idHito o idExperiencia opcionales. El período incluye ambos días programados. El selector de servicio permite filtrar por un solo hito o experiencia. El endpoint usa el rol y el ID de actor que el guard del proyecto incorpora a la petición para resolver el perfil validador. Solo comercio y guía acceden a sus propios canjes. Cada fila se identifica por código y muestra fecha, hora programada, beneficiarios y monto. Las experiencias muestran título, activación, precio total y descuento.
+
+La respuesta incluye codigoReporte, generadoEn, generador {rol,idActor}, filtros {inicio,fin,idHito,idExperiencia}, kpis {credenciales,beneficiarios,servicios,montoBs}, meses [{mes,servicios:[{tipo,id,nombre,experiencia,credenciales}],subtotal}], totalPeriodo. Cada credencial incluye codigo, fechaProgramada, horaProgramada, beneficiarios y montoBs. Cada experiencia incluye titulo, fechaActivacion, precioTotalBs y porcentajeDescuento, o null para hito. Los totales incluyen credenciales, beneficiarios y montoBs. Montos decimales en formato de cadena. Se ordena por mes, servicio y fecha. La pantalla /reportes/liquidacion y el PDF consumen la misma respuesta. El selector de servicios se carga con los servicios presentes en los canjes del actor (consulta inicial sin filtros).
+
+### Defensa y casos de prueba de REP-09
+
+La consulta parametrizada resuelve el perfil a partir del ID del actor y su rol. El JOIN con id_perfil_valida limita el detalle a los canjes validados por ese perfil. Dos LEFT JOIN recuperan los datos del hito o de la experiencia. GROUP BY reúne las filas por mes y servicio; COUNT y SUM calculan credenciales, personas y dinero. El monto conciliado es la suma de monto_abonado. El descuento se muestra como dato de la promoción y ya está reflejado en el abono registrado.
+
+| Cuenta de la semilla | Período programado | Canje esperado | Beneficiarios | Monto |
+| --- | --- | --- | ---: | ---: |
+| Guía 1, perfil 21 | Marzo de 2026 | CRED-2026-0013, experiencia 1 | 2 | Bs. 81,00 |
+| Comercio 5, perfil 45 | Abril de 2026 | CRED-2026-0014, experiencia 5 | 4 | Bs. 204,00 |
+| Guía 2, perfil 22 | Julio de 2026 | CRED-2026-0001, hito 2 | 2 | Bs. 10,00 |
+
+Cada uno de los once perfiles validadores tiene un único canje en la semilla. Para una demostración de dos meses desde la misma sesión harían falta dos canjes adicionales de ese perfil: otro servicio en el primer mes y un tercer canje en un segundo mes.
+
+### Contribución individual · Segunda Entrega
+
+Diego Mirabal desarrolló los reportes REP-07, REP-08 y REP-09 de RutasVenezuela. Implementó consultas parametrizadas en PostgreSQL 17 para medir la recurrencia de incidencias por vía o hito, contar visitas validadas por municipio y franja horaria, y liquidar las credenciales canjeadas por cada guía o comercio. Integró los resultados mediante endpoints de lectura en NestJS y TypeORM, con acceso por rol. En Angular y Tailwind CSS desarrolló las pantallas con filtros, indicadores y tablas agrupadas, y reutilizó el servicio de jsPDF y AutoTable para exportar los mismos datos y totales que consulta el usuario.
