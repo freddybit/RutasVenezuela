@@ -13,6 +13,7 @@ import { ExperienciasModule } from './modules/experiencias/experiencias.module.j
 import { GuiasModule } from './modules/guias/guias.module.js';
 import { HitosModule } from './modules/hitos/hitos.module.js';
 import { IncidenciasModule } from './modules/incidencias/incidencias.module.js';
+import { ParadasModule } from './modules/paradas/paradas.module.js';
 import { PasaporteModule } from './modules/pasaporte/pasaporte.module.js';
 import { RealidadAumentadaModule } from './modules/realidad-aumentada/realidad-aumentada.module.js';
 import { ReportesModule } from './modules/reportes/reportes.module.js';
@@ -39,6 +40,7 @@ import { VisitantesModule } from './modules/visitantes/visitantes.module.js';
     CronogramasModule,
     VisitantesModule,
     ViasModule,
+    ParadasModule,
     PasaporteModule,
     GuiasModule,
     ComerciosModule,

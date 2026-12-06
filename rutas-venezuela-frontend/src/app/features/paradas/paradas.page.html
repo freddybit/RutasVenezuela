@@ -1,0 +1,387 @@
+<section class="space-y-5">
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold text-text">Paradas de transporte</h1>
+    @if (administrador()) {
+      <button class="rounded bg-primary px-4 py-2 text-white" (click)="abrir()">
+        Nueva parada
+      </button>
+    }
+  </header>
+  @if (mensaje()) {
+    <p role="status" class="text-primary">{{ mensaje() }}</p>
+  }
+  @if (errorCatalogo()) {
+    <p role="alert" class="text-danger">
+      {{ errorCatalogo() }}
+      <button type="button" class="underline" (click)="cargarCatalogo()">
+        Reintentar carga de vías y horarios
+      </button>
+    </p>
+  }
+  <fieldset
+    class="flex flex-wrap items-end gap-4 rounded border border-border bg-white p-4 [&_label]:grid [&_label]:gap-1 [&_select]:rounded [&_select]:border [&_select]:border-border [&_select]:p-2"
+  >
+    <legend class="px-1 font-semibold">Filtrar paradas</legend>
+    <label
+      >Modalidad
+      <select [(ngModel)]="filtros.modalidad" (ngModelChange)="cargar({ page: 1 })">
+        <option value="">Todas</option>
+        @for (m of modalidades; track m) {
+          <option [value]="m">{{ m }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Estado
+      <select [(ngModel)]="filtros.estado" (ngModelChange)="cargar({ page: 1 })">
+        <option value="">Todos</option>
+        @for (e of estados; track e) {
+          <option [value]="e">{{ e }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Vía
+      <select [(ngModel)]="filtros.viaId" (ngModelChange)="cargar({ page: 1 })">
+        <option value="">Todas</option>
+        @for (v of catalogo().vias; track v.id) {
+          <option [value]="v.id">{{ v.codigo }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Equipamiento
+      <select [(ngModel)]="filtros.equipamiento" (ngModelChange)="cargar({ page: 1 })">
+        <option value="">Todos</option>
+        @for (e of equipamientos; track e) {
+          <option [value]="e">{{ e }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Accesibilidad
+      <input
+        class="rounded border border-border p-2"
+        placeholder="Ej. rampas"
+        [(ngModel)]="filtros.accesibilidad"
+        (ngModelChange)="cargar({ page: 1 })"
+    /></label>
+  </fieldset>
+  <app-data-table
+    tituloTabla="Paradas de transporte"
+    placeholderBusqueda="Buscar código o nombre…"
+    [datos]="tabla()"
+    [columnas]="columnas"
+    [total]="total()"
+    [page]="consulta.page"
+    [limit]="consulta.limit"
+    [sortBy]="consulta.sortBy"
+    [order]="consulta.order"
+    [busqueda]="consulta.q || ''"
+    [cargando]="cargando()"
+    [error]="error()"
+    [tieneFiltrosActivos]="
+      !!(
+        filtros.modalidad ||
+        filtros.estado ||
+        filtros.viaId ||
+        filtros.equipamiento ||
+        filtros.accesibilidad
+      )
+    "
+    (cambioPaginacion)="cargar($event)"
+    (cambioOrden)="cargar({ page: 1, sortBy: $event.sortBy || 'codigo', order: $event.order })"
+    (cambioBusqueda)="cargar({ page: 1, q: $event })"
+    (limpiarFiltros)="limpiar()"
+    (reintentar)="cargar()"
+  />
+</section>
+<dialog
+  #dialogo
+  aria-labelledby="tituloParada"
+  class="m-auto max-h-[90vh] w-[min(94vw,48rem)] overflow-y-auto rounded-lg border border-border p-6 shadow-xl backdrop:bg-black/40"
+  (cancel)="ocupado() && $event.preventDefault()"
+>
+  <header class="mb-4 flex items-start justify-between gap-3">
+    <h2 id="tituloParada" class="text-xl font-bold">
+      {{
+        vista() === 'eliminar'
+          ? 'Eliminar parada'
+          : vista() === 'formulario'
+            ? detalle()
+              ? 'Editar parada'
+              : 'Nueva parada'
+            : detalle()?.nombre || 'Ficha de parada'
+      }}
+    </h2>
+    <button type="button" class="text-primary" [disabled]="ocupado()" (click)="dialogo.close()">
+      Cerrar
+    </button>
+  </header>
+  @if (errorFicha()) {
+    <p role="alert" class="mb-3 text-danger">{{ errorFicha() }}</p>
+  }
+  @if (vista() === 'formulario') {
+    <form
+      #formParada="ngForm"
+      (ngSubmit)="guardar()"
+      class="space-y-5 [&_legend]:mb-2 [&_legend]:font-semibold [&_input:not([type=checkbox])]:w-full [&_select]:w-full [&_input]:rounded [&_select]:rounded [&_input]:border [&_select]:border [&_input]:border-border [&_select]:border-border [&_input]:p-2 [&_select]:p-2"
+    >
+      <fieldset [disabled]="ocupado()" class="grid gap-3 sm:grid-cols-2">
+        <legend>Datos del terminal</legend>
+        <label
+          >Código oficial <input name="codigo" [(ngModel)]="form.codigo" maxlength="20" required
+        /></label>
+        <label
+          >Nombre de la parada
+          <input name="nombre" [(ngModel)]="form.nombre" maxlength="100" required
+        /></label>
+        <label
+          >Modalidad de transporte
+          <select name="modalidad" [(ngModel)]="form.modalidad">
+            @for (m of modalidades; track m) {
+              <option [value]="m">{{ m }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Estado operativo
+          <select name="estado" [(ngModel)]="form.estado">
+            @for (e of estados; track e) {
+              <option [value]="e">{{ e }}</option>
+            }
+          </select></label
+        >
+        <label class="sm:col-span-2"
+          >Vía física
+          <select name="via" [(ngModel)]="form.viaId" required>
+            <option [ngValue]="null" disabled>Selecciona una vía</option>
+            @for (v of catalogo().vias; track v.id) {
+              @if (v.estado !== 'cierre total' || v.id === detalle()?.viaId) {
+                <option [ngValue]="v.id">{{ v.codigo }} · {{ v.estado }}</option>
+              }
+            }
+          </select></label
+        >
+        <label
+          >Tarifa básica (Bs.)
+          <input
+            name="tarifa"
+            type="number"
+            min="0"
+            max="9999999999.99"
+            step="0.01"
+            [(ngModel)]="form.tarifa"
+        /></label>
+        <label
+          >Frecuencia promedio (min)
+          <input
+            name="frecuencia"
+            type="number"
+            min="1"
+            max="99999"
+            step="1"
+            [(ngModel)]="form.frecuencia"
+        /></label>
+        <label
+          >Capacidad máxima de espera
+          <input
+            name="capacidad"
+            type="number"
+            min="1"
+            max="999999"
+            step="1"
+            [(ngModel)]="form.capacidad"
+        /></label>
+        <label
+          >Nivel de accesibilidad
+          <input name="accesibilidad" maxlength="30" [(ngModel)]="form.accesibilidad"
+        /></label>
+      </fieldset>
+      <fieldset [disabled]="ocupado()" class="grid gap-3 sm:grid-cols-2">
+        <legend>Ubicación geográfica</legend>
+        <label
+          >Latitud
+          <input
+            name="latitud"
+            type="number"
+            min="-90"
+            max="90"
+            step="0.000001"
+            [(ngModel)]="form.latitud"
+            required
+        /></label>
+        <label
+          >Longitud
+          <input
+            name="longitud"
+            type="number"
+            min="-180"
+            max="180"
+            step="0.000001"
+            [(ngModel)]="form.longitud"
+            required
+        /></label>
+        <label
+          >Elevación sobre el nivel del mar (m)
+          <input
+            name="elevacion"
+            type="number"
+            min="-99999.99"
+            max="99999.99"
+            step="0.01"
+            [(ngModel)]="form.elevacion"
+            required
+        /></label>
+        <label
+          >Altura dentro de la estructura (m)
+          <input
+            name="altura"
+            type="number"
+            min="0"
+            max="9999.99"
+            step="0.01"
+            [(ngModel)]="form.altura"
+            required
+        /></label>
+      </fieldset>
+      <fieldset [disabled]="ocupado()" class="grid gap-2 sm:grid-cols-2">
+        <legend>Equipamiento urbano disponible</legend>
+        @for (e of equipamientos; track e) {
+          <label
+            ><input
+              #equipo
+              type="checkbox"
+              [checked]="form.equipamiento.includes(e)"
+              (change)="cambiarEquipo(e, equipo.checked)"
+            />
+            {{ e }}</label
+          >
+        }
+      </fieldset>
+      <fieldset [disabled]="ocupado()">
+        <legend>Horarios oficiales</legend>
+        <p class="mb-2 text-sm text-text-muted">
+          Selecciona al menos un horario de apertura y cierre.
+        </p>
+        <div
+          class="grid max-h-48 gap-2 overflow-y-auto rounded border border-border p-3 sm:grid-cols-2"
+        >
+          @for (h of catalogo().horarios; track h.id) {
+            <label
+              ><input
+                #horario
+                type="checkbox"
+                [checked]="form.horarios.includes(h.id)"
+                (change)="cambiarHorario(h.id, horario.checked)"
+              />
+              {{ h.dia }} · {{ h.apertura.slice(0, 5) }} – {{ h.cierre.slice(0, 5) }}</label
+            >
+          } @empty {
+            <span>Sin horarios disponibles.</span>
+          }
+        </div>
+      </fieldset>
+      @if (errorCatalogo()) {
+        <p role="alert">
+          {{ errorCatalogo() }}
+          <button type="button" class="underline" (click)="cargarCatalogo()">Reintentar</button>
+        </p>
+      }
+      <button
+        class="rounded bg-primary px-4 py-2 text-white disabled:opacity-50"
+        [disabled]="ocupado() || formParada.invalid || !form.horarios.length"
+      >
+        Guardar parada
+      </button>
+    </form>
+  } @else if (detalle(); as p) {
+    @if (vista() === 'eliminar') {
+      <p>¿Eliminar {{ p.nombre }} ({{ p.codigo }}) y su inventario de equipamiento?</p>
+      <button
+        class="mt-4 rounded bg-danger px-3 py-2 text-white"
+        [disabled]="ocupado()"
+        (click)="eliminar(p)"
+      >
+        Confirmar eliminación
+      </button>
+    } @else {
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+        <dt>Código oficial</dt>
+        <dd>{{ p.codigo }}</dd>
+        <dt>Modalidad</dt>
+        <dd>{{ p.modalidad }}</dd>
+        <dt>Estado</dt>
+        <dd>{{ p.estado }}</dd>
+        <dt>Vía</dt>
+        <dd>{{ p.via }}</dd>
+        <dt>Tarifa básica (Bs.)</dt>
+        <dd>{{ p.tarifa ?? 'Sin registrar' }}</dd>
+        <dt>Frecuencia (min)</dt>
+        <dd>{{ p.frecuencia ?? 'Sin registrar' }}</dd>
+        <dt>Aforo máximo</dt>
+        <dd>{{ p.capacidad ?? 'Sin registrar' }}</dd>
+        <dt>Accesibilidad</dt>
+        <dd>{{ p.accesibilidad || 'Sin registrar' }}</dd>
+        <dt>Latitud / longitud</dt>
+        <dd>{{ p.latitud }}, {{ p.longitud }}</dd>
+        <dt>Elevación (m)</dt>
+        <dd>{{ p.elevacion }}</dd>
+        <dt>Altura interna (m)</dt>
+        <dd>{{ p.altura }}</dd>
+      </dl>
+      <div class="mt-5 grid gap-4 sm:grid-cols-2">
+        <section>
+          <h3 class="font-semibold">Inventario de equipamiento</h3>
+          <ul>
+            @for (e of equipamientos; track e) {
+              <li>{{ e }} · {{ p.equipamiento.includes(e) ? 'Registrado' : 'Sin registrar' }}</li>
+            }
+          </ul>
+        </section>
+        <section>
+          <h3 class="font-semibold">Horarios oficiales</h3>
+          <ul>
+            @for (id of p.horarios; track id) {
+              <li>{{ nombreHorario(id) }}</li>
+            }
+          </ul>
+          @if (errorCatalogo()) {
+            <button class="text-primary underline" (click)="cargarCatalogo()">
+              Recargar horarios
+            </button>
+          }
+        </section>
+        <section>
+          <h3 class="font-semibold">Rutas y orden de parada</h3>
+          <ul>
+            @for (r of p.rutas; track $index) {
+              <li>{{ r.nombre }} · posición {{ r.orden }}</li>
+            } @empty {
+              <li>Sin rutas asociadas.</li>
+            }
+          </ul>
+        </section>
+        <section>
+          <h3 class="font-semibold">Hitos cercanos</h3>
+          <ul>
+            @for (h of p.hitos; track $index) {
+              <li>{{ h }}</li>
+            } @empty {
+              <li>Sin hitos asociados.</li>
+            }
+          </ul>
+        </section>
+      </div>
+      @if (administrador()) {
+        <footer class="mt-5 flex gap-4">
+          <button class="rounded bg-primary px-4 py-2 text-white" (click)="editar(p)">
+            Editar parada</button
+          ><button class="text-danger" (click)="vista.set('eliminar')">Eliminar parada</button>
+        </footer>
+      }
+    }
+  } @else if (ocupado()) {
+    <p role="status">Cargando ficha…</p>
+  }
+</dialog>
