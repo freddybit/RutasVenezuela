@@ -6,16 +6,16 @@
   /* Marca */
   --color-primary: #14365D;
   --color-primary-hover: #0E2A4A;
-  --color-primary-soft: #E8EEF6;
   --color-accent: #F2B705;
   --color-accent-text: #8A5A00;
 
   /* Neutros */
-  --color-bg: #F6F7F9;
+  --color-bg: #EDF2F7;
+  --color-primary-soft: #E4EEF9;
   --color-surface: #FFFFFF;
   --color-text: #1F2328;
   --color-text-muted: #5B6470;
-  --color-border: #DDE1E6;
+  --color-border: #D6E0EB;
   --color-border-strong: #8A939E;
   --color-focus: #1A6FD6;
   --color-overlay: rgb(31 35 40 / 0.5);
@@ -55,7 +55,7 @@
   --radius-pill: 999px;
 
   /* Sombras */
-  --shadow-card: 0 1px 2px rgb(31 35 40 / 0.06);
+  --shadow-card: 0 1px 3px rgb(14 42 74 / 0.06), 0 6px 20px rgb(14 42 74 / 0.045);
   --shadow-popover: 0 8px 24px rgb(31 35 40 / 0.16);
   --shadow-modal: 0 16px 48px rgb(31 35 40 / 0.24);
 }

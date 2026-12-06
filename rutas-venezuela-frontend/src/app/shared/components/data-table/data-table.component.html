@@ -1,6 +1,6 @@
-<section class="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
+<section class="bg-surface border border-border rounded-xl shadow-card overflow-hidden">
   @if (mostrarBuscador()) {
-    <div class="p-3 md:p-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="p-3.5 md:px-4 md:py-3 border-b border-border bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="relative w-full sm:max-w-sm" role="search">
         <span
           class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted"
@@ -10,7 +10,7 @@
         </span>
         <input
           type="search"
-          class="w-full h-11 md:h-9 pl-9 pr-9 rounded-md border border-border-strong bg-surface text-sm text-text placeholder:text-text-muted"
+          class="w-full h-11 md:h-9 pl-9 pr-9 rounded-lg border border-border-strong bg-surface text-sm text-text placeholder:text-text-muted focus:border-primary transition-colors"
           [value]="textoBusqueda()"
           [placeholder]="placeholderBusqueda()"
           [attr.aria-label]="placeholderBusqueda()"
@@ -29,7 +29,14 @@
         }
       </div>
 
-      <ng-content select="[accionesTabla]" />
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-primary-soft px-2.5 py-0.5 text-xs font-mono text-primary">
+          <span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+          <span class="font-semibold">{{ total() }}</span>
+          <span>{{ total() === 1 ? 'registro' : 'registros' }}</span>
+        </span>
+        <ng-content select="[accionesTabla]" />
+      </div>
     </div>
   }
 
@@ -38,8 +45,8 @@
       role="alert"
       class="p-6 md:p-8 flex flex-col items-center text-center gap-3 bg-danger-bg/40 border-b border-border"
     >
-      <span class="material-symbols-outlined text-[28px] text-danger" aria-hidden="true">
-        error
+      <span class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-danger-bg text-danger">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">error</span>
       </span>
       <div class="space-y-1">
         <p class="text-sm font-semibold text-danger">No se pudieron cargar los datos</p>
@@ -50,7 +57,8 @@
         class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
         (click)="reintentar.emit()"
       >
-        Reintentar
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
+        <span>Reintentar</span>
       </button>
     </div>
   } @else {
@@ -60,22 +68,30 @@
         <caption class="sr-only">{{ tituloTabla() }}</caption>
         <thead>
           @for (headerGroup of table.getHeaderGroups(); track headerGroup.id) {
-            <tr class="bg-bg border-b border-border">
+            <tr class="bg-gradient-to-r from-[#EBF2FA] to-[#F2F6FB] border-b border-primary/15">
               @for (header of headerGroup.headers; track header.id) {
                 <th
                   scope="col"
                   [attr.aria-sort]="obtenerAriaSort(header)"
-                  class="px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-text-muted whitespace-nowrap"
+                  class="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-primary/80 whitespace-nowrap"
                 >
                   @if (!header.isPlaceholder) {
                     @if (header.column.getCanSort()) {
                       <button
                         type="button"
-                        class="inline-flex items-center gap-1 font-medium uppercase tracking-wide text-text-muted hover:text-text transition-colors"
+                        class="inline-flex items-center gap-1 uppercase tracking-wider transition-colors"
+                        [class.text-primary]="header.column.getIsSorted()"
+                        [class.font-bold]="header.column.getIsSorted()"
+                        [class.text-text-muted]="!header.column.getIsSorted()"
+                        [class.hover:text-text]="!header.column.getIsSorted()"
                         (click)="header.column.toggleSorting()"
                       >
                         <ng-container *flexRenderHeader="header; let valor">{{ valor }}</ng-container>
-                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        <span
+                          class="material-symbols-outlined text-[16px]"
+                          [class.text-primary]="header.column.getIsSorted()"
+                          aria-hidden="true"
+                        >
                           {{ obtenerIconoOrden(header) }}
                         </span>
                       </button>
@@ -106,20 +122,32 @@
                 [attr.colspan]="table.getAllLeafColumns().length || 1"
                 class="px-4 py-12 text-center"
               >
-                <div class="flex flex-col items-center gap-2 text-text-muted">
-                  <span class="material-symbols-outlined text-[28px]" aria-hidden="true">
-                    info
+                <div class="flex flex-col items-center gap-2.5 text-text-muted">
+                  <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+                    <span class="material-symbols-outlined text-[24px]" aria-hidden="true">
+                      {{ hayFiltroOBusqueda() ? 'search_off' : 'inbox' }}
+                    </span>
                   </span>
-                  <p class="text-sm text-text">
-                    {{ hayFiltroOBusqueda() ? mensajeSinResultados() : mensajeVacio() }}
-                  </p>
+                  <div class="space-y-0.5">
+                    <p class="text-sm font-medium text-text">
+                      {{ hayFiltroOBusqueda() ? mensajeSinResultados() : mensajeVacio() }}
+                    </p>
+                    @if (hayFiltroOBusqueda()) {
+                      <p class="text-xs text-text-muted">
+                        Prueba ajustando o limpiando los filtros aplicados.
+                      </p>
+                    }
+                  </div>
                   @if (hayFiltroOBusqueda()) {
                     <button
                       type="button"
-                      class="mt-1 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg transition-colors"
+                      class="mt-1 inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-primary-soft/50 transition-colors"
                       (click)="limpiarFiltros.emit()"
                     >
-                      Limpiar filtros
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        filter_alt_off
+                      </span>
+                      <span>Limpiar filtros</span>
                     </button>
                   }
                 </div>
@@ -127,7 +155,7 @@
             </tr>
           } @else {
             @for (row of table.getRowModel().rows; track row.id) {
-              <tr class="h-12 border-b border-border last:border-b-0 hover:bg-primary-soft/60 transition-colors">
+              <tr class="h-12 border-b border-border/80 last:border-b-0 even:bg-[#F8FAFD] hover:bg-[#EAF2FC]/70 transition-colors">
                 @for (cell of row.getAllCells(); track cell.id) {
                   <td class="px-4 py-3 text-text">
                     <ng-container *flexRenderCell="cell; let valor">{{ valor }}</ng-container>
@@ -150,27 +178,34 @@
           </div>
         }
       } @else if (table.getRowModel().rows.length === 0) {
-        <div class="px-4 py-10 text-center flex flex-col items-center gap-2 text-text-muted">
-          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">info</span>
-          <p class="text-sm text-text">
+        <div class="px-4 py-10 text-center flex flex-col items-center gap-2.5 text-text-muted">
+          <span class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">
+              {{ hayFiltroOBusqueda() ? 'search_off' : 'inbox' }}
+            </span>
+          </span>
+          <p class="text-sm font-medium text-text">
             {{ hayFiltroOBusqueda() ? mensajeSinResultados() : mensajeVacio() }}
           </p>
           @if (hayFiltroOBusqueda()) {
             <button
               type="button"
-              class="mt-1 inline-flex items-center gap-1.5 min-h-11 px-4 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg"
+              class="mt-1 inline-flex items-center gap-1.5 min-h-11 px-4 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg"
               (click)="limpiarFiltros.emit()"
             >
-              Limpiar filtros
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+                filter_alt_off
+              </span>
+              <span>Limpiar filtros</span>
             </button>
           }
         </div>
       } @else {
         @for (row of table.getRowModel().rows; track row.id) {
-          <div class="p-4 space-y-2">
+          <div class="p-4 space-y-2.5 bg-surface">
             @for (cell of row.getAllCells(); track cell.id) {
-              <div class="flex items-start justify-between gap-3 text-sm">
-                <span class="text-xs font-medium uppercase text-text-muted shrink-0">
+              <div class="flex items-start justify-between gap-3 text-sm border-b border-border/40 last:border-b-0 pb-1.5 last:pb-0">
+                <span class="text-[11px] font-semibold uppercase tracking-wide text-text-muted shrink-0">
                   {{ obtenerEtiquetaColumna(cell.column.columnDef.header, cell.column.id) }}
                 </span>
                 <span class="text-right text-text">
@@ -186,7 +221,7 @@
 
   <!-- Paginador en español -->
   <div
-    class="px-4 py-3 bg-surface border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm"
+    class="px-4 py-3 bg-[#F3F6FA] border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm"
   >
     <div class="flex flex-wrap items-center gap-3 text-text-muted">
       <label class="inline-flex items-center gap-2">
@@ -212,7 +247,7 @@
     <nav aria-label="Paginación de tabla" class="flex items-center gap-1">
       <button
         type="button"
-        class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md border border-border-strong bg-surface text-text hover:bg-bg disabled:opacity-40 disabled:pointer-events-none"
+        class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md border border-border-strong bg-surface text-text hover:bg-primary-soft/60 transition-colors disabled:opacity-40 disabled:pointer-events-none"
         aria-label="Página anterior"
         [disabled]="cargando() || page() <= 1"
         (click)="irAPagina(page() - 1)"
@@ -230,10 +265,11 @@
             [class.bg-primary]="item === page()"
             [class.text-white]="item === page()"
             [class.border-primary]="item === page()"
+            [class.font-semibold]="item === page()"
             [class.bg-surface]="item !== page()"
             [class.text-text]="item !== page()"
             [class.border-border-strong]="item !== page()"
-            [class.hover:bg-bg]="item !== page()"
+            [class.hover:bg-primary-soft/60]="item !== page()"
             [attr.aria-current]="item === page() ? 'page' : null"
             [disabled]="cargando()"
             (click)="irAPagina(item)"
@@ -245,7 +281,7 @@
 
       <button
         type="button"
-        class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md border border-border-strong bg-surface text-text hover:bg-bg disabled:opacity-40 disabled:pointer-events-none"
+        class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md border border-border-strong bg-surface text-text hover:bg-primary-soft/60 transition-colors disabled:opacity-40 disabled:pointer-events-none"
         aria-label="Página siguiente"
         [disabled]="cargando() || page() >= totalPaginas()"
         (click)="irAPagina(page() + 1)"

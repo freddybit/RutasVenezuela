@@ -101,9 +101,15 @@ export class CredencialesService {
       const idxActor = params.length;
 
       if (usuario.rol === Rol.GUIA) {
-        condiciones.push(`(cd.id_perfil_valida = $${idxPerfil} OR et.id_guia = $${idxActor})`);
+        // [RR-34] obliga id_perfil_valida IS NULL cuando estado_pase <> 'canjeado':
+        // incluimos credenciales de hitos (cd.id_hito IS NOT NULL) para auditar emitidas, canceladas y vencidas en punto de control.
+        condiciones.push(
+          `(cd.id_perfil_valida = $${idxPerfil} OR et.id_guia = $${idxActor} OR cd.id_hito IS NOT NULL)`,
+        );
       } else {
-        condiciones.push(`(cd.id_perfil_valida = $${idxPerfil} OR et.id_comercio = $${idxActor})`);
+        condiciones.push(
+          `(cd.id_perfil_valida = $${idxPerfil} OR et.id_comercio = $${idxActor} OR cd.id_hito IS NOT NULL)`,
+        );
       }
     } else if (consulta.idVisitante !== undefined) {
       params.push(consulta.idVisitante);
@@ -435,6 +441,26 @@ export class CredencialesService {
 
     if (usuario.rol === Rol.VISITANTE && actual.idVisitante !== usuario.id) {
       throw new ForbiddenException('Solo el visitante titular puede cancelar esta credencial.');
+    }
+
+    if (
+      (usuario.rol === Rol.GUIA || usuario.rol === Rol.COMERCIO) &&
+      actual.idExperienciaTuristica !== null
+    ) {
+      const filasExp = await this.dataSource.query<{ id_guia: string; id_comercio: string }[]>(
+        `SELECT id_guia, id_comercio FROM experiencia_turistica WHERE id_experiencia_turistica = $1 LIMIT 1`,
+        [actual.idExperienciaTuristica],
+      );
+      const exp = filasExp[0];
+      const autorizado =
+        exp !== undefined &&
+        ((usuario.rol === Rol.GUIA && Number(exp.id_guia) === usuario.id) ||
+          (usuario.rol === Rol.COMERCIO && Number(exp.id_comercio) === usuario.id));
+      if (!autorizado) {
+        throw new ForbiddenException(
+          'Solo el guía o comercio titular de la experiencia puede cancelar esta credencial.',
+        );
+      }
     }
 
     if (actual.estadoPase !== 'emitido') {

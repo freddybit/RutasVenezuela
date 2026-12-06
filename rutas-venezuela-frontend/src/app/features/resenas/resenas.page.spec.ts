@@ -102,4 +102,40 @@ describe('ResenasPageComponent', () => {
 
     expect(comp.toastExito()).toContain('RES-2026-0002');
   });
+
+  it('debe ocultar la columna estado para visitante y mostrarla para administrador', () => {
+    authService.establecerSesion({
+      id: 1,
+      idPerfil: 1,
+      rol: 'visitante',
+      nombre: 'Carlos Pérez',
+    });
+
+    const fixtureVis = TestBed.createComponent(ResenasPageComponent);
+    fixtureVis.detectChanges();
+    httpMock.expectOne((r) => r.url === '/api/resenas').flush({
+      data: [],
+      meta: { page: 1, limit: 20, total: 0, totalPages: 0, sortBy: 'fechaEmision', order: 'DESC' },
+    });
+
+    const colsVis = fixtureVis.componentInstance.columnas().map((c) => c.id);
+    expect(colsVis).not.toContain('estado');
+
+    authService.establecerSesion({
+      id: 1,
+      idPerfil: 81,
+      rol: 'administrador',
+      nombre: 'Admin Sistema',
+    });
+
+    const fixtureAdm = TestBed.createComponent(ResenasPageComponent);
+    fixtureAdm.detectChanges();
+    httpMock.expectOne((r) => r.url === '/api/resenas').flush({
+      data: [],
+      meta: { page: 1, limit: 20, total: 0, totalPages: 0, sortBy: 'fechaEmision', order: 'DESC' },
+    });
+
+    const colsAdm = fixtureAdm.componentInstance.columnas().map((c) => c.id);
+    expect(colsAdm).toContain('estado');
+  });
 });

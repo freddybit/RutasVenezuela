@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { formatearDiaSemana } from '../../shared/models/territorio.model';
 import { extraerMensajeErrorHttp } from '../../shared/utils/error-http.util';
+import { obtenerImagenPatrimonio } from '../../shared/utils/patrimonio-imagen.util';
 import { HitoEstadoBadgeComponent } from './components/hito-estado-badge.component';
 import { HitoEstadoModalComponent } from './components/hito-estado-modal.component';
 import {
@@ -53,6 +54,15 @@ export class HitoDetallePageComponent implements OnInit {
   readonly horariosEspeciales = computed(
     () => this.hito()?.horarios.filter((h) => h.diaEspecial) ?? [],
   );
+
+  readonly imagenHero = computed(() => {
+    const actual = this.hito();
+    return obtenerImagenPatrimonio({
+      categorias: actual?.categorias,
+      nombre: actual?.nombre,
+      tipo: 'hito',
+    });
+  });
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {

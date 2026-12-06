@@ -1,7 +1,31 @@
-import { Component, computed, HostListener, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { catchError, forkJoin, of } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { obtenerEtiquetaRol, RolUsuario } from '../models/auth.model';
 import { AuthService } from '../services/auth.service';
+
+export interface ResultadoBuscadorGlobal {
+  readonly tipo: 'modulo' | 'hito' | 'ruta';
+  readonly etiqueta: string;
+  readonly subtitulo: string;
+  readonly ruta: string;
+  readonly icono: string;
+}
+
+interface RespuestaListaLigera {
+  data: { id: number; nombre?: string; nombreRecorrido?: string; municipio?: { nombre: string } | string; estado?: { nombre: string } | string }[];
+}
 
 export interface ItemNavegacion {
   etiqueta: string;
@@ -22,13 +46,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
   {
     titulo: 'GENERAL',
     items: [
-      { etiqueta: 'Vías', ruta: '/vias', icono: 'edit_road', roles: ['ente_publico', 'visitante', 'guia', 'comercio'] },
-      {
-        etiqueta: 'Paradas de transporte',
-        ruta: '/paradas',
-        icono: 'directions_bus',
-        roles: ['ente_publico', 'visitante', 'guia', 'comercio'],
-      },
       {
         etiqueta: 'Inicio',
         ruta: '/',
@@ -152,6 +169,16 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         icono: 'route',
       },
       {
+        etiqueta: 'Vías',
+        ruta: '/vias',
+        icono: 'edit_road',
+      },
+      {
+        etiqueta: 'Paradas de transporte',
+        ruta: '/paradas',
+        icono: 'directions_bus',
+      },
+      {
         etiqueta: 'Guías turísticos',
         ruta: '/guias',
         icono: 'tour',
@@ -182,6 +209,16 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Hitos patrimoniales',
         ruta: '/hitos',
         icono: 'location_on',
+      },
+      {
+        etiqueta: 'Vías',
+        ruta: '/vias',
+        icono: 'edit_road',
+      },
+      {
+        etiqueta: 'Paradas de transporte',
+        ruta: '/paradas',
+        icono: 'directions_bus',
       },
       {
         etiqueta: 'Agenda cultural',
@@ -249,6 +286,12 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     roles: ['guia'],
     items: [
       { etiqueta: 'Itinerarios asignados', ruta: '/rutas', icono: 'route' },
+      { etiqueta: 'Vías', ruta: '/vias', icono: 'edit_road' },
+      {
+        etiqueta: 'Paradas de transporte',
+        ruta: '/paradas',
+        icono: 'directions_bus',
+      },
       {
         etiqueta: 'Validar credencial',
         ruta: '/validar-credencial',
@@ -304,6 +347,16 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Comercios aliados',
         ruta: '/comercios',
         icono: 'storefront',
+      },
+      {
+        etiqueta: 'Vías',
+        ruta: '/vias',
+        icono: 'edit_road',
+      },
+      {
+        etiqueta: 'Paradas de transporte',
+        ruta: '/paradas',
+        icono: 'directions_bus',
       },
     ],
   },
@@ -443,10 +496,23 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
 export class ShellComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly inputBuscadorGlobal =
+    viewChild<ElementRef<HTMLInputElement>>('inputBuscadorGlobal');
+  private temporizadorBusquedaGlobal: ReturnType<typeof setTimeout> | null = null;
 
   readonly sesion = this.authService.sesion;
   readonly estaAutenticado = this.authService.estaAutenticado;
   readonly menuMovilAbierto = signal(false);
+
+  // Paleta rápida global (`Ctrl K`)
+  readonly buscadorGlobalAbierto = signal(false);
+  readonly terminoBusquedaGlobal = signal('');
+  readonly buscandoGlobal = signal(false);
+  readonly resultadosRemotosGlobal = signal<readonly ResultadoBuscadorGlobal[]>([]);
+  readonly indiceActivoGlobal = signal(0);
 
   readonly etiquetaRol = computed(() => obtenerEtiquetaRol(this.authService.rolActual()));
 
@@ -477,11 +543,176 @@ export class ShellComponent {
       .filter((seccion) => seccion.items.length > 0);
   });
 
-  @HostListener('document:keydown.escape')
-  alPresionarEscape(): void {
-    if (this.menuMovilAbierto()) {
-      this.menuMovilAbierto.set(false);
+  readonly resultadosBuscadorGlobal = computed<readonly ResultadoBuscadorGlobal[]>(() => {
+    const termino = this.terminoBusquedaGlobal().trim().toLowerCase();
+    const modulos: ResultadoBuscadorGlobal[] = [];
+    const rutasVistas = new Set<string>();
+
+    for (const seccion of this.seccionesVisibles()) {
+      for (const item of seccion.items) {
+        if (item.deshabilitado || rutasVistas.has(`${item.ruta}|${item.etiqueta}`)) {
+          continue;
+        }
+        const coincide =
+          !termino ||
+          item.etiqueta.toLowerCase().includes(termino) ||
+          seccion.titulo.toLowerCase().includes(termino) ||
+          item.ruta.toLowerCase().includes(termino);
+        if (coincide) {
+          rutasVistas.add(`${item.ruta}|${item.etiqueta}`);
+          modulos.push({
+            tipo: 'modulo',
+            etiqueta: item.etiqueta,
+            subtitulo: seccion.titulo,
+            ruta: item.ruta,
+            icono: item.icono,
+          });
+        }
+      }
     }
+
+    return [...modulos.slice(0, termino ? 6 : 8), ...this.resultadosRemotosGlobal()];
+  });
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.temporizadorBusquedaGlobal !== null) {
+        clearTimeout(this.temporizadorBusquedaGlobal);
+      }
+    });
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  alPresionarTeclaGlobal(evento: KeyboardEvent): void {
+    if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'k') {
+      if (!this.estaAutenticado()) {
+        return;
+      }
+      evento.preventDefault();
+      if (this.buscadorGlobalAbierto()) {
+        this.cerrarBuscadorGlobal();
+      } else {
+        this.abrirBuscadorGlobal();
+      }
+      return;
+    }
+
+    if (evento.key === 'Escape') {
+      if (this.buscadorGlobalAbierto()) {
+        evento.preventDefault();
+        this.cerrarBuscadorGlobal();
+        return;
+      }
+      if (this.menuMovilAbierto()) {
+        this.menuMovilAbierto.set(false);
+      }
+    }
+  }
+
+  abrirBuscadorGlobal(): void {
+    this.buscadorGlobalAbierto.set(true);
+    this.indiceActivoGlobal.set(0);
+    setTimeout(() => {
+      this.inputBuscadorGlobal()?.nativeElement.focus();
+    });
+  }
+
+  cerrarBuscadorGlobal(): void {
+    this.buscadorGlobalAbierto.set(false);
+    this.terminoBusquedaGlobal.set('');
+    this.resultadosRemotosGlobal.set([]);
+    this.buscandoGlobal.set(false);
+    this.indiceActivoGlobal.set(0);
+    if (this.temporizadorBusquedaGlobal !== null) {
+      clearTimeout(this.temporizadorBusquedaGlobal);
+      this.temporizadorBusquedaGlobal = null;
+    }
+  }
+
+  alEscribirBusquedaGlobal(valor: string): void {
+    this.terminoBusquedaGlobal.set(valor);
+    this.indiceActivoGlobal.set(0);
+
+    if (this.temporizadorBusquedaGlobal !== null) {
+      clearTimeout(this.temporizadorBusquedaGlobal);
+    }
+
+    const limpio = valor.trim();
+    if (limpio.length < 2) {
+      this.resultadosRemotosGlobal.set([]);
+      this.buscandoGlobal.set(false);
+      return;
+    }
+
+    this.buscandoGlobal.set(true);
+    this.temporizadorBusquedaGlobal = setTimeout(() => {
+      forkJoin({
+        hitos: this.http
+          .get<RespuestaListaLigera>(`${environment.apiUrl}/hitos`, {
+            params: { q: limpio, limit: '4', page: '1' },
+          })
+          .pipe(catchError(() => of({ data: [] }))),
+        rutas: this.http
+          .get<RespuestaListaLigera>(`${environment.apiUrl}/rutas`, {
+            params: { q: limpio, limit: '4', page: '1' },
+          })
+          .pipe(catchError(() => of({ data: [] }))),
+      }).subscribe({
+        next: ({ hitos, rutas }) => {
+          const lista: ResultadoBuscadorGlobal[] = [
+            ...hitos.data.map((h) => ({
+              tipo: 'hito' as const,
+              etiqueta: h.nombre ?? `Hito #${h.id}`,
+              subtitulo:
+                typeof h.municipio === 'object' && h.municipio
+                  ? `Hito · ${h.municipio.nombre}`
+                  : 'Hito patrimonial',
+              ruta: `/hitos/${h.id}`,
+              icono: 'location_on',
+            })),
+            ...rutas.data.map((r) => ({
+              tipo: 'ruta' as const,
+              etiqueta: r.nombreRecorrido ?? `Ruta #${r.id}`,
+              subtitulo: typeof r.municipio === 'string' ? `Ruta · ${r.municipio}` : 'Ruta turística',
+              ruta: `/rutas/${r.id}`,
+              icono: 'route',
+            })),
+          ];
+          this.resultadosRemotosGlobal.set(lista);
+          this.buscandoGlobal.set(false);
+        },
+        error: () => {
+          this.resultadosRemotosGlobal.set([]);
+          this.buscandoGlobal.set(false);
+        },
+      });
+    }, 250);
+  }
+
+  manejarTecladoBuscadorGlobal(evento: KeyboardEvent): void {
+    const lista = this.resultadosBuscadorGlobal();
+    if (lista.length === 0) {
+      return;
+    }
+    if (evento.key === 'ArrowDown') {
+      evento.preventDefault();
+      this.indiceActivoGlobal.update((idx) => (idx + 1) % lista.length);
+    } else if (evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      this.indiceActivoGlobal.update((idx) => (idx - 1 + lista.length) % lista.length);
+    } else if (evento.key === 'Enter') {
+      evento.preventDefault();
+      const elegido = lista[this.indiceActivoGlobal()] ?? lista[0];
+      if (elegido) {
+        this.seleccionarResultadoGlobal(elegido);
+      }
+    }
+  }
+
+  seleccionarResultadoGlobal(item: ResultadoBuscadorGlobal): void {
+    this.cerrarBuscadorGlobal();
+    this.cerrarMenuMovil();
+    void this.router.navigateByUrl(item.ruta);
   }
 
   alternarMenuMovil(): void {
@@ -493,6 +724,7 @@ export class ShellComponent {
   }
 
   cerrarSesion(): void {
+    this.cerrarBuscadorGlobal();
     this.authService.cerrarSesion();
     this.cerrarMenuMovil();
     void this.router.navigate(['/login']);

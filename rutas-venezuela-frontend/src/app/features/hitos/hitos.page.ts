@@ -17,6 +17,10 @@ import {
   ColumnaTabla,
   DataTableComponent,
 } from '../../shared/components/data-table/data-table.component';
+import {
+  FilterBarComponent,
+  FiltroChipActivo,
+} from '../../shared/components/filter-bar/filter-bar.component';
 import { OrdenDireccion } from '../../shared/models/paginacion.model';
 import {
   EstadoResumen,
@@ -24,7 +28,9 @@ import {
   ParroquiaResumen,
 } from '../../shared/models/territorio.model';
 import { CatalogoTerritorialService } from '../../shared/services/catalogo-territorial.service';
+import { ToastService } from '../../shared/services/toast.service';
 import { extraerMensajeErrorHttp } from '../../shared/utils/error-http.util';
+import { obtenerImagenPatrimonio } from '../../shared/utils/patrimonio-imagen.util';
 import { HitoAccionesCellComponent } from './components/hito-acciones-cell.component';
 import { HitoEstadoBadgeComponent } from './components/hito-estado-badge.component';
 import { HitoEstadoModalComponent } from './components/hito-estado-modal.component';
@@ -45,11 +51,19 @@ import { HitosService } from './services/hitos.service';
 import { UbicacionesService } from './services/ubicaciones.service';
 
 type PestanaHitos = 'hitos' | 'ubicaciones';
+type VistaHitos = 'tabla' | 'galeria';
 
 @Component({
   selector: 'app-hitos-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, DataTableComponent, HitoEstadoModalComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    DataTableComponent,
+    FilterBarComponent,
+    HitoEstadoModalComponent,
+    HitoEstadoBadgeComponent,
+  ],
   templateUrl: './hitos.page.html',
 })
 export class HitosPageComponent implements OnInit {
@@ -59,6 +73,7 @@ export class HitosPageComponent implements OnInit {
   private readonly catalogoService = inject(CatalogoTerritorialService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   private temporizadorToast: ReturnType<typeof setTimeout> | null = null;
@@ -66,6 +81,10 @@ export class HitosPageComponent implements OnInit {
   readonly rolActual = this.authService.rolActual;
   readonly esAdministrador = computed(() => this.rolActual() === 'administrador');
   readonly esEntePublico = computed(() => this.rolActual() === 'ente_publico');
+  readonly vistaHitos = signal<VistaHitos>('tabla');
+  readonly totalPaginasHitos = computed(() =>
+    Math.max(1, Math.ceil(this.total() / Math.max(1, this.limit()))),
+  );
 
   readonly estadosHito = ESTADOS_OPERATIVOS_HITO;
   readonly formatearEstado = formatearEstadoOperativo;
@@ -114,6 +133,53 @@ export class HitosPageComponent implements OnInit {
       this.filtroAcceso() !== '' ||
       (this.esEntePublico() && !this.soloMiCompetencia()),
   );
+
+  readonly chipsFiltrosHitos = computed<readonly FiltroChipActivo[]>(() => {
+    const chips: FiltroChipActivo[] = [];
+    if (this.filtroEstadoId() !== null) {
+      const est = this.estadosCatalogo().find((e) => e.id === this.filtroEstadoId());
+      chips.push({ id: 'estado', etiqueta: 'Estado', valor: est?.nombre ?? `#${this.filtroEstadoId()}` });
+    }
+    if (this.filtroMunicipioId() !== null) {
+      const mun = this.municipiosFiltro().find((m) => m.id === this.filtroMunicipioId());
+      chips.push({
+        id: 'municipio',
+        etiqueta: 'Municipio',
+        valor: mun?.nombre ?? `#${this.filtroMunicipioId()}`,
+      });
+    }
+    if (this.filtroParroquiaId() !== null) {
+      const par = this.parroquiasFiltro().find((p) => p.id === this.filtroParroquiaId());
+      chips.push({
+        id: 'parroquia',
+        etiqueta: 'Parroquia',
+        valor: par?.nombre ?? `#${this.filtroParroquiaId()}`,
+      });
+    }
+    if (this.filtroCategoria()) {
+      chips.push({
+        id: 'categoria',
+        etiqueta: 'Categoría',
+        valor: capitalizarCategoria(this.filtroCategoria()),
+      });
+    }
+    if (this.filtroEstadoOperativo()) {
+      chips.push({
+        id: 'estadoOperativo',
+        etiqueta: 'Estado operativo',
+        valor: formatearEstadoOperativo(this.filtroEstadoOperativo() as EstadoOperativoHito),
+      });
+    }
+    if (this.filtroAcceso() === 'true') {
+      chips.push({ id: 'acceso', etiqueta: 'Acceso', valor: 'Libre acceso' });
+    } else if (this.filtroAcceso() === 'false') {
+      chips.push({ id: 'acceso', etiqueta: 'Acceso', valor: 'Con horario' });
+    }
+    if (this.esEntePublico() && !this.soloMiCompetencia()) {
+      chips.push({ id: 'competencia', etiqueta: 'Alcance', valor: 'Todo el catálogo' });
+    }
+    return chips;
+  });
 
   readonly migasSeccion = computed(() => {
     if (this.esAdministrador()) {
@@ -390,6 +456,14 @@ export class HitosPageComponent implements OnInit {
     this.cargarHitos();
   }
 
+  imagenParaHito(hito: HitoResumen) {
+    return obtenerImagenPatrimonio({
+      categorias: hito.categorias,
+      nombre: hito.nombre,
+      tipo: 'hito',
+    });
+  }
+
   alCambiarOrden(ev: CambioOrdenEvento): void {
     this.sortBy.set(ev.sortBy || 'nombre');
     this.order.set(ev.order);
@@ -474,6 +548,32 @@ export class HitosPageComponent implements OnInit {
     this.page.set(1);
     this.sincronizarUrl();
     this.cargarHitos();
+  }
+
+  removerChipFiltroHito(id: string): void {
+    switch (id) {
+      case 'estado':
+        this.alCambiarEstadoTerritorial('');
+        return;
+      case 'municipio':
+        this.alCambiarMunicipioFiltro('');
+        return;
+      case 'parroquia':
+        this.alCambiarParroquiaFiltro('');
+        return;
+      case 'categoria':
+        this.alCambiarCategoriaFiltro('');
+        return;
+      case 'estadoOperativo':
+        this.alCambiarEstadoOperativoFiltro('');
+        return;
+      case 'acceso':
+        this.alCambiarAccesoFiltro('');
+        return;
+      case 'competencia':
+        this.alCambiarSoloMiCompetencia(true);
+        return;
+    }
   }
 
   limpiarFiltrosHitos(): void {
@@ -767,6 +867,7 @@ export class HitosPageComponent implements OnInit {
 
   private mostrarToast(mensaje: string): void {
     this.toastExito.set(mensaje);
+    this.toastService.exito(mensaje);
     if (this.temporizadorToast) clearTimeout(this.temporizadorToast);
     this.temporizadorToast = setTimeout(() => this.toastExito.set(null), 5000);
   }

@@ -40,6 +40,12 @@ describe('CredencialesController', () => {
     ]);
     expect(rolesDe('verificarPorCodigo')).toEqual([Rol.GUIA, Rol.COMERCIO, Rol.ADMINISTRADOR]);
     expect(rolesDe('canjearPorCodigo')).toEqual([Rol.GUIA, Rol.COMERCIO]);
+    expect(rolesDe('cancelarCredencial')).toEqual([
+      Rol.VISITANTE,
+      Rol.GUIA,
+      Rol.COMERCIO,
+      Rol.ADMINISTRADOR,
+    ]);
     expect(rolesDe('marcarVencida')).toEqual([Rol.ADMINISTRADOR]);
   });
 

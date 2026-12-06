@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
+import { CodigoQrSvgComponent } from '../../shared/components/codigo-qr-svg/codigo-qr-svg.component';
 import {
   CambioOrdenEvento,
   CambioPaginacionEvento,
@@ -9,9 +10,12 @@ import {
   DataTableComponent,
 } from '../../shared/components/data-table/data-table.component';
 import { OrdenDireccion } from '../../shared/models/paginacion.model';
+import { ToastService } from '../../shared/services/toast.service';
 import { extraerMensajeErrorHttp } from '../../shared/utils/error-http.util';
 import {
   CredencialItem,
+  ESTADOS_PASE,
+  EstadoPase,
   VerificacionCredencialRespuesta,
 } from './models/credencial.model';
 import { CredencialesService } from './services/credenciales.service';
@@ -19,17 +23,27 @@ import { CredencialesService } from './services/credenciales.service';
 @Component({
   selector: 'app-validar-credencial-page',
   standalone: true,
-  imports: [DatePipe, FormsModule, DataTableComponent],
+  imports: [DatePipe, FormsModule, DataTableComponent, CodigoQrSvgComponent],
   templateUrl: './validar-credencial.page.html',
 })
 export class ValidarCredencialPageComponent implements OnInit {
   private readonly credencialesService = inject(CredencialesService);
   private readonly authService = inject(AuthService);
+  private readonly toastService = inject(ToastService);
 
   readonly rolActual = this.authService.rolActual;
+  readonly estadosPase = ESTADOS_PASE;
   readonly puedeEjecutarCanje = computed(
     () => this.rolActual() === 'guia' || this.rolActual() === 'comercio',
   );
+  readonly puedeCancelarEmitida = computed(() => {
+    const res = this.resultado();
+    const rol = this.rolActual();
+    if (!res || res.credencial.estadoPase !== 'emitido') {
+      return false;
+    }
+    return rol === 'guia' || rol === 'comercio' || rol === 'administrador';
+  });
 
   // Buscador de verificación ([REQ-17], [REQ-29])
   readonly codigoBusqueda = signal('');
@@ -37,10 +51,12 @@ export class ValidarCredencialPageComponent implements OnInit {
   readonly errorVerificacion = signal<string | null>(null);
   readonly resultado = signal<VerificacionCredencialRespuesta | null>(null);
 
-  // Canje en punto de control
+  // Canje y cancelación en punto de control
   readonly usarFechaPersonalizada = signal(false);
   readonly fechaHoraCanjeManual = signal('');
   readonly canjeando = signal(false);
+  readonly confirmandoCancelacion = signal(false);
+  readonly cancelando = signal(false);
   readonly errorCanje = signal<string | null>(null);
   readonly toastExito = signal<string | null>(null);
 
@@ -52,6 +68,7 @@ export class ValidarCredencialPageComponent implements OnInit {
   readonly sortBy = signal('fechaCredencial');
   readonly order = signal<OrdenDireccion>('DESC');
   readonly q = signal('');
+  readonly filtroEstadoHistorial = signal<EstadoPase | ''>('');
   readonly cargandoHistorial = signal(false);
   readonly errorHistorial = signal<string | null>(null);
 
@@ -115,6 +132,7 @@ export class ValidarCredencialPageComponent implements OnInit {
     this.errorVerificacion.set(null);
     this.errorCanje.set(null);
     this.toastExito.set(null);
+    this.confirmandoCancelacion.set(false);
 
     this.credencialesService.verificarPorCodigo(limpio).subscribe({
       next: (res) => {
@@ -154,15 +172,16 @@ export class ValidarCredencialPageComponent implements OnInit {
       .subscribe({
         next: (canjeada) => {
           this.canjeando.set(false);
+          this.confirmandoCancelacion.set(false);
           this.resultado.set({
             ...actual,
             credencial: canjeada,
             puedeCanjear: false,
             motivoBloqueo: 'La credencial fue canjeada satisfactoriamente.',
           });
-          this.toastExito.set(
-            `Credencial ${canjeada.codigoCredencial} canjeada con éxito en punto de control.`,
-          );
+          const msg = `Credencial ${canjeada.codigoCredencial} canjeada con éxito en punto de control.`;
+          this.toastExito.set(msg);
+          this.toastService.exito(msg);
           this.cargarHistorial();
         },
         error: (err) => {
@@ -172,6 +191,41 @@ export class ValidarCredencialPageComponent implements OnInit {
           );
         },
       });
+  }
+
+  cancelarCredencialVerificada(): void {
+    const actual = this.resultado();
+    if (!actual || actual.credencial.estadoPase !== 'emitido' || this.cancelando()) {
+      return;
+    }
+
+    this.cancelando.set(true);
+    this.errorCanje.set(null);
+
+    this.credencialesService.cancelarCredencial(actual.credencial.id).subscribe({
+      next: (cancelada) => {
+        this.cancelando.set(false);
+        this.confirmandoCancelacion.set(false);
+        this.resultado.set({
+          ...actual,
+          credencial: cancelada,
+          puedeCanjear: false,
+          motivoBloqueo:
+            'Credencial cancelada en punto de control por restricción de fecha u horario ([RR-36]).',
+        });
+        const msg = `Credencial ${cancelada.codigoCredencial} cancelada correctamente.`;
+        this.toastExito.set(msg);
+        this.toastService.exito(msg);
+        this.cargarHistorial();
+      },
+      error: (err) => {
+        this.cancelando.set(false);
+        this.confirmandoCancelacion.set(false);
+        this.errorCanje.set(
+          extraerMensajeErrorHttp(err, 'No se pudo cancelar la credencial verificada.'),
+        );
+      },
+    });
   }
 
   cargarHistorial(): void {
@@ -185,6 +239,7 @@ export class ValidarCredencialPageComponent implements OnInit {
         sortBy: this.sortBy(),
         order: this.order(),
         q: this.q(),
+        estadoPase: this.filtroEstadoHistorial(),
       })
       .subscribe({
         next: (res) => {
@@ -216,6 +271,12 @@ export class ValidarCredencialPageComponent implements OnInit {
 
   alBuscarHistorial(q: string): void {
     this.q.set(q);
+    this.page.set(1);
+    this.cargarHistorial();
+  }
+
+  alCambiarEstadoHistorial(estado: EstadoPase | ''): void {
+    this.filtroEstadoHistorial.set(estado);
     this.page.set(1);
     this.cargarHistorial();
   }

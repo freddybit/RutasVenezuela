@@ -1,33 +1,41 @@
 <div class="space-y-6">
-  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-      <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
-        {{ esAdministrador() ? 'Movilidad / Rutas fijas' : 'Explorar / Circuitos turísticos' }}
-      </p>
-      <h1 class="text-2xl font-bold text-text mt-0.5">{{ tituloPagina() }}</h1>
-    </div>
+  <div class="relative overflow-hidden rounded-2xl border border-primary/20 bg-primary text-white shadow-card">
+    <img
+      src="/images/patrimonio/ruta.jpg"
+      alt="Recorrido por calle colonial venezolana"
+      class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+    />
+    <div class="absolute inset-0 bg-gradient-to-r from-[#0B223C]/95 via-[#14365D]/90 to-[#14365D]/75" aria-hidden="true"></div>
+    <div class="relative z-10 p-5 sm:p-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs font-mono font-semibold uppercase tracking-wider text-accent">
+          {{ esAdministrador() ? 'Movilidad / Rutas fijas' : 'Explorar / Circuitos turísticos' }}
+        </p>
+        <h1 class="text-2xl font-bold text-white mt-0.5">{{ tituloPagina() }}</h1>
+      </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      @if (puedeVerReporteCobertura()) {
-        <a
-          routerLink="/reportes/cobertura-rutas"
-          class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md border border-border bg-surface px-3.5 py-1.5 text-sm font-medium text-text hover:bg-bg"
-        >
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
-          <span>Reporte cobertura</span>
-        </a>
-      }
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        @if (puedeVerReporteCobertura()) {
+          <a
+            routerLink="/reportes/cobertura-rutas"
+            class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-white/20 transition-colors"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+            <span>Reporte cobertura</span>
+          </a>
+        }
 
-      @if (puedeCrear()) {
-        <button
-          type="button"
-          (click)="abrirModalNueva()"
-          class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover px-3.5 py-1.5 text-sm font-medium text-white"
-        >
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_road</span>
-          <span>{{ esAdministrador() ? '+ Nueva ruta fija' : '+ Crear ruta personalizada' }}</span>
-        </button>
-      }
+        @if (puedeCrear()) {
+          <button
+            type="button"
+            (click)="abrirModalNueva()"
+            class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-lg bg-accent hover:brightness-95 px-4 py-1.5 text-sm font-bold text-primary transition-all shadow-sm"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_road</span>
+            <span>{{ esAdministrador() ? '+ Nueva ruta fija' : '+ Crear ruta personalizada' }}</span>
+          </button>
+        }
+      </div>
     </div>
   </div>
 
@@ -41,9 +49,13 @@
     </div>
   }
 
-  <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-4">
+  <section class="rounded-xl border border-border bg-surface p-5 shadow-card space-y-4">
     <!-- Filtros avanzados en servidor -->
-    <div class="flex flex-wrap items-center gap-2.5">
+    <app-filter-bar
+      [chips]="chipsFiltros()"
+      (removerChip)="removerChipFiltro($event)"
+      (limpiarTodo)="limpiarFiltros()"
+    >
       <select
         aria-label="Filtrar por estado"
         [ngModel]="filtroEstadoId() ?? ''"
@@ -59,8 +71,9 @@
       <select
         aria-label="Filtrar por municipio"
         [ngModel]="filtroMunicipioId() ?? ''"
+        [disabled]="municipiosFiltro().length === 0"
         (ngModelChange)="filtroMunicipioId.set($event ? +$event : null); page.set(1); cargarRutas()"
-        class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
+        class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text disabled:opacity-50"
       >
         <option value="">Todos los municipios</option>
         @for (m of municipiosFiltro(); track m.id) {
@@ -98,8 +111,10 @@
         (ngModelChange)="filtroTipo.set($event); page.set(1); cargarRutas()"
         class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
       >
-        <option value="">Fijas y dinámicas</option>
-        <option value="fija">Solo fijas</option>
+        @if (!soloMias()) {
+          <option value="">Fijas y dinámicas</option>
+          <option value="fija">Solo fijas</option>
+        }
         <option value="dinamica">Solo dinámicas</option>
       </select>
 
@@ -131,7 +146,7 @@
           <input
             type="checkbox"
             [ngModel]="soloMias()"
-            (ngModelChange)="soloMias.set($event); page.set(1); cargarRutas()"
+            (ngModelChange)="alCambiarSoloMias($event)"
             class="rounded border-border-strong"
           />
           <span>Mis rutas creadas</span>
@@ -149,28 +164,149 @@
           <span>Mis itinerarios asignados</span>
         </label>
       }
+    </app-filter-bar>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="text-xs text-text-muted">
+        <span class="font-mono font-semibold text-text">{{ total() }}</span> rutas en catálogo
+      </p>
+
+      <div class="inline-flex rounded-lg border border-border bg-bg/60 p-0.5" role="group" aria-label="Modo de visualización de rutas">
+        <button
+          type="button"
+          (click)="vistaRutas.set('tabla')"
+          [class]="
+            vistaRutas() === 'tabla'
+              ? 'inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1 text-xs font-semibold text-white'
+              : 'inline-flex items-center gap-1 rounded-md px-3 py-1 text-xs font-medium text-text-muted hover:text-text'
+          "
+        >
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">table_rows</span>
+          <span>Tabla</span>
+        </button>
+        <button
+          type="button"
+          (click)="vistaRutas.set('galeria')"
+          [class]="
+            vistaRutas() === 'galeria'
+              ? 'inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1 text-xs font-semibold text-white'
+              : 'inline-flex items-center gap-1 rounded-md px-3 py-1 text-xs font-medium text-text-muted hover:text-text'
+          "
+        >
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">grid_view</span>
+          <span>Galería visual</span>
+        </button>
+      </div>
     </div>
 
-    <app-data-table
-      [datos]="rutas()"
-      [columnas]="columnas"
-      tituloTabla="Catálogo de rutas turísticas"
-      [total]="total()"
-      [page]="page()"
-      [limit]="limit()"
-      [sortBy]="sortBy()"
-      [order]="order()"
-      [busqueda]="q()"
-      placeholderBusqueda="Buscar por nombre de ruta, municipio, estado o hito…"
-      [cargando]="cargando()"
-      [error]="errorTabla()"
-      [tieneFiltrosActivos]="tieneFiltrosActivos()"
-      (cambioPaginacion)="alCambiarPaginacion($event)"
-      (cambioOrden)="alCambiarOrden($event)"
-      (cambioBusqueda)="alBuscar($event)"
-      (limpiarFiltros)="limpiarFiltros()"
-      (reintentar)="cargarRutas()"
-    />
+    @if (vistaRutas() === 'tabla') {
+      <app-data-table
+        [datos]="rutas()"
+        [columnas]="columnas"
+        tituloTabla="Catálogo de rutas turísticas"
+        [total]="total()"
+        [page]="page()"
+        [limit]="limit()"
+        [sortBy]="sortBy()"
+        [order]="order()"
+        [busqueda]="q()"
+        placeholderBusqueda="Buscar por nombre de ruta, municipio, estado o hito…"
+        [cargando]="cargando()"
+        [error]="errorTabla()"
+        [tieneFiltrosActivos]="tieneFiltrosActivos()"
+        (cambioPaginacion)="alCambiarPaginacion($event)"
+        (cambioOrden)="alCambiarOrden($event)"
+        (cambioBusqueda)="alBuscar($event)"
+        (limpiarFiltros)="limpiarFiltros()"
+        (reintentar)="cargarRutas()"
+      />
+    } @else {
+      @if (cargando()) {
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+            <div class="h-64 rounded-xl border border-border bg-bg animate-pulse"></div>
+          }
+        </div>
+      } @else if (rutas().length === 0) {
+        <div class="rounded-xl border border-border bg-bg/40 p-10 text-center text-sm text-text-muted">
+          No hay rutas turísticas que coincidan con los filtros actuales.
+        </div>
+      } @else {
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          @for (r of rutas(); track r.id) {
+            @let img = imagenParaRuta(r);
+            <article class="rv-card-hover overflow-hidden rounded-xl border border-border bg-surface shadow-card flex flex-col">
+              <a [routerLink]="['/rutas', r.id]" class="relative h-40 w-full overflow-hidden bg-bg block">
+                <img
+                  [src]="img.src"
+                  [alt]="r.nombreRecorrido + ' — ' + img.alt"
+                  class="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                />
+                <span class="absolute top-2.5 left-2.5 rounded-full bg-surface/90 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-semibold text-primary capitalize">
+                  {{ r.esFija ? 'Ruta fija' : 'Personalizada' }} · {{ r.nivelDificultad }}
+                </span>
+              </a>
+
+              <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <a [routerLink]="['/rutas', r.id]" class="text-sm font-bold text-text hover:text-primary line-clamp-2">
+                      {{ r.nombreRecorrido }}
+                    </a>
+                    @if (esVisitante()) {
+                      <button
+                        type="button"
+                        (click)="alternarFavorita(r)"
+                        [attr.aria-label]="r.esFavorita ? 'Quitar de favoritas' : 'Guardar en favoritas'"
+                        class="shrink-0 rounded-full p-1 text-text-muted hover:bg-primary-soft"
+                      >
+                        <span class="material-symbols-outlined text-[18px]" [class.text-accent]="r.esFavorita" aria-hidden="true">
+                          {{ r.esFavorita ? 'star' : 'star_outline' }}
+                        </span>
+                      </button>
+                    }
+                  </div>
+                  <p class="text-xs text-text-muted">{{ r.municipio }}, {{ r.estado }}</p>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-border text-xs">
+                  <span class="font-mono text-text-muted">
+                    {{ r.duracion.toFixed(1) }} h · {{ r.totalHitos }} hitos
+                  </span>
+                  <a [routerLink]="['/rutas', r.id]" class="font-semibold text-primary hover:underline">
+                    Ver ruta e itinerario →
+                  </a>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+
+        <div class="flex items-center justify-between rounded-xl border border-border bg-bg/40 px-4 py-2.5 text-xs">
+          <span class="font-mono text-text-muted">
+            Página {{ page() }} de {{ totalPaginasRutas() }} ({{ total() }} rutas)
+          </span>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              [disabled]="page() <= 1"
+              (click)="alCambiarPaginacion({ page: page() - 1, limit: limit() })"
+              class="min-h-8 rounded-md border border-border bg-surface px-3 font-medium text-text hover:bg-bg disabled:opacity-40"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              [disabled]="page() >= totalPaginasRutas()"
+              (click)="alCambiarPaginacion({ page: page() + 1, limit: limit() })"
+              class="min-h-8 rounded-md border border-border bg-surface px-3 font-medium text-text hover:bg-bg disabled:opacity-40"
+            >
+              Siguiente
+            </button>
+          </div>
+        </div>
+      }
+    }
   </section>
 
   <!-- MODAL CONSTRUCTOR DE RUTA -->

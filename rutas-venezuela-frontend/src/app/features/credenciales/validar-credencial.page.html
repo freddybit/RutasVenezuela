@@ -1,15 +1,23 @@
-<div class="space-y-6">
-  <div>
-    <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
-      Punto de control / Verificación ([REQ-17], [REQ-29])
-    </p>
-    <h1 class="text-2xl font-bold text-text mt-0.5">Validar y Canjear Credencial Digital</h1>
+<div class="space-y-6 rv-fade-in">
+  <div class="relative overflow-hidden rounded-2xl border border-primary/20 bg-primary text-white shadow-card">
+    <img
+      src="/images/patrimonio/religioso.jpg"
+      alt="Catedral colonial venezolana"
+      class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+    />
+    <div class="absolute inset-0 bg-gradient-to-r from-[#0B223C]/95 via-[#14365D]/90 to-[#14365D]/75" aria-hidden="true"></div>
+    <div class="relative z-10 p-5 sm:p-6">
+      <p class="text-xs font-mono font-semibold uppercase tracking-wider text-accent">
+        Punto de control / Verificación ([REQ-17], [REQ-29])
+      </p>
+      <h1 class="text-2xl font-bold text-white mt-0.5">Validar y Canjear Credencial Digital</h1>
+    </div>
   </div>
 
   @if (toastExito(); as toast) {
     <div
       role="status"
-      class="flex items-center gap-2 rounded-md border border-success/30 bg-success-bg px-4 py-3 text-sm text-success"
+      class="flex items-center gap-2 rounded-lg border border-success/30 bg-success-bg px-4 py-3 text-sm text-success"
     >
       <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
       <span>{{ toast }}</span>
@@ -17,7 +25,7 @@
   }
 
   <!-- Verificador en tiempo real -->
-  <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-4">
+  <section class="rounded-xl border border-border bg-surface p-5 shadow-card space-y-5">
     <form
       (ngSubmit)="verificarCodigo()"
       class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end"
@@ -33,13 +41,13 @@
           [ngModel]="codigoBusqueda()"
           (ngModelChange)="codigoBusqueda.set($event)"
           placeholder="Ej. CRED-2026-0001"
-          class="w-full min-h-10 rounded-md border border-border-strong bg-surface px-3 font-mono text-sm uppercase"
+          class="w-full min-h-11 md:min-h-10 rounded-lg border border-border-strong bg-surface px-3.5 font-mono text-sm uppercase"
         />
       </div>
       <button
         type="submit"
         [disabled]="verificando()"
-        class="min-h-10 inline-flex items-center justify-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 px-4 text-sm font-medium text-white"
+        class="min-h-11 md:min-h-10 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-60 px-5 text-sm font-semibold text-white transition-colors shadow-xs"
       >
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_scanner</span>
         <span>{{ verificando() ? 'Verificando…' : 'Verificar código' }}</span>
@@ -47,57 +55,67 @@
     </form>
 
     @if (errorVerificacion(); as errVer) {
-      <div role="alert" class="rounded-md border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger">
+      <div role="alert" class="rounded-lg border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger">
         {{ errVer }}
       </div>
     }
 
     @if (resultado(); as res) {
+      <!-- Tarjeta tipo pase electrónico -->
       <div
         [class]="
           res.puedeCanjear
-            ? 'rounded-lg border-2 border-success/40 bg-success-bg/30 p-5 space-y-4'
+            ? 'rv-fade-in rounded-xl border-2 border-success/45 bg-success-bg/25 p-5 space-y-4'
             : res.credencial.estadoPase === 'canjeado'
-              ? 'rounded-lg border-2 border-warning/40 bg-warning-bg/30 p-5 space-y-4'
-              : 'rounded-lg border-2 border-danger/30 bg-danger-bg/30 p-5 space-y-4'
+              ? 'rv-fade-in rounded-xl border-2 border-warning/45 bg-warning-bg/25 p-5 space-y-4'
+              : 'rv-fade-in rounded-xl border-2 border-danger/35 bg-danger-bg/25 p-5 space-y-4'
         "
       >
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p class="font-mono text-lg font-bold text-text">{{ res.credencial.codigoCredencial }}</p>
-            <p class="text-xs text-text-muted">
-              {{
-                res.credencial.tipoDestino === 'hito'
-                  ? 'Hito pagado: ' + (res.credencial.nombreHito ?? '')
-                  : 'Experiencia promocional: ' + (res.credencial.tituloExperiencia ?? '')
-              }}
-            </p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <app-codigo-qr-svg [codigo]="res.credencial.codigoCredencial" [tamano]="72" />
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="font-mono text-lg font-bold text-text">
+                  {{ res.credencial.codigoCredencial }}
+                </p>
+                <span
+                  [class]="
+                    res.puedeCanjear
+                      ? 'inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-bold text-success border border-success/30'
+                      : 'inline-flex items-center gap-1 rounded-full bg-danger-bg px-2.5 py-0.5 text-xs font-bold text-danger uppercase border border-danger/30'
+                  "
+                >
+                  {{ res.puedeCanjear ? 'Válida para canje' : res.credencial.estadoPase }}
+                </span>
+              </div>
+              <p class="text-sm font-medium text-text">
+                {{
+                  res.credencial.tipoDestino === 'hito'
+                    ? 'Hito pagado: ' + (res.credencial.nombreHito ?? '')
+                    : 'Experiencia promocional: ' + (res.credencial.tituloExperiencia ?? '')
+                }}
+              </p>
+              <p class="text-xs text-text-muted font-mono">
+                Monto abonado: ${{ res.credencial.montoAbonado.toFixed(2) }} ·
+                {{ res.credencial.cantidadBeneficiarios }} beneficiario(s)
+              </p>
+            </div>
           </div>
-
-          <span
-            [class]="
-              res.puedeCanjear
-                ? 'rounded-full bg-success-bg px-3 py-1 text-xs font-bold text-success'
-                : 'rounded-full bg-danger-bg px-3 py-1 text-xs font-bold text-danger uppercase'
-            "
-          >
-            {{ res.puedeCanjear ? 'Válida para canje' : res.credencial.estadoPase }}
-          </span>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div class="rounded-md border border-border bg-surface p-3.5 space-y-1.5">
+          <div class="rounded-lg border border-border bg-surface p-4 space-y-1.5">
             <p class="font-semibold text-text">Titular y accesibilidad</p>
-            <p class="text-text">
+            <p class="text-text text-sm font-medium">
               {{ res.titular.nombres }} {{ res.titular.apellidos }}
-              <span class="font-mono text-text-muted">({{ res.titular.cedulaPasaporte }})</span>
+              <span class="font-mono text-xs text-text-muted">({{ res.titular.cedulaPasaporte }})</span>
             </p>
             <p class="text-text-muted">
               Programada:
-              <span class="font-mono text-text">
+              <span class="font-mono text-text font-medium">
                 {{ res.credencial.fechaCredencial | date: 'dd/MM/yyyy' : 'UTC' }} · {{ res.credencial.horaCredencial }}
               </span>
-              · {{ res.credencial.cantidadBeneficiarios }} beneficiario(s)
             </p>
             <p class="flex items-center gap-1.5 text-primary font-medium pt-1">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">accessible</span>
@@ -105,7 +123,7 @@
             </p>
           </div>
 
-          <div class="rounded-md border border-border bg-surface p-3.5 space-y-1.5">
+          <div class="rounded-lg border border-border bg-surface p-4 space-y-1.5">
             @if (res.credencial.tipoDestino === 'hito') {
               <p class="font-semibold text-text">Horarios autorizados del hito ([RR-36])</p>
               @if (res.horariosHito.length === 0) {
@@ -129,7 +147,7 @@
         </div>
 
         @if (res.promocionesVigentes.length > 0) {
-          <div class="rounded-md border border-border bg-surface p-3.5 space-y-2 text-xs">
+          <div class="rounded-lg border border-border bg-surface p-4 space-y-2 text-xs">
             <p class="font-semibold text-text">Promociones vigentes asociadas ([REQ-29])</p>
             <ul class="space-y-1">
               @for (promo of res.promocionesVigentes; track promo.idExperiencia) {
@@ -148,51 +166,112 @@
         }
 
         @if (errorCanje(); as errC) {
-          <div role="alert" class="rounded-md bg-danger-bg px-3 py-2 text-xs text-danger">
+          <div role="alert" class="rounded-lg border border-danger/30 bg-danger-bg px-3.5 py-2.5 text-xs text-danger">
             {{ errC }}
           </div>
         }
 
         @if (res.motivoBloqueo) {
-          <p class="text-xs font-medium text-danger">{{ res.motivoBloqueo }}</p>
+          <p class="text-xs font-semibold text-danger">{{ res.motivoBloqueo }}</p>
         }
 
-        @if (res.puedeCanjear && puedeEjecutarCanje()) {
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-border">
-            <div class="space-y-1.5">
-              <label class="inline-flex items-center gap-2 text-xs text-text cursor-pointer">
-                <input
-                  type="checkbox"
-                  [ngModel]="usarFechaPersonalizada()"
-                  (ngModelChange)="usarFechaPersonalizada.set($event)"
-                  class="rounded border-border-strong"
-                />
-                <span>Ajustar fecha/hora de canje para prueba en fecha programada</span>
-              </label>
+        <!-- Acciones: Canjear o Cancelar pase emitido bloqueado por [RR-36] -->
+        @if ((res.puedeCanjear && puedeEjecutarCanje()) || puedeCancelarEmitida()) {
+          <div class="flex flex-col gap-3 pt-3 border-t border-border">
+            @if (res.puedeCanjear && puedeEjecutarCanje()) {
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1.5">
+                  <label class="inline-flex items-center gap-2 text-xs text-text cursor-pointer">
+                    <input
+                      type="checkbox"
+                      [ngModel]="usarFechaPersonalizada()"
+                      (ngModelChange)="usarFechaPersonalizada.set($event)"
+                      class="rounded border-border-strong"
+                    />
+                    <span>Ajustar fecha/hora de canje para prueba en fecha programada</span>
+                  </label>
 
-              @if (usarFechaPersonalizada()) {
-                <div>
-                  <label for="validar-fecha-manual" class="sr-only">Fecha y hora manual de canje</label>
-                  <input
-                    id="validar-fecha-manual"
-                    type="datetime-local"
-                    [ngModel]="fechaHoraCanjeManual()"
-                    (ngModelChange)="fechaHoraCanjeManual.set($event)"
-                    class="min-h-8 rounded-md border border-border-strong bg-surface px-2.5 font-mono text-xs"
-                  />
+                  @if (usarFechaPersonalizada()) {
+                    <div>
+                      <label for="validar-fecha-manual" class="sr-only">Fecha y hora manual de canje</label>
+                      <input
+                        id="validar-fecha-manual"
+                        type="datetime-local"
+                        [ngModel]="fechaHoraCanjeManual()"
+                        (ngModelChange)="fechaHoraCanjeManual.set($event)"
+                        class="min-h-8 rounded-md border border-border-strong bg-surface px-2.5 font-mono text-xs"
+                      />
+                    </div>
+                  }
                 </div>
-              }
-            </div>
 
-            <button
-              type="button"
-              (click)="confirmarCanje()"
-              [disabled]="canjeando()"
-              class="min-h-10 inline-flex items-center justify-center gap-1.5 rounded-md bg-success hover:brightness-95 disabled:opacity-60 px-5 text-sm font-semibold text-white"
-            >
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span>
-              <span>{{ canjeando() ? 'Canjeando…' : 'Confirmar canje' }}</span>
-            </button>
+                <div class="flex flex-wrap items-center gap-2">
+                  @if (puedeCancelarEmitida() && !confirmandoCancelacion()) {
+                    <button
+                      type="button"
+                      (click)="confirmandoCancelacion.set(true)"
+                      class="min-h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border border-danger/40 bg-surface hover:bg-danger-bg px-4 text-xs font-semibold text-danger transition-colors"
+                    >
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">cancel</span>
+                      <span>Cancelar credencial</span>
+                    </button>
+                  }
+
+                  <button
+                    type="button"
+                    (click)="confirmarCanje()"
+                    [disabled]="canjeando()"
+                    class="min-h-10 inline-flex items-center justify-center gap-1.5 rounded-lg bg-success hover:brightness-95 disabled:opacity-60 px-5 text-sm font-semibold text-white transition-all"
+                  >
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span>
+                    <span>{{ canjeando() ? 'Canjeando…' : 'Confirmar canje' }}</span>
+                  </button>
+                </div>
+              </div>
+            } @else if (puedeCancelarEmitida() && !confirmandoCancelacion()) {
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-text-muted">
+                  Si el horario o fecha del hito impide validar este pase emitido (`[RR-36]`), puedes cancelarlo lógicamente aquí.
+                </p>
+                <button
+                  type="button"
+                  (click)="confirmandoCancelacion.set(true)"
+                  class="min-h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border border-danger/40 bg-surface hover:bg-danger-bg px-4 text-xs font-semibold text-danger transition-colors"
+                >
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">cancel</span>
+                  <span>Cancelar credencial por horario ([RR-36])</span>
+                </button>
+              </div>
+            }
+
+            @if (confirmandoCancelacion()) {
+              <div
+                role="alert"
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-danger/35 bg-danger-bg/60 p-3 text-xs"
+              >
+                <span class="text-text">
+                  ¿Confirmas cancelar lógicamente la credencial
+                  <strong class="font-mono">{{ res.credencial.codigoCredencial }}</strong>? Esta acción no se puede deshacer.
+                </span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    (click)="confirmandoCancelacion.set(false)"
+                    class="min-h-8 rounded-md border border-border bg-surface px-3 font-medium text-text hover:bg-bg"
+                  >
+                    Volver
+                  </button>
+                  <button
+                    type="button"
+                    (click)="cancelarCredencialVerificada()"
+                    [disabled]="cancelando()"
+                    class="min-h-8 rounded-md bg-danger px-3 font-semibold text-white disabled:opacity-60"
+                  >
+                    {{ cancelando() ? 'Cancelando…' : 'Confirmar cancelación' }}
+                  </button>
+                </div>
+              </div>
+            }
           </div>
         }
       </div>
@@ -200,12 +279,28 @@
   </section>
 
   <!-- Historial de credenciales asociadas -->
-  <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-4">
-    <div>
-      <h2 class="text-base font-bold text-text">Historial de credenciales y canjes</h2>
-      <p class="text-xs text-text-muted">
-        Registro auditable de credenciales vinculadas a tus experiencias o validadas en punto de control.
-      </p>
+  <section class="rounded-xl border border-border bg-surface p-5 shadow-card space-y-4">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 class="text-base font-bold text-text">Historial de credenciales y canjes</h2>
+        <p class="text-xs text-text-muted">
+          Registro auditable de credenciales emitidas, canjeadas y canceladas en punto de control o vinculadas a tus experiencias.
+        </p>
+      </div>
+
+      <div class="shrink-0">
+        <select
+          aria-label="Filtrar historial por estado"
+          [ngModel]="filtroEstadoHistorial()"
+          (ngModelChange)="alCambiarEstadoHistorial($event)"
+          class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text capitalize"
+        >
+          <option value="">Todos los estados</option>
+          @for (est of estadosPase; track est) {
+            <option [value]="est">{{ est }}</option>
+          }
+        </select>
+      </div>
     </div>
 
     <app-data-table
