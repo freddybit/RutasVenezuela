@@ -191,4 +191,76 @@ describe('CredencialesService', () => {
       service.canjearPorCodigo('CRED-2026-0008', {}, { id: 1, rol: Rol.GUIA }),
     ).rejects.toThrow(ConflictException);
   });
+
+  it('debe permitir a guía/comercio cancelar credencial emitido de hito o experiencia propia y rechazar experiencia ajena', async () => {
+    const filaBaseHito = {
+      id_credencial_digital: '12',
+      codigo_credencial: 'CRED-2026-0012',
+      fecha_credencial: '2026-12-10T00:00:00.000Z',
+      hora_credencial: '10:00:00',
+      monto_abonado: '15.00',
+      cantidad_beneficiarios: '1',
+      estado_pase: 'emitido',
+      id_visitante: '1',
+      nombre_visitante: 'Carlos Pérez',
+      cedula_pasaporte: 'V-18456723',
+      id_hito: '2',
+      nombre_hito: 'Teleférico Warairarepano',
+      id_experiencia_turistica: null,
+      titulo_experiencia: null,
+      codigo_promocional: null,
+      id_perfil_valida: null,
+      validador_nombre: null,
+      fecha_hora_canje: null,
+    };
+
+    queryMock
+      .mockResolvedValueOnce([filaBaseHito])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ ...filaBaseHito, estado_pase: 'cancelado' }]);
+
+    const canceladaHito = await service.cancelarCredencial(12, { id: 3, rol: Rol.GUIA });
+    expect(canceladaHito.estadoPase).toBe('cancelado');
+
+    const filaExpAjena = {
+      ...filaBaseHito,
+      id_credencial_digital: '13',
+      id_hito: null,
+      nombre_hito: null,
+      id_experiencia_turistica: '5',
+      titulo_experiencia: 'Tour Cacao',
+    };
+    queryMock
+      .mockResolvedValueOnce([filaExpAjena])
+      .mockResolvedValueOnce([{ id_guia: '9', id_comercio: '8' }]);
+
+    await expect(service.cancelarCredencial(13, { id: 2, rol: Rol.COMERCIO })).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+
+  it('debe incluir credenciales de hitos (emitidas, canceladas y vencidas) en el historial de guía y comercio', async () => {
+    queryMock
+      .mockResolvedValueOnce([{ id_perfil: '71' }])
+      .mockResolvedValueOnce([{ total: '1' }])
+      .mockResolvedValueOnce([]);
+
+    await service.listarCredenciales({}, { id: 3, rol: Rol.GUIA });
+
+    const sqlCountGuia = String(queryMock.mock.calls[1][0]);
+    expect(sqlCountGuia).toContain('cd.id_hito IS NOT NULL');
+    expect(sqlCountGuia).toContain('et.id_guia');
+
+    queryMock.mockReset();
+    queryMock
+      .mockResolvedValueOnce([{ id_perfil: '41' }])
+      .mockResolvedValueOnce([{ total: '0' }])
+      .mockResolvedValueOnce([]);
+
+    await service.listarCredenciales({}, { id: 5, rol: Rol.COMERCIO });
+
+    const sqlCountComercio = String(queryMock.mock.calls[1][0]);
+    expect(sqlCountComercio).toContain('cd.id_hito IS NOT NULL');
+    expect(sqlCountComercio).toContain('et.id_comercio');
+  });
 });

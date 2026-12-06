@@ -121,11 +121,17 @@ describe('ShellComponent', () => {
     expect(titulos).toContain('MIS REPORTES');
     expect(titulos).not.toContain('TERRITORIO');
     expect(titulos).not.toContain('REPORTES');
+    const general = fixture.componentInstance
+      .seccionesVisibles()
+      .find((s) => s.titulo === 'GENERAL');
+    expect(general?.items[0].ruta).toBe('/');
+    expect(general?.items.some((i) => i.ruta === '/vias')).toBe(false);
     const explorar = fixture.componentInstance
       .seccionesVisibles()
       .find((s) => s.titulo === 'EXPLORAR');
     expect(explorar?.items.find((i) => i.ruta === '/hitos')?.deshabilitado).toBeFalsy();
     expect(explorar?.items.find((i) => i.ruta === '/rutas')?.deshabilitado).toBeFalsy();
+    expect(explorar?.items.find((i) => i.ruta === '/vias')?.deshabilitado).toBeFalsy();
     expect(explorar?.items.find((i) => i.ruta === '/agenda')?.deshabilitado).toBeFalsy();
     const miCuenta = fixture.componentInstance
       .seccionesVisibles()
@@ -241,5 +247,31 @@ describe('ShellComponent', () => {
 
     expect(authService.estaAutenticado()).toBe(false);
     expect(navSpy).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('debe abrir y filtrar la paleta rápida Ctrl K por módulos visibles sin disparar HTTP en init', () => {
+    authService.establecerSesion({
+      id: 1,
+      idPerfil: 1,
+      rol: 'visitante',
+      nombre: 'Carlos Pérez',
+    });
+
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+
+    const comp = fixture.componentInstance;
+    expect(comp.buscadorGlobalAbierto()).toBe(false);
+
+    comp.abrirBuscadorGlobal();
+    fixture.detectChanges();
+    expect(comp.buscadorGlobalAbierto()).toBe(true);
+
+    comp.terminoBusquedaGlobal.set('pasaporte');
+    const resultados = comp.resultadosBuscadorGlobal();
+    expect(resultados.some((r) => r.ruta === '/pasaporte')).toBe(true);
+
+    comp.cerrarBuscadorGlobal();
+    expect(comp.buscadorGlobalAbierto()).toBe(false);
   });
 });

@@ -12,32 +12,40 @@
       }
     </nav>
 
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-      <div>
-        <h1 class="text-[22px] leading-[30px] font-bold text-text">{{ tituloPagina() }}</h1>
-        <p class="text-sm text-text-muted">{{ subtituloPagina() }}</p>
-      </div>
+    <div class="relative overflow-hidden rounded-2xl border border-primary/20 bg-primary text-white shadow-card">
+      <img
+        src="/images/patrimonio/historico.jpg"
+        alt="Plaza patrimonial e histórica de Venezuela"
+        class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+      />
+      <div class="absolute inset-0 bg-gradient-to-r from-[#0B223C]/95 via-[#14365D]/90 to-[#14365D]/75" aria-hidden="true"></div>
+      <div class="relative z-10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 class="text-[22px] leading-[30px] font-bold text-white">{{ tituloPagina() }}</h1>
+          <p class="text-sm text-white/80">{{ subtituloPagina() }}</p>
+        </div>
 
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
-        @if (esAdministrador() || esEntePublico()) {
-          <a
-            routerLink="/reportes/afluencia"
-            class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-3.5 rounded-md border border-border bg-surface text-text text-sm font-medium hover:bg-bg transition-colors"
-          >
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
-            <span>Reporte 3D</span>
-          </a>
-        }
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          @if (esAdministrador() || esEntePublico()) {
+            <a
+              routerLink="/reportes/afluencia"
+              class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-3.5 rounded-lg border border-white/25 bg-white/10 text-white text-sm font-medium hover:bg-white/20 transition-colors"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+              <span>Reporte 3D</span>
+            </a>
+          }
 
-        @if (esAdministrador()) {
-          <a
-            routerLink="/hitos/nuevo"
-            class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
-          >
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
-            <span>Registrar hito</span>
-          </a>
-        }
+          @if (esAdministrador()) {
+            <a
+              routerLink="/hitos/nuevo"
+              class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-lg bg-accent text-primary text-sm font-bold hover:brightness-95 transition-all shadow-sm"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span>Registrar hito</span>
+            </a>
+          }
+        </div>
       </div>
     </div>
 
@@ -108,146 +116,260 @@
   <!-- PESTAÑA 1: CATÁLOGO DE HITOS -->
   @if (pestanaActiva() === 'hitos') {
     <section aria-label="Listado de hitos patrimoniales" class="space-y-4">
-      <app-data-table
-        tituloTabla="Catálogo de hitos patrimoniales"
-        [datos]="hitos()"
-        [columnas]="columnasHitos"
-        [total]="total()"
-        [page]="page()"
-        [limit]="limit()"
-        [sortBy]="sortBy()"
-        [order]="order()"
-        [busqueda]="busqueda()"
-        placeholderBusqueda="Buscar por nombre, ubicación o categoría…"
-        [cargando]="cargando()"
-        [error]="errorTabla()"
-        [tieneFiltrosActivos]="tieneFiltrosActivos()"
-        mensajeVacio="Aún no hay hitos patrimoniales registrados."
-        mensajeSinResultados="Ningún hito coincide con los filtros actuales."
-        (cambioPaginacion)="alCambiarPaginacion($event)"
-        (cambioOrden)="alCambiarOrden($event)"
-        (cambioBusqueda)="alBuscar($event)"
-        (limpiarFiltros)="limpiarFiltrosHitos()"
-        (reintentar)="cargarHitos()"
+      <app-filter-bar
+        [chips]="chipsFiltrosHitos()"
+        (removerChip)="removerChipFiltroHito($event)"
+        (limpiarTodo)="limpiarFiltrosHitos()"
       >
-        <div accionesTabla class="flex flex-wrap items-center gap-2">
-          @if (esEntePublico()) {
-            <label
-              class="inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                [checked]="soloMiCompetencia()"
-                (change)="alCambiarSoloMiCompetencia($any($event.target).checked)"
-              />
-              <span>Solo mi competencia</span>
-            </label>
-          }
+        @if (esEntePublico()) {
+          <label
+            class="inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3 rounded-md border border-border-strong bg-surface text-xs font-medium text-text cursor-pointer"
+          >
+            <input
+              type="checkbox"
+              [checked]="soloMiCompetencia()"
+              (change)="alCambiarSoloMiCompetencia($any($event.target).checked)"
+            />
+            <span>Solo mi competencia</span>
+          </label>
+        }
 
-          <div>
-            <label for="filtro-hito-estado" class="sr-only">Filtrar por estado</label>
-            <select
-              id="filtro-hito-estado"
-              class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
-              [ngModel]="filtroEstadoId() ?? ''"
-              (ngModelChange)="alCambiarEstadoTerritorial($event)"
-            >
-              <option value="">Todos los estados</option>
-              @for (est of estadosCatalogo(); track est.id) {
-                <option [value]="est.id">{{ est.nombre }}</option>
-              }
-            </select>
-          </div>
-
-          <div>
-            <label for="filtro-hito-municipio" class="sr-only">Filtrar por municipio</label>
-            <select
-              id="filtro-hito-municipio"
-              [disabled]="!filtroEstadoId()"
-              class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text disabled:bg-bg"
-              [ngModel]="filtroMunicipioId() ?? ''"
-              (ngModelChange)="alCambiarMunicipioFiltro($event)"
-            >
-              <option value="">Todos los municipios</option>
-              @for (mun of municipiosFiltro(); track mun.id) {
-                <option [value]="mun.id">{{ mun.nombre }}</option>
-              }
-            </select>
-          </div>
-
-          <div>
-            <label for="filtro-hito-parroquia" class="sr-only">Filtrar por parroquia</label>
-            <select
-              id="filtro-hito-parroquia"
-              [disabled]="!filtroMunicipioId()"
-              class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text disabled:bg-bg"
-              [ngModel]="filtroParroquiaId() ?? ''"
-              (ngModelChange)="alCambiarParroquiaFiltro($event)"
-            >
-              <option value="">Todas las parroquias</option>
-              @for (par of parroquiasFiltro(); track par.id) {
-                <option [value]="par.id">{{ par.nombre }}</option>
-              }
-            </select>
-          </div>
-
-          <div>
-            <label for="filtro-hito-categoria" class="sr-only">Filtrar por categoría</label>
-            <select
-              id="filtro-hito-categoria"
-              class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
-              [ngModel]="filtroCategoria()"
-              (ngModelChange)="alCambiarCategoriaFiltro($event)"
-            >
-              <option value="">Todas las categorías</option>
-              @for (cat of categoriasCatalogo(); track cat.categoria) {
-                <option [value]="cat.categoria">
-                  {{ capitalizarCategoria(cat.categoria) }} ({{ cat.totalHitos }})
-                </option>
-              }
-            </select>
-          </div>
-
-          <div>
-            <label for="filtro-hito-operativo" class="sr-only">Filtrar por estado operativo</label>
-            <select
-              id="filtro-hito-operativo"
-              class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
-              [ngModel]="filtroEstadoOperativo()"
-              (ngModelChange)="alCambiarEstadoOperativoFiltro($event)"
-            >
-              <option value="">Todos los estados operativos</option>
-              @for (estOp of estadosHito; track estOp) {
-                <option [value]="estOp">{{ formatearEstado(estOp) }}</option>
-              }
-            </select>
-          </div>
-
-          <div>
-            <label for="filtro-hito-acceso" class="sr-only">Filtrar por tipo de acceso</label>
-            <select
-              id="filtro-hito-acceso"
-              class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
-              [ngModel]="filtroAcceso()"
-              (ngModelChange)="alCambiarAccesoFiltro($event)"
-            >
-              <option value="">Todo acceso</option>
-              <option value="true">Libre acceso</option>
-              <option value="false">Con horario</option>
-            </select>
-          </div>
-
-          @if (tieneFiltrosActivos()) {
-            <button
-              type="button"
-              class="min-h-11 md:min-h-9 px-3 rounded-md border border-border-strong bg-surface text-xs font-medium text-text hover:bg-bg"
-              (click)="limpiarFiltrosHitos()"
-            >
-              Limpiar filtros
-            </button>
-          }
+        <div>
+          <label for="filtro-hito-estado" class="sr-only">Filtrar por estado</label>
+          <select
+            id="filtro-hito-estado"
+            class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-xs text-text"
+            [ngModel]="filtroEstadoId() ?? ''"
+            (ngModelChange)="alCambiarEstadoTerritorial($event)"
+          >
+            <option value="">Todos los estados</option>
+            @for (est of estadosCatalogo(); track est.id) {
+              <option [value]="est.id">{{ est.nombre }}</option>
+            }
+          </select>
         </div>
-      </app-data-table>
+
+        <div>
+          <label for="filtro-hito-municipio" class="sr-only">Filtrar por municipio</label>
+          <select
+            id="filtro-hito-municipio"
+            [disabled]="!filtroEstadoId() || municipiosFiltro().length === 0"
+            class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-xs text-text disabled:bg-bg disabled:opacity-50"
+            [ngModel]="filtroMunicipioId() ?? ''"
+            (ngModelChange)="alCambiarMunicipioFiltro($event)"
+          >
+            <option value="">Todos los municipios</option>
+            @for (mun of municipiosFiltro(); track mun.id) {
+              <option [value]="mun.id">{{ mun.nombre }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="filtro-hito-parroquia" class="sr-only">Filtrar por parroquia</label>
+          <select
+            id="filtro-hito-parroquia"
+            [disabled]="!filtroMunicipioId() || parroquiasFiltro().length === 0"
+            class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-xs text-text disabled:bg-bg disabled:opacity-50"
+            [ngModel]="filtroParroquiaId() ?? ''"
+            (ngModelChange)="alCambiarParroquiaFiltro($event)"
+          >
+            <option value="">Todas las parroquias</option>
+            @for (par of parroquiasFiltro(); track par.id) {
+              <option [value]="par.id">{{ par.nombre }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="filtro-hito-categoria" class="sr-only">Filtrar por categoría</label>
+          <select
+            id="filtro-hito-categoria"
+            class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-xs text-text"
+            [ngModel]="filtroCategoria()"
+            (ngModelChange)="alCambiarCategoriaFiltro($event)"
+          >
+            <option value="">Todas las categorías</option>
+            @for (cat of categoriasCatalogo(); track cat.categoria) {
+              <option [value]="cat.categoria">
+                {{ capitalizarCategoria(cat.categoria) }} ({{ cat.totalHitos }})
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="filtro-hito-operativo" class="sr-only">Filtrar por estado operativo</label>
+          <select
+            id="filtro-hito-operativo"
+            class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-xs text-text"
+            [ngModel]="filtroEstadoOperativo()"
+            (ngModelChange)="alCambiarEstadoOperativoFiltro($event)"
+          >
+            <option value="">Todos los estados operativos</option>
+            @for (estOp of estadosHito; track estOp) {
+              <option [value]="estOp">{{ formatearEstado(estOp) }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="filtro-hito-acceso" class="sr-only">Filtrar por tipo de acceso</label>
+          <select
+            id="filtro-hito-acceso"
+            class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-xs text-text"
+            [ngModel]="filtroAcceso()"
+            (ngModelChange)="alCambiarAccesoFiltro($event)"
+          >
+            <option value="">Todo acceso</option>
+            <option value="true">Libre acceso</option>
+            <option value="false">Con horario</option>
+          </select>
+        </div>
+      </app-filter-bar>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs text-text-muted">
+          <span class="font-mono font-semibold text-text">{{ total() }}</span> hitos encontrados
+        </p>
+
+        <div class="inline-flex rounded-lg border border-border bg-surface p-0.5 shadow-xs" role="group" aria-label="Modo de visualización de hitos">
+          <button
+            type="button"
+            (click)="vistaHitos.set('tabla')"
+            [class]="
+              vistaHitos() === 'tabla'
+                ? 'inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1 text-xs font-semibold text-white'
+                : 'inline-flex items-center gap-1 rounded-md px-3 py-1 text-xs font-medium text-text-muted hover:text-text'
+            "
+          >
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">table_rows</span>
+            <span>Tabla</span>
+          </button>
+          <button
+            type="button"
+            (click)="vistaHitos.set('galeria')"
+            [class]="
+              vistaHitos() === 'galeria'
+                ? 'inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1 text-xs font-semibold text-white'
+                : 'inline-flex items-center gap-1 rounded-md px-3 py-1 text-xs font-medium text-text-muted hover:text-text'
+            "
+          >
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">grid_view</span>
+            <span>Galería visual</span>
+          </button>
+        </div>
+      </div>
+
+      @if (vistaHitos() === 'tabla') {
+        <app-data-table
+          tituloTabla="Catálogo de hitos patrimoniales"
+          [datos]="hitos()"
+          [columnas]="columnasHitos"
+          [total]="total()"
+          [page]="page()"
+          [limit]="limit()"
+          [sortBy]="sortBy()"
+          [order]="order()"
+          [busqueda]="busqueda()"
+          placeholderBusqueda="Buscar por nombre, ubicación o categoría…"
+          [cargando]="cargando()"
+          [error]="errorTabla()"
+          [tieneFiltrosActivos]="tieneFiltrosActivos()"
+          mensajeVacio="Aún no hay hitos patrimoniales registrados."
+          mensajeSinResultados="Ningún hito coincide con los filtros actuales."
+          (cambioPaginacion)="alCambiarPaginacion($event)"
+          (cambioOrden)="alCambiarOrden($event)"
+          (cambioBusqueda)="alBuscar($event)"
+          (limpiarFiltros)="limpiarFiltrosHitos()"
+          (reintentar)="cargarHitos()"
+        />
+      } @else {
+        @if (cargando()) {
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+              <div class="h-64 rounded-xl border border-border bg-surface animate-pulse"></div>
+            }
+          </div>
+        } @else if (hitos().length === 0) {
+          <div class="rounded-xl border border-border bg-surface p-10 text-center text-sm text-text-muted">
+            No hay hitos patrimoniales que coincidan con los filtros actuales.
+          </div>
+        } @else {
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @for (h of hitos(); track h.id) {
+              @let img = imagenParaHito(h);
+              <article class="rv-card-hover overflow-hidden rounded-xl border border-border bg-surface shadow-card flex flex-col">
+                <a [routerLink]="['/hitos', h.id]" class="relative h-40 w-full overflow-hidden bg-bg block">
+                  <img
+                    [src]="img.src"
+                    [alt]="h.nombre + ' — ' + img.alt"
+                    class="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                  />
+                  <span class="absolute top-2.5 right-2.5">
+                    <app-hito-estado-badge [estado]="h.estadoOperativo" />
+                  </span>
+                </a>
+                <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                  <div class="space-y-1.5">
+                    <a [routerLink]="['/hitos', h.id]" class="text-sm font-bold text-text hover:text-primary line-clamp-2 block">
+                      {{ h.nombre }}
+                    </a>
+                    <p class="text-xs text-text-muted">
+                      {{ h.parroquia.nombre }}, {{ h.municipio.nombre }} · {{ h.estado.nombre }}
+                    </p>
+                    <div class="flex flex-wrap gap-1 pt-0.5">
+                      @for (cat of h.categorias.slice(0, 3); track cat) {
+                        <span class="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
+                          {{ capitalizarCategoria(cat) }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-2 pt-2 border-t border-border text-xs">
+                    <span class="text-text-muted">
+                      {{ h.libreAcceso ? 'Libre acceso' : 'Con horario' }}
+                    </span>
+                    <div class="flex items-center gap-2">
+                      <a [routerLink]="['/hitos', h.id, 'cronogramas']" class="font-medium text-text-muted hover:text-primary">
+                        Agenda
+                      </a>
+                      <a [routerLink]="['/hitos', h.id]" class="font-semibold text-primary hover:underline">
+                        Ver detalle →
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+
+          <div class="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-2.5 text-xs">
+            <span class="font-mono text-text-muted">
+              Página {{ page() }} de {{ totalPaginasHitos() }} ({{ total() }} hitos)
+            </span>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                [disabled]="page() <= 1"
+                (click)="alCambiarPaginacion({ page: page() - 1, limit: limit() })"
+                class="min-h-8 rounded-md border border-border px-3 font-medium text-text hover:bg-bg disabled:opacity-40"
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                [disabled]="page() >= totalPaginasHitos()"
+                (click)="alCambiarPaginacion({ page: page() + 1, limit: limit() })"
+                class="min-h-8 rounded-md border border-border px-3 font-medium text-text hover:bg-bg disabled:opacity-40"
+              >
+                Siguiente
+              </button>
+            </div>
+          </div>
+        }
+      }
     </section>
   }
 

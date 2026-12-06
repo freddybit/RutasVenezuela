@@ -88,7 +88,7 @@ export class CredencialesController {
   }
 
   @Patch(':id/cancelar')
-  @Roles(Rol.VISITANTE, Rol.ADMINISTRADOR)
+  @Roles(Rol.VISITANTE, Rol.GUIA, Rol.COMERCIO, Rol.ADMINISTRADOR)
   cancelarCredencial(
     @Param('id', ParseIntPipe) id: number,
     @Req() req: RequestConUsuario,

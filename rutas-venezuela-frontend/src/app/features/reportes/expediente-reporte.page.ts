@@ -90,6 +90,22 @@ export class ExpedienteReportePageComponent implements OnInit {
       });
   }
 
+  alCambiarDesde(fecha: string): void {
+    this.desde.set(fecha);
+    if (this.hasta() && fecha && this.hasta() < fecha) {
+      this.hasta.set(fecha);
+    }
+    this.cargarReporte();
+  }
+
+  alCambiarHasta(fecha: string): void {
+    this.hasta.set(fecha);
+    if (this.desde() && fecha && fecha < this.desde()) {
+      this.desde.set(fecha);
+    }
+    this.cargarReporte();
+  }
+
   limpiarFiltros(): void {
     this.desde.set('');
     this.hasta.set('');

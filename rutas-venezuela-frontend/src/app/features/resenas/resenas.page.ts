@@ -16,8 +16,14 @@ import {
   ColumnaTabla,
   DataTableComponent,
 } from '../../shared/components/data-table/data-table.component';
+import {
+  FilterBarComponent,
+  FiltroChipActivo,
+} from '../../shared/components/filter-bar/filter-bar.component';
 import { OrdenDireccion } from '../../shared/models/paginacion.model';
+import { ToastService } from '../../shared/services/toast.service';
 import { extraerMensajeErrorHttp } from '../../shared/utils/error-http.util';
+import { obtenerImagenPatrimonio } from '../../shared/utils/patrimonio-imagen.util';
 import { ResenaAccionesCellComponent } from './components/resena-acciones-cell.component';
 import {
   DestinosElegiblesResena,
@@ -30,12 +36,13 @@ import { ResenasService } from './services/resenas.service';
 @Component({
   selector: 'app-resenas-page',
   standalone: true,
-  imports: [FormsModule, DataTableComponent],
+  imports: [FormsModule, DataTableComponent, FilterBarComponent],
   templateUrl: './resenas.page.html',
 })
 export class ResenasPageComponent implements OnInit {
   private readonly resenasService = inject(ResenasService);
   private readonly authService = inject(AuthService);
+  private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   private temporizadorToast: ReturnType<typeof setTimeout> | null = null;
@@ -47,8 +54,7 @@ export class ResenasPageComponent implements OnInit {
   readonly puedeVerEstadoModeracion = computed(
     () =>
       this.rolActual() === 'administrador' ||
-      this.rolActual() === 'ente_publico' ||
-      (this.esVisitante() && this.soloMias()),
+      this.rolActual() === 'ente_publico',
   );
 
   readonly toastExito = signal<string | null>(null);
@@ -76,6 +82,31 @@ export class ResenasPageComponent implements OnInit {
       this.soloMias(),
   );
 
+  readonly chipsFiltros = computed<readonly FiltroChipActivo[]>(() => {
+    const chips: FiltroChipActivo[] = [];
+    if (this.filtroTipoDestino()) {
+      chips.push({
+        id: 'tipoDestino',
+        etiqueta: 'Destino',
+        valor: this.filtroTipoDestino() === 'hito' ? 'Hitos' : 'Rutas',
+      });
+    }
+    if (this.filtroCalificacionMin() !== null) {
+      chips.push({
+        id: 'calificacion',
+        etiqueta: 'Calificación',
+        valor: `${this.filtroCalificacionMin()}+ ★`,
+      });
+    }
+    if (this.filtroEstado()) {
+      chips.push({ id: 'estado', etiqueta: 'Moderación', valor: this.filtroEstado() });
+    }
+    if (this.soloMias()) {
+      chips.push({ id: 'soloMias', etiqueta: 'Vista', valor: 'Solo mis reseñas' });
+    }
+    return chips;
+  });
+
   // Modal Crear / Editar Reseña ([REQ-21], [RR-51])
   readonly modalAbierto = signal(false);
   readonly editandoResena = signal<ResenaItem | null>(null);
@@ -97,60 +128,82 @@ export class ResenasPageComponent implements OnInit {
     this.formTipoDestino() === 'hito' ? this.elegibles().hitos : this.elegibles().rutas,
   );
 
-  readonly columnas: readonly ColumnaTabla<ResenaItem>[] = [
-    {
-      id: 'codigo',
-      accessorKey: 'codigoResenia',
-      header: 'Código',
-      enableSorting: true,
-    },
-    {
-      id: 'destino',
-      accessorFn: (row) =>
-        row.tipoDestino === 'hito'
-          ? `${row.nombreHito ?? 'Hito'} (Hito)`
-          : `${row.nombreRecorrido ?? 'Ruta'} (Ruta)`,
-      header: 'Destino evaluado',
-      enableSorting: false,
-    },
-    {
-      id: 'visitante',
-      accessorKey: 'nombreVisitante',
-      header: 'Visitante',
-      enableSorting: false,
-    },
-    {
-      id: 'calificacion',
-      accessorFn: (row) => `${row.calificacion}/5 ★`,
-      header: 'Calificación',
-      enableSorting: true,
-    },
-    {
-      id: 'indiceSeguridad',
-      accessorFn: (row) => `${row.indiceSeguridad}/5`,
-      header: 'Seguridad',
-      enableSorting: true,
-    },
-    {
-      id: 'opinion',
-      accessorFn: (row) =>
-        row.opinion.length > 75 ? `${row.opinion.slice(0, 72)}…` : row.opinion,
-      header: 'Opinión',
-      enableSorting: false,
-    },
-    {
-      id: 'fechaEmision',
-      accessorFn: (row) => this.formatearFechaCorta(row.fechaEmision),
-      header: 'Fecha',
-      enableSorting: true,
-    },
-    {
-      id: 'estado',
-      accessorKey: 'estadoResenia',
-      header: 'Estado',
-      enableSorting: true,
-    },
-    {
+  readonly destinoElegibleSeleccionado = computed(() => {
+    const id = this.formIdDestino();
+    if (!id) {
+      return null;
+    }
+    return this.destinosElegiblesActuales().find((d) => d.id === id) ?? null;
+  });
+
+  readonly imagenDestinoElegible = computed(() => {
+    const sel = this.destinoElegibleSeleccionado();
+    return obtenerImagenPatrimonio({
+      nombre: sel?.nombre,
+      tipo: this.formTipoDestino(),
+    });
+  });
+
+  readonly columnas = computed<readonly ColumnaTabla<ResenaItem>[]>(() => {
+    const cols: ColumnaTabla<ResenaItem>[] = [
+      {
+        id: 'codigo',
+        accessorKey: 'codigoResenia',
+        header: 'Código',
+        enableSorting: true,
+      },
+      {
+        id: 'destino',
+        accessorFn: (row) =>
+          row.tipoDestino === 'hito'
+            ? `${row.nombreHito ?? 'Hito'} (Hito)`
+            : `${row.nombreRecorrido ?? 'Ruta'} (Ruta)`,
+        header: 'Destino evaluado',
+        enableSorting: false,
+      },
+      {
+        id: 'visitante',
+        accessorKey: 'nombreVisitante',
+        header: 'Visitante',
+        enableSorting: false,
+      },
+      {
+        id: 'calificacion',
+        accessorFn: (row) => `${row.calificacion}/5 ★`,
+        header: 'Calificación',
+        enableSorting: true,
+      },
+      {
+        id: 'indiceSeguridad',
+        accessorFn: (row) => `${row.indiceSeguridad}/5`,
+        header: 'Seguridad',
+        enableSorting: true,
+      },
+      {
+        id: 'opinion',
+        accessorFn: (row) =>
+          row.opinion.length > 75 ? `${row.opinion.slice(0, 72)}…` : row.opinion,
+        header: 'Opinión',
+        enableSorting: false,
+      },
+      {
+        id: 'fechaEmision',
+        accessorFn: (row) => this.formatearFechaCorta(row.fechaEmision),
+        header: 'Fecha',
+        enableSorting: true,
+      },
+    ];
+
+    if (this.puedeVerEstadoModeracion()) {
+      cols.push({
+        id: 'estado',
+        accessorKey: 'estadoResenia',
+        header: 'Estado',
+        enableSorting: true,
+      });
+    }
+
+    cols.push({
       id: 'acciones',
       header: 'Acciones',
       enableSorting: false,
@@ -167,8 +220,10 @@ export class ResenasPageComponent implements OnInit {
             moderar: (r) => this.resenaAModerar.set(r),
           },
         }),
-    },
-  ];
+    });
+
+    return cols;
+  });
 
   @HostListener('document:keydown.escape')
   alPresionarEscape(): void {
@@ -235,6 +290,37 @@ export class ResenasPageComponent implements OnInit {
 
   alBuscar(q: string): void {
     this.q.set(q);
+    this.page.set(1);
+    this.cargarResenas();
+  }
+
+  alCambiarSoloMias(activo: boolean): void {
+    this.soloMias.set(activo);
+    if (!activo && !this.puedeVerEstadoModeracion()) {
+      this.filtroEstado.set('');
+    }
+    this.page.set(1);
+    this.cargarResenas();
+  }
+
+  removerChipFiltro(id: string): void {
+    switch (id) {
+      case 'tipoDestino':
+        this.filtroTipoDestino.set('');
+        break;
+      case 'calificacion':
+        this.filtroCalificacionMin.set(null);
+        break;
+      case 'estado':
+        this.filtroEstado.set('');
+        break;
+      case 'soloMias':
+        this.soloMias.set(false);
+        if (!this.puedeVerEstadoModeracion()) {
+          this.filtroEstado.set('');
+        }
+        break;
+    }
     this.page.set(1);
     this.cargarResenas();
   }
@@ -392,6 +478,7 @@ export class ResenasPageComponent implements OnInit {
 
   private mostrarToast(mensaje: string): void {
     this.toastExito.set(mensaje);
+    this.toastService.exito(mensaje);
     if (this.temporizadorToast !== null) {
       clearTimeout(this.temporizadorToast);
     }

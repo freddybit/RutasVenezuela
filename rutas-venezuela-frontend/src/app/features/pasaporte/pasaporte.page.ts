@@ -18,7 +18,12 @@ import {
   ColumnaTabla,
   DataTableComponent,
 } from '../../shared/components/data-table/data-table.component';
+import {
+  FilterBarComponent,
+  FiltroChipActivo,
+} from '../../shared/components/filter-bar/filter-bar.component';
 import { OrdenDireccion } from '../../shared/models/paginacion.model';
+import { ToastService } from '../../shared/services/toast.service';
 import { extraerMensajeErrorHttp } from '../../shared/utils/error-http.util';
 import { VisitanteResumen } from '../visitantes/models/visitante.model';
 import { VisitantesService } from '../visitantes/services/visitantes.service';
@@ -37,7 +42,7 @@ type FiltroVitrinaInsignia = 'todas' | 'obtenidas' | 'progreso';
 @Component({
   selector: 'app-pasaporte-page',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, DataTableComponent],
+  imports: [DatePipe, FormsModule, RouterLink, DataTableComponent, FilterBarComponent],
   templateUrl: './pasaporte.page.html',
 })
 export class PasaportePageComponent implements OnInit {
@@ -45,6 +50,7 @@ export class PasaportePageComponent implements OnInit {
   private readonly visitantesService = inject(VisitantesService);
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
+  private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   private temporizadorToast: ReturnType<typeof setTimeout> | null = null;
@@ -116,6 +122,33 @@ export class PasaportePageComponent implements OnInit {
       this.filtroDesde() !== '' ||
       this.filtroHasta() !== '',
   );
+
+  readonly vistaSellos = signal<'tabla' | 'timbres'>('tabla');
+
+  readonly chipsSellos = computed<readonly FiltroChipActivo[]>(() => {
+    const chips: FiltroChipActivo[] = [];
+    if (this.filtroValidado() === 'true') {
+      chips.push({ id: 'validado', etiqueta: 'Estado', valor: 'Solo válidos' });
+    } else if (this.filtroValidado() === 'false') {
+      chips.push({ id: 'validado', etiqueta: 'Estado', valor: 'Solo invalidados' });
+    }
+    if (this.filtroDesde()) {
+      chips.push({ id: 'desde', etiqueta: 'Desde', valor: this.filtroDesde() });
+    }
+    if (this.filtroHasta()) {
+      chips.push({ id: 'hasta', etiqueta: 'Hasta', valor: this.filtroHasta() });
+    }
+    return chips;
+  });
+
+  readonly porcentajeProgresoRangos = computed(() => {
+    const lista = this.pasaporte()?.rangos ?? [];
+    if (lista.length <= 1) {
+      return 100;
+    }
+    const alcanzados = lista.filter((r) => r.alcanzado).length;
+    return Math.min(100, Math.round((alcanzados / lista.length) * 100));
+  });
 
   // Modal Estampar Sello ([REQ-20])
   readonly modalSelloAbierto = signal(false);
@@ -407,6 +440,25 @@ export class PasaportePageComponent implements OnInit {
   }
 
   aplicarFiltroSellos(): void {
+    if (this.filtroDesde() && this.filtroHasta() && this.filtroHasta() < this.filtroDesde()) {
+      this.filtroHasta.set(this.filtroDesde());
+    }
+    this.pageSellos.set(1);
+    this.cargarSellos();
+  }
+
+  removerChipSello(id: string): void {
+    switch (id) {
+      case 'validado':
+        this.filtroValidado.set('');
+        break;
+      case 'desde':
+        this.filtroDesde.set('');
+        break;
+      case 'hasta':
+        this.filtroHasta.set('');
+        break;
+    }
     this.pageSellos.set(1);
     this.cargarSellos();
   }
@@ -665,6 +717,7 @@ export class PasaportePageComponent implements OnInit {
 
   private mostrarToast(mensaje: string): void {
     this.toastExito.set(mensaje);
+    this.toastService.exito(mensaje);
     if (this.temporizadorToast !== null) {
       clearTimeout(this.temporizadorToast);
     }

@@ -10,14 +10,21 @@ import {
 import { FormsModule } from '@angular/forms';
 import { flexRenderComponent } from '@tanstack/angular-table';
 import { AuthService } from '../../core/services/auth.service';
+import { CodigoQrSvgComponent } from '../../shared/components/codigo-qr-svg/codigo-qr-svg.component';
 import {
   CambioOrdenEvento,
   CambioPaginacionEvento,
   ColumnaTabla,
   DataTableComponent,
 } from '../../shared/components/data-table/data-table.component';
+import {
+  FilterBarComponent,
+  FiltroChipActivo,
+} from '../../shared/components/filter-bar/filter-bar.component';
 import { OrdenDireccion } from '../../shared/models/paginacion.model';
+import { ToastService } from '../../shared/services/toast.service';
 import { extraerMensajeErrorHttp } from '../../shared/utils/error-http.util';
+import { obtenerImagenPatrimonio } from '../../shared/utils/patrimonio-imagen.util';
 import { VisitanteResumen } from '../visitantes/models/visitante.model';
 import { VisitantesService } from '../visitantes/services/visitantes.service';
 import { CredencialAccionesCellComponent } from './components/credencial-acciones-cell.component';
@@ -29,17 +36,28 @@ import {
   TipoDestinoCredencial,
 } from './models/credencial.model';
 import { CredencialesService } from './services/credenciales.service';
+import {
+  evaluarHorarioCredencial,
+  SugerenciaHorarioHito,
+  sugerirProximoHorarioHito,
+} from './utils/horario-credencial.util';
 
 @Component({
   selector: 'app-credenciales-page',
   standalone: true,
-  imports: [FormsModule, DataTableComponent],
+  imports: [
+    FormsModule,
+    DataTableComponent,
+    FilterBarComponent,
+    CodigoQrSvgComponent,
+  ],
   templateUrl: './credenciales.page.html',
 })
 export class CredencialesPageComponent implements OnInit {
   private readonly credencialesService = inject(CredencialesService);
   private readonly visitantesService = inject(VisitantesService);
   private readonly authService = inject(AuthService);
+  private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   private temporizadorToast: ReturnType<typeof setTimeout> | null = null;
@@ -72,6 +90,17 @@ export class CredencialesPageComponent implements OnInit {
   readonly cargando = signal(false);
   readonly errorTabla = signal<string | null>(null);
 
+  readonly resumenEstados = computed(() => {
+    const lista = this.credenciales();
+    return {
+      emitidos: lista.filter((c) => c.estadoPase === 'emitido').length,
+      canjeados: lista.filter((c) => c.estadoPase === 'canjeado').length,
+      inactivos: lista.filter(
+        (c) => c.estadoPase === 'cancelado' || c.estadoPase === 'vencido',
+      ).length,
+    };
+  });
+
   readonly tieneFiltrosActivos = computed(
     () =>
       this.filtroEstado() !== '' ||
@@ -80,6 +109,35 @@ export class CredencialesPageComponent implements OnInit {
       this.filtroHasta() !== '' ||
       this.filtroVisitanteId() !== null,
   );
+
+  readonly chipsFiltros = computed<readonly FiltroChipActivo[]>(() => {
+    const chips: FiltroChipActivo[] = [];
+    if (this.filtroEstado()) {
+      chips.push({ id: 'estado', etiqueta: 'Estado', valor: this.filtroEstado() });
+    }
+    if (this.filtroTipoDestino()) {
+      chips.push({
+        id: 'tipo',
+        etiqueta: 'Destino',
+        valor: this.filtroTipoDestino() === 'hito' ? 'Hitos pagados' : 'Experiencias',
+      });
+    }
+    if (this.filtroVisitanteId() !== null) {
+      const vis = this.visitantesCatalogo().find((v) => v.id === this.filtroVisitanteId());
+      chips.push({
+        id: 'visitante',
+        etiqueta: 'Titular',
+        valor: vis ? `${vis.apellidos}, ${vis.nombres}` : `#${this.filtroVisitanteId()}`,
+      });
+    }
+    if (this.filtroDesde()) {
+      chips.push({ id: 'desde', etiqueta: 'Desde', valor: this.filtroDesde() });
+    }
+    if (this.filtroHasta()) {
+      chips.push({ id: 'hasta', etiqueta: 'Hasta', valor: this.filtroHasta() });
+    }
+    return chips;
+  });
 
   // Modal Emitir credencial ([REQ-16])
   readonly modalEmitirAbierto = signal(false);
@@ -108,6 +166,71 @@ export class CredencialesPageComponent implements OnInit {
   readonly experienciaSeleccionadaDetalle = computed(() => {
     const id = this.formIdExperiencia();
     return this.catalogos().experienciasVigentes.find((e) => e.id === id) ?? null;
+  });
+
+  readonly sugerenciaHorarioHito = computed<SugerenciaHorarioHito | null>(() => {
+    if (this.formTipoDestino() !== 'hito') {
+      return null;
+    }
+    const hito = this.hitoSeleccionadoDetalle();
+    if (!hito || hito.horarios.length === 0) {
+      return null;
+    }
+    return sugerirProximoHorarioHito(hito.horarios, this.obtenerFechaHoyIso());
+  });
+
+  readonly evaluacionHorarioModal = computed(() => {
+    if (this.formTipoDestino() !== 'hito') {
+      return { valido: true, motivo: null, sugerencia: null };
+    }
+    const hito = this.hitoSeleccionadoDetalle();
+    if (!hito || hito.horarios.length === 0) {
+      return { valido: true, motivo: null, sugerencia: null };
+    }
+    return evaluarHorarioCredencial(
+      hito.horarios,
+      this.formFecha(),
+      this.formHora(),
+      this.obtenerFechaHoyIso(),
+    );
+  });
+
+  readonly fechaMinimaModal = computed(() => {
+    const hoy = this.obtenerFechaHoyIso();
+    if (this.formTipoDestino() === 'experiencia') {
+      const inicio = this.experienciaSeleccionadaDetalle()?.fechaActivacion?.slice(0, 10);
+      return inicio && inicio > hoy ? inicio : hoy;
+    }
+    return hoy;
+  });
+
+  readonly esFechaPasadaModal = computed(
+    () => Boolean(this.formFecha()) && this.formFecha() < this.obtenerFechaHoyIso(),
+  );
+
+  readonly formularioBloqueadoPorFechaOHorario = computed(
+    () =>
+      this.esFechaPasadaModal() ||
+      (this.formTipoDestino() === 'hito' && !this.evaluacionHorarioModal().valido),
+  );
+
+  readonly imagenDestinoModal = computed(() => {
+    if (this.formTipoDestino() === 'hito') {
+      const h = this.hitoSeleccionadoDetalle();
+      return obtenerImagenPatrimonio({ nombre: h?.nombre, tipo: 'hito' });
+    }
+    const exp = this.experienciaSeleccionadaDetalle();
+    return obtenerImagenPatrimonio({ nombre: exp?.titulo, tipo: 'ruta' });
+  });
+
+  readonly codigoPreviewModal = computed(() => {
+    const tipo = this.formTipoDestino() === 'hito' ? 'H' : 'E';
+    const refId =
+      this.formTipoDestino() === 'hito'
+        ? (this.formIdHito() ?? 0)
+        : (this.formIdExperiencia() ?? 0);
+    const fecha = (this.formFecha() || '2026-00-00').replace(/-/g, '');
+    return `CRED-${tipo}${refId}-${fecha.slice(-4)}`;
   });
 
   readonly columnas = computed<readonly ColumnaTabla<CredencialItem>[]>(() => {
@@ -290,6 +413,46 @@ export class CredencialesPageComponent implements OnInit {
     this.cargarCredenciales();
   }
 
+  alCambiarDesdeFiltro(fecha: string): void {
+    this.filtroDesde.set(fecha);
+    if (this.filtroHasta() && fecha && this.filtroHasta() < fecha) {
+      this.filtroHasta.set(fecha);
+    }
+    this.page.set(1);
+    this.cargarCredenciales();
+  }
+
+  alCambiarHastaFiltro(fecha: string): void {
+    this.filtroHasta.set(fecha);
+    if (this.filtroDesde() && fecha && fecha < this.filtroDesde()) {
+      this.filtroDesde.set(fecha);
+    }
+    this.page.set(1);
+    this.cargarCredenciales();
+  }
+
+  removerChipFiltro(id: string): void {
+    switch (id) {
+      case 'estado':
+        this.filtroEstado.set('');
+        break;
+      case 'tipo':
+        this.filtroTipoDestino.set('');
+        break;
+      case 'visitante':
+        this.filtroVisitanteId.set(null);
+        break;
+      case 'desde':
+        this.filtroDesde.set('');
+        break;
+      case 'hasta':
+        this.filtroHasta.set('');
+        break;
+    }
+    this.page.set(1);
+    this.cargarCredenciales();
+  }
+
   limpiarFiltros(): void {
     this.q.set('');
     this.filtroEstado.set('');
@@ -310,13 +473,20 @@ export class CredencialesPageComponent implements OnInit {
     this.formTipoDestino.set(tipoInicial);
     this.formIdHito.set(cats.hitosPagados[0]?.id ?? null);
     this.formIdExperiencia.set(cats.experienciasVigentes[0]?.id ?? null);
-    this.formFecha.set(hoy);
-    this.formHora.set('10:00');
     this.formBeneficiarios.set(1);
 
-    if (tipoInicial === 'experiencia' && cats.experienciasVigentes[0]) {
-      this.formMonto.set(cats.experienciasVigentes[0].precioTotal);
+    if (tipoInicial === 'hito' && cats.hitosPagados[0]) {
+      this.aplicarSugerenciaParaHito(cats.hitosPagados[0].horarios, hoy);
+      this.formMonto.set(10);
+    } else if (tipoInicial === 'experiencia' && cats.experienciasVigentes[0]) {
+      const exp = cats.experienciasVigentes[0];
+      const inicio = exp.fechaActivacion.slice(0, 10);
+      this.formFecha.set(inicio > hoy ? inicio : hoy);
+      this.formHora.set('10:00');
+      this.formMonto.set(exp.precioTotal);
     } else {
+      this.formFecha.set(hoy);
+      this.formHora.set('10:00');
       this.formMonto.set(10);
     }
 
@@ -330,11 +500,40 @@ export class CredencialesPageComponent implements OnInit {
 
   alCambiarTipoDestinoModal(tipo: TipoDestinoCredencial): void {
     this.formTipoDestino.set(tipo);
-    if (tipo === 'experiencia') {
-      const exp = this.experienciaSeleccionadaDetalle();
-      if (exp) {
-        this.formMonto.set(Number((exp.precioTotal * this.formBeneficiarios()).toFixed(2)));
+    const hoy = new Date().toISOString().slice(0, 10);
+    if (tipo === 'hito') {
+      const hito = this.hitoSeleccionadoDetalle();
+      if (hito) {
+        this.aplicarSugerenciaParaHito(hito.horarios, hoy);
       }
+      this.formMonto.set(10);
+      return;
+    }
+
+    const exp = this.experienciaSeleccionadaDetalle();
+    if (exp) {
+      const inicio = exp.fechaActivacion.slice(0, 10);
+      if (this.formFecha() < inicio || this.formFecha() > exp.fechaVencimiento.slice(0, 10)) {
+        this.formFecha.set(inicio > hoy ? inicio : hoy);
+      }
+      this.formMonto.set(Number((exp.precioTotal * this.formBeneficiarios()).toFixed(2)));
+    }
+  }
+
+  alCambiarHitoModal(idHito: number | null): void {
+    this.formIdHito.set(idHito);
+    const hito = this.catalogos().hitosPagados.find((h) => h.id === idHito);
+    if (hito) {
+      const hoy = new Date().toISOString().slice(0, 10);
+      this.aplicarSugerenciaParaHito(hito.horarios, hoy);
+    }
+  }
+
+  usarSugerenciaHorarioHito(): void {
+    const sug = this.sugerenciaHorarioHito();
+    if (sug) {
+      this.formFecha.set(sug.fecha);
+      this.formHora.set(sug.horaApertura);
     }
   }
 
@@ -342,6 +541,11 @@ export class CredencialesPageComponent implements OnInit {
     this.formIdExperiencia.set(idExp);
     const exp = this.catalogos().experienciasVigentes.find((e) => e.id === idExp);
     if (exp) {
+      const hoy = new Date().toISOString().slice(0, 10);
+      const inicio = exp.fechaActivacion.slice(0, 10);
+      if (this.formFecha() < inicio || this.formFecha() > exp.fechaVencimiento.slice(0, 10)) {
+        this.formFecha.set(inicio > hoy ? inicio : hoy);
+      }
       this.formMonto.set(Number((exp.precioTotal * this.formBeneficiarios()).toFixed(2)));
     }
   }
@@ -374,10 +578,27 @@ export class CredencialesPageComponent implements OnInit {
       this.errorModal.set('Indica fecha y hora programadas para la credencial.');
       return;
     }
+    if (this.esFechaPasadaModal()) {
+      this.errorModal.set('No se pueden emitir credenciales para fechas anteriores a hoy.');
+      return;
+    }
+    if (tipo === 'hito' && !this.evaluacionHorarioModal().valido) {
+      this.errorModal.set(
+        this.evaluacionHorarioModal().motivo ??
+          '[RR-36] El hito seleccionado no atiende en la fecha u hora programada.',
+      );
+      return;
+    }
     if (this.esAdministrador() && !this.formIdVisitante()) {
       this.errorModal.set('Selecciona el visitante titular de la credencial.');
       return;
     }
+
+    const exp = this.experienciaSeleccionadaDetalle();
+    const montoFinal =
+      tipo === 'experiencia' && exp
+        ? Number((exp.precioTotal * Number(this.formBeneficiarios())).toFixed(2))
+        : Number(this.formMonto());
 
     this.guardandoModal.set(true);
 
@@ -388,7 +609,7 @@ export class CredencialesPageComponent implements OnInit {
         fechaCredencial: this.formFecha(),
         horaCredencial: this.formHora(),
         cantidadBeneficiarios: Number(this.formBeneficiarios()),
-        montoAbonado: Number(this.formMonto()),
+        montoAbonado: montoFinal,
         idVisitante: this.esAdministrador() ? (this.formIdVisitante() ?? undefined) : undefined,
       })
       .subscribe({
@@ -433,11 +654,29 @@ export class CredencialesPageComponent implements OnInit {
       error: (err) => {
         this.procesandoAccion.set(false);
         this.accionCredencial.set(null);
-        this.errorTabla.set(
-          extraerMensajeErrorHttp(err, 'No se pudo actualizar el estado de la credencial.'),
-        );
+        const msg = extraerMensajeErrorHttp(err, 'No se pudo actualizar el estado de la credencial.');
+        this.errorTabla.set(msg);
+        this.toastService.error(msg);
       },
     });
+  }
+
+  private obtenerFechaHoyIso(): string {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  private aplicarSugerenciaParaHito(
+    horarios: CatalogosDestinosCredencial['hitosPagados'][number]['horarios'],
+    hoy: string,
+  ): void {
+    const sugerencia = sugerirProximoHorarioHito(horarios, hoy);
+    if (sugerencia) {
+      this.formFecha.set(sugerencia.fecha);
+      this.formHora.set(sugerencia.horaApertura);
+    } else {
+      this.formFecha.set(hoy);
+      this.formHora.set('10:00');
+    }
   }
 
   private formatearFechaCorta(iso: string): string {
@@ -453,6 +692,7 @@ export class CredencialesPageComponent implements OnInit {
 
   private mostrarToast(mensaje: string): void {
     this.toastExito.set(mensaje);
+    this.toastService.exito(mensaje);
     if (this.temporizadorToast !== null) {
       clearTimeout(this.temporizadorToast);
     }

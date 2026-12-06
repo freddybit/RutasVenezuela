@@ -6,9 +6,12 @@
 </a>
 
 <div class="min-h-screen flex flex-col bg-bg text-text">
+  <!-- Cinta superior institucional -->
+  <div class="h-[3px] w-full bg-gradient-to-r from-[#0B223C] via-[#1D4F85] to-[#F2B705]" aria-hidden="true"></div>
+
   <!-- Barra superior -->
   <header
-    class="sticky top-0 z-30 h-14 bg-surface border-b border-border px-4 md:px-6 flex items-center justify-between gap-4"
+    class="sticky top-0 z-30 h-14 bg-surface/92 backdrop-blur-md border-b border-border/90 px-4 md:px-6 flex items-center justify-between gap-4 shadow-[0_2px_10px_rgb(14_42_74/0.06)]"
   >
     <div class="flex items-center gap-3 min-w-0">
       <button
@@ -27,7 +30,7 @@
         class="flex items-center gap-2.5 text-primary font-bold tracking-tight text-base truncate"
       >
         <span
-          class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-accent font-mono text-xs font-bold"
+          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-accent font-mono text-xs font-bold ring-2 ring-accent/30 shadow-xs"
           aria-hidden="true"
         >
           RV
@@ -36,11 +39,44 @@
       </a>
     </div>
 
-    <div class="flex items-center gap-3">
+    @if (estaAutenticado()) {
+      <div class="hidden md:flex flex-1 max-w-md">
+        <button
+          type="button"
+          (click)="abrirBuscadorGlobal()"
+          aria-label="Abrir buscador global"
+          class="w-full h-9 px-3 rounded-lg border border-primary/15 bg-primary-soft/45 hover:bg-primary-soft/80 hover:border-primary/35 flex items-center justify-between gap-2 text-sm text-text-muted transition-colors"
+        >
+          <span class="inline-flex items-center gap-2 truncate">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+            <span class="truncate">Buscar módulos, hitos o rutas…</span>
+          </span>
+          <kbd
+            class="shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px] font-medium text-text-muted"
+          >
+            Ctrl K
+          </kbd>
+        </button>
+      </div>
+    }
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      @if (estaAutenticado()) {
+        <button
+          type="button"
+          (click)="abrirBuscadorGlobal()"
+          aria-label="Buscar en la plataforma"
+          title="Buscar (Ctrl K)"
+          class="md:hidden inline-flex items-center justify-center min-h-11 min-w-11 rounded-md text-text-muted hover:bg-primary-soft hover:text-primary transition-colors"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+        </button>
+      }
+
       @if (sesion(); as usuario) {
         <div class="flex items-center gap-2.5">
           <span
-            class="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-primary font-mono text-xs font-semibold"
+            class="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#14365D] to-[#1E5088] text-accent font-mono text-xs font-semibold ring-2 ring-accent/40 shadow-xs"
             aria-hidden="true"
           >
             {{ inicialesUsuario() }}
@@ -89,16 +125,16 @@
     <!-- Barra lateral -->
     <aside
       id="barra-lateral-navegacion"
-      class="fixed inset-y-0 left-0 z-50 w-60 bg-bg border-r border-border flex flex-col justify-between transition-transform duration-150 ease-out lg:static lg:translate-x-0"
+      class="fixed inset-y-0 left-0 z-50 w-60 bg-gradient-to-b from-[#0C2340] via-[#133359] to-[#0B1E36] text-white border-r border-white/10 shadow-[4px_0_24px_rgb(12_35_64/0.12)] flex flex-col justify-between transition-transform duration-150 ease-out lg:static lg:translate-x-0"
       [class.translate-x-0]="menuMovilAbierto()"
       [class.-translate-x-full]="!menuMovilAbierto()"
     >
       <div class="flex flex-col flex-1 overflow-y-auto p-3 gap-4">
-        <div class="flex items-center justify-between lg:hidden pb-2 border-b border-border">
-          <span class="text-sm font-semibold text-primary">Navegación</span>
+        <div class="flex items-center justify-between lg:hidden pb-2 border-b border-white/10">
+          <span class="text-sm font-semibold text-accent">Navegación</span>
           <button
             type="button"
-            class="inline-flex items-center justify-center min-h-11 min-w-11 rounded-md text-text hover:bg-primary-soft"
+            class="inline-flex items-center justify-center min-h-11 min-w-11 rounded-md text-white hover:bg-white/10"
             aria-label="Cerrar menú de navegación"
             (click)="cerrarMenuMovil()"
           >
@@ -110,7 +146,7 @@
           @for (seccion of seccionesVisibles(); track seccion.titulo) {
             <div class="flex flex-col gap-1">
               <p
-                class="px-3 py-1 text-xs font-mono font-medium uppercase tracking-wider text-text-muted"
+                class="px-3 py-1 text-[11px] font-mono font-semibold uppercase tracking-wider text-accent/80"
               >
                 {{ seccion.titulo }}
               </p>
@@ -120,7 +156,7 @@
                     @if (item.deshabilitado) {
                       <span
                         aria-disabled="true"
-                        class="flex items-center justify-between gap-2 min-h-11 lg:min-h-9 px-3 py-1.5 rounded-r-md text-sm text-text-muted cursor-not-allowed opacity-75"
+                        class="flex items-center justify-between gap-2 min-h-11 lg:min-h-9 px-3 py-1.5 rounded-r-lg text-sm text-white/45 cursor-not-allowed"
                       >
                         <span class="flex items-center gap-2.5 min-w-0">
                           <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">
@@ -129,7 +165,7 @@
                           <span class="truncate">{{ item.etiqueta }}</span>
                         </span>
                         <span
-                          class="shrink-0 rounded-full border border-border bg-surface px-1.5 py-0.5 text-[11px] font-medium text-text-muted"
+                          class="shrink-0 rounded-full border border-white/15 bg-white/10 px-1.5 py-0.5 text-[11px] font-medium text-white/70"
                         >
                           Pronto
                         </span>
@@ -138,9 +174,9 @@
                       <a
                         [routerLink]="item.ruta"
                         [routerLinkActiveOptions]="{ exact: item.exacto ?? false }"
-                        routerLinkActive="bg-primary-soft border-l-[3px] border-primary text-primary font-medium"
+                        routerLinkActive="bg-white/14 border-l-[3px] border-accent text-white font-semibold shadow-xs"
                         ariaCurrentWhenActive="page"
-                        class="flex items-center gap-2.5 min-h-11 lg:min-h-9 px-3 py-1.5 rounded-r-md text-sm text-text hover:bg-primary-soft/60 transition-colors"
+                        class="flex items-center gap-2.5 min-h-11 lg:min-h-9 px-3 py-1.5 rounded-r-lg text-sm text-white/80 hover:bg-white/10 hover:text-white transition-colors"
                         (click)="cerrarMenuMovil()"
                       >
                         <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">
@@ -157,14 +193,100 @@
         </nav>
       </div>
 
-      <footer class="px-4 py-3 border-t border-border text-xs font-mono text-text-muted">
-        v0.1 · prototipo
+      <footer class="px-4 py-3 border-t border-white/10 text-xs font-mono text-white/65 flex items-center justify-between">
+        <span>RutasVenezuela</span>
+        <span class="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-accent font-semibold">Grupo 6</span>
       </footer>
     </aside>
 
     <!-- Contenido principal -->
-    <main id="contenido-principal" tabindex="-1" class="flex-1 min-w-0 p-4 md:p-6 xl:p-8">
+    <main id="contenido-principal" tabindex="-1" class="flex-1 min-w-0 p-4 md:p-6 xl:p-8 rv-app-canvas">
       <router-outlet />
     </main>
   </div>
 </div>
+
+<!-- Paleta rápida global (Ctrl K) -->
+@if (buscadorGlobalAbierto()) {
+  <div
+    class="fixed inset-0 z-50 flex items-start justify-center px-4 pt-16 sm:pt-24"
+  >
+    <button
+      type="button"
+      aria-label="Cerrar buscador global"
+      class="fixed inset-0 bg-[var(--color-overlay)] backdrop-blur-[1px]"
+      (click)="cerrarBuscadorGlobal()"
+    ></button>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Buscador global de la plataforma"
+      class="relative z-10 rv-fade-in w-full max-w-xl rounded-xl border border-border bg-surface shadow-[0_16px_48px_rgb(31_35_40/0.24)] overflow-hidden"
+    >
+      <div class="flex items-center gap-2.5 border-b border-border px-4 py-3">
+        <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
+          search
+        </span>
+        <input
+          #inputBuscadorGlobal
+          type="search"
+          [value]="terminoBusquedaGlobal()"
+          (input)="alEscribirBusquedaGlobal($any($event.target).value)"
+          (keydown)="manejarTecladoBuscadorGlobal($event)"
+          placeholder="Ir a un módulo, buscar un hito o ruta…"
+          aria-label="Buscar módulos, hitos o rutas"
+          class="flex-1 bg-transparent text-sm text-text placeholder:text-text-muted focus:outline-none"
+        />
+        <button
+          type="button"
+          (click)="cerrarBuscadorGlobal()"
+          aria-label="Cerrar buscador global"
+          class="rounded border border-border bg-bg px-2 py-0.5 font-mono text-[11px] text-text-muted hover:text-text"
+        >
+          ESC
+        </button>
+      </div>
+
+      <div class="max-h-80 overflow-y-auto p-2 space-y-1">
+        @if (buscandoGlobal()) {
+          <p class="px-3 py-2 text-xs text-text-muted">Buscando hitos y rutas…</p>
+        }
+
+        @if (resultadosBuscadorGlobal().length === 0 && !buscandoGlobal()) {
+          <div class="px-4 py-8 text-center text-sm text-text-muted">
+            No encontramos módulos, hitos o rutas para «{{ terminoBusquedaGlobal() }}».
+          </div>
+        } @else {
+          @for (item of resultadosBuscadorGlobal(); track item.tipo + '-' + item.ruta + '-' + item.etiqueta; let idx = $index) {
+            <button
+              type="button"
+              (click)="seleccionarResultadoGlobal(item)"
+              [class]="
+                idx === indiceActivoGlobal()
+                  ? 'w-full flex items-center justify-between gap-3 rounded-lg bg-primary-soft px-3 py-2.5 text-left transition-colors'
+                  : 'w-full flex items-center justify-between gap-3 rounded-lg hover:bg-bg px-3 py-2.5 text-left transition-colors'
+              "
+            >
+              <span class="flex items-center gap-3 min-w-0">
+                <span
+                  class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface border border-border text-primary"
+                >
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    {{ item.icono }}
+                  </span>
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-sm font-medium text-text truncate">{{ item.etiqueta }}</span>
+                  <span class="block text-xs text-text-muted truncate">{{ item.subtitulo }}</span>
+                </span>
+              </span>
+              <span class="shrink-0 rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-mono uppercase text-text-muted">
+                {{ item.tipo }}
+              </span>
+            </button>
+          }
+        }
+      </div>
+    </div>
+  </div>
+}

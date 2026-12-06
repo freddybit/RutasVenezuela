@@ -1,0 +1,97 @@
+<div class="rounded-lg border border-border/90 bg-bg/50 p-3 space-y-2.5">
+  <!-- Cabecera móvil colapsable -->
+  <div class="flex items-center justify-between gap-2 md:hidden">
+    <button
+      type="button"
+      (click)="alternarPanelMovil()"
+      [attr.aria-expanded]="panelMovilAbierto()"
+      class="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-sm font-medium text-text hover:bg-bg transition-colors"
+    >
+      <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+        filter_list
+      </span>
+      <span>{{ titulo() }}</span>
+      @if (cantidadActivos() > 0) {
+        <span
+          class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-[11px] font-bold text-white"
+        >
+          {{ cantidadActivos() }}
+        </span>
+      }
+      <span class="material-symbols-outlined text-[18px] text-text-muted" aria-hidden="true">
+        {{ panelMovilAbierto() ? 'expand_less' : 'expand_more' }}
+      </span>
+    </button>
+
+    @if (mostrarLimpiar() && cantidadActivos() > 0) {
+      <button
+        type="button"
+        (click)="limpiarTodo.emit()"
+        class="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 text-xs font-medium text-primary hover:bg-primary-soft transition-colors"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">filter_alt_off</span>
+        <span>Limpiar</span>
+      </button>
+    }
+  </div>
+
+  <!-- Controles proyectados -->
+  <div
+    class="flex-wrap items-center gap-2.5"
+    [class.flex]="panelMovilAbierto()"
+    [class.hidden]="!panelMovilAbierto()"
+    [class.md:flex]="true"
+  >
+    <span
+      class="hidden md:inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-text-muted mr-1"
+    >
+      <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
+        filter_list
+      </span>
+      <span>{{ titulo() }}</span>
+    </span>
+
+    <ng-content />
+  </div>
+
+  <!-- Chips activos removibles -->
+  @if (cantidadActivos() > 0) {
+    <div
+      aria-label="Filtros activos"
+      class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border/70"
+    >
+      <span class="text-[11px] font-medium text-text-muted mr-1">Activos:</span>
+
+      @for (chip of chips(); track chip.id) {
+        <span
+          class="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary-soft pl-2.5 pr-1 py-0.5 text-xs text-primary"
+        >
+          <span class="text-text-muted">{{ chip.etiqueta }}:</span>
+          <strong class="font-semibold text-primary">{{ chip.valor }}</strong>
+          <button
+            type="button"
+            (click)="removerChip.emit(chip.id)"
+            [attr.aria-label]="'Quitar filtro ' + chip.etiqueta"
+            [title]="'Quitar filtro ' + chip.etiqueta"
+            class="inline-flex h-5 w-5 items-center justify-center rounded-full text-primary/80 hover:bg-primary/15 hover:text-primary transition-colors"
+          >
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+          </button>
+        </span>
+      }
+
+      @if (mostrarLimpiar()) {
+        <button
+          type="button"
+          (click)="limpiarTodo.emit()"
+          class="hidden md:inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium text-text-muted hover:text-primary hover:bg-primary-soft/60 transition-colors"
+        >
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
+            filter_alt_off
+          </span>
+          <span>Limpiar filtros</span>
+        </button>
+      }
+    </div>
+  }
+</div>

@@ -17,8 +17,14 @@ import {
   ColumnaTabla,
   DataTableComponent,
 } from '../../shared/components/data-table/data-table.component';
+import {
+  FilterBarComponent,
+  FiltroChipActivo,
+} from '../../shared/components/filter-bar/filter-bar.component';
 import { OrdenDireccion } from '../../shared/models/paginacion.model';
+import { ToastService } from '../../shared/services/toast.service';
 import { extraerMensajeErrorHttp } from '../../shared/utils/error-http.util';
+import { obtenerImagenPatrimonio } from '../../shared/utils/patrimonio-imagen.util';
 import { RutaAccionesCellComponent } from './components/ruta-acciones-cell.component';
 import {
   CatalogosRutasRespuesta,
@@ -33,13 +39,14 @@ import { RutasService } from './services/rutas.service';
 @Component({
   selector: 'app-rutas-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, DataTableComponent],
+  imports: [FormsModule, RouterLink, DataTableComponent, FilterBarComponent],
   templateUrl: './rutas.page.html',
 })
 export class RutasPageComponent implements OnInit {
   private readonly rutasService = inject(RutasService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   private temporizadorToast: ReturnType<typeof setTimeout> | null = null;
@@ -47,6 +54,10 @@ export class RutasPageComponent implements OnInit {
   readonly nivelesDificultad = NIVELES_DIFICULTAD;
   readonly estadosRuta = ESTADOS_RUTA;
   readonly preferenciasTransporte = PREFERENCIAS_TRANSPORTE;
+  readonly vistaRutas = signal<'tabla' | 'galeria'>('tabla');
+  readonly totalPaginasRutas = computed(() =>
+    Math.max(1, Math.ceil(this.total() / Math.max(1, this.limit()))),
+  );
 
   readonly rolActual = this.authService.rolActual;
   readonly usuarioId = computed(() => this.authService.sesion()?.id ?? null);
@@ -116,6 +127,52 @@ export class RutasPageComponent implements OnInit {
       this.soloMias() ||
       this.soloAsignadas(),
   );
+
+  readonly chipsFiltros = computed<readonly FiltroChipActivo[]>(() => {
+    const chips: FiltroChipActivo[] = [];
+    if (this.filtroEstadoId() !== null) {
+      const est = this.catalogos().estados.find((e) => e.id === this.filtroEstadoId());
+      chips.push({ id: 'estado', etiqueta: 'Estado', valor: est?.nombre ?? `#${this.filtroEstadoId()}` });
+    }
+    if (this.filtroMunicipioId() !== null) {
+      const mun = this.catalogos().municipios.find((m) => m.id === this.filtroMunicipioId());
+      chips.push({
+        id: 'municipio',
+        etiqueta: 'Municipio',
+        valor: mun?.nombre ?? `#${this.filtroMunicipioId()}`,
+      });
+    }
+    if (this.filtroCategoria()) {
+      chips.push({ id: 'categoria', etiqueta: 'Categoría', valor: this.filtroCategoria() });
+    }
+    if (this.filtroDificultad()) {
+      chips.push({ id: 'dificultad', etiqueta: 'Dificultad', valor: this.filtroDificultad() });
+    }
+    if (this.filtroTipo()) {
+      chips.push({
+        id: 'tipo',
+        etiqueta: 'Tipo',
+        valor: this.filtroTipo() === 'fija' ? 'Solo fijas' : 'Solo dinámicas',
+      });
+    }
+    if (this.filtroEstadoRuta()) {
+      chips.push({
+        id: 'estadoRuta',
+        etiqueta: 'Estado ruta',
+        valor: this.filtroEstadoRuta(),
+      });
+    }
+    if (this.soloFavoritas()) {
+      chips.push({ id: 'favoritas', etiqueta: 'Vista', valor: 'Solo favoritas' });
+    }
+    if (this.soloMias()) {
+      chips.push({ id: 'mias', etiqueta: 'Vista', valor: 'Mis rutas creadas' });
+    }
+    if (this.soloAsignadas()) {
+      chips.push({ id: 'asignadas', etiqueta: 'Vista', valor: 'Mis itinerarios asignados' });
+    }
+    return chips;
+  });
 
   readonly columnas: readonly ColumnaTabla<RutaResumen>[] = [
     {
@@ -326,6 +383,14 @@ export class RutasPageComponent implements OnInit {
     this.cargarRutas();
   }
 
+  imagenParaRuta(ruta: RutaResumen) {
+    return obtenerImagenPatrimonio({
+      categorias: ruta.categorias,
+      nombre: ruta.nombreRecorrido,
+      tipo: 'ruta',
+    });
+  }
+
   alCambiarOrden(ev: CambioOrdenEvento): void {
     this.sortBy.set(ev.sortBy || 'nombre');
     this.order.set(ev.order);
@@ -335,6 +400,50 @@ export class RutasPageComponent implements OnInit {
 
   alBuscar(q: string): void {
     this.q.set(q);
+    this.page.set(1);
+    this.cargarRutas();
+  }
+
+  alCambiarSoloMias(activo: boolean): void {
+    this.soloMias.set(activo);
+    if (activo && this.filtroTipo() === 'fija') {
+      this.filtroTipo.set('dinamica');
+    }
+    this.page.set(1);
+    this.cargarRutas();
+  }
+
+  removerChipFiltro(id: string): void {
+    switch (id) {
+      case 'estado':
+        this.filtroEstadoId.set(null);
+        this.filtroMunicipioId.set(null);
+        break;
+      case 'municipio':
+        this.filtroMunicipioId.set(null);
+        break;
+      case 'categoria':
+        this.filtroCategoria.set('');
+        break;
+      case 'dificultad':
+        this.filtroDificultad.set('');
+        break;
+      case 'tipo':
+        this.filtroTipo.set('');
+        break;
+      case 'estadoRuta':
+        this.filtroEstadoRuta.set('');
+        break;
+      case 'favoritas':
+        this.soloFavoritas.set(false);
+        break;
+      case 'mias':
+        this.soloMias.set(false);
+        break;
+      case 'asignadas':
+        this.soloAsignadas.set(false);
+        break;
+    }
     this.page.set(1);
     this.cargarRutas();
   }
@@ -561,6 +670,7 @@ export class RutasPageComponent implements OnInit {
 
   private mostrarToast(mensaje: string): void {
     this.toastExito.set(mensaje);
+    this.toastService.exito(mensaje);
     if (this.temporizadorToast !== null) {
       clearTimeout(this.temporizadorToast);
     }

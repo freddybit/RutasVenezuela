@@ -45,6 +45,49 @@
   user-select: none;
 }
 
+@keyframes rvFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rv-fade-in {
+  animation: rvFadeInUp 180ms ease-out both;
+}
+
+.rv-card-hover {
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out, border-color 150ms ease-out;
+}
+
+.rv-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgb(14 42 74 / 0.11);
+  border-color: rgb(20 54 93 / 0.28);
+}
+
+.rv-app-canvas {
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(640px circle at 92% 0%, rgb(242 183 5 / 0.10), transparent 58%),
+    radial-gradient(760px circle at 10% 8%, rgb(20 54 93 / 0.08), transparent 62%);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  box-shadow: 0 0 0 3px rgb(26 111 214 / 0.16);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(20 54 93 / 0.22) transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { extraerMensajeErrorHttp } from '../../shared/utils/error-http.util';
+import { obtenerImagenPatrimonio } from '../../shared/utils/patrimonio-imagen.util';
 import { PasaporteService } from '../pasaporte/services/pasaporte.service';
 import { PREFERENCIAS_TRANSPORTE, RutaDetalle } from './models/ruta.model';
 import { RutasService } from './services/rutas.service';
@@ -32,6 +33,16 @@ export class RutaDetallePageComponent implements OnInit {
   // Simulador interactivo de ETA ([REQ-30])
   readonly horaSalida = signal('09:00');
   readonly modoTransporte = signal('a pie');
+
+  readonly imagenHero = computed(() => {
+    const actual = this.ruta();
+    const primerHito = actual?.secuencia.find((paso) => paso.tipo === 'hito');
+    return obtenerImagenPatrimonio({
+      categorias: primerHito?.categorias,
+      nombre: actual?.nombreRecorrido ?? primerHito?.nombreHito,
+      tipo: 'ruta',
+    });
+  });
 
   ngOnInit(): void {
     this.cargarDetalle();
