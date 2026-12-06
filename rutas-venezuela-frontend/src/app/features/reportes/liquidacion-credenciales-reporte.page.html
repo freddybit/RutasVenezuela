@@ -1,0 +1,178 @@
+<div class="space-y-6 rv-fade-in">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-mono font-semibold uppercase tracking-wider text-primary">
+        Reportes oficiales · REP-09
+      </p>
+      <h1 class="text-2xl font-bold text-text mt-0.5">{{ titulo }}</h1>
+    </div>
+    <button
+      type="button"
+      (click)="exportarPdf()"
+      [disabled]="!reporte() || exportando()"
+      class="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-60"
+    >
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+      {{ exportando() ? 'Generando PDF…' : 'Exportar PDF' }}
+    </button>
+  </header>
+  <form class="rounded-lg border border-border bg-surface p-4 shadow-card" (ngSubmit)="cargar()">
+    <fieldset class="flex flex-wrap items-end gap-3 text-xs" [disabled]="!catalogoListo()">
+      <label class="grid gap-1 font-medium"
+        >Fecha inicial
+        <input
+          type="date"
+          name="inicio"
+          [(ngModel)]="inicio"
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+        />
+      </label>
+      <label class="grid gap-1 font-medium"
+        >Fecha final
+        <input
+          type="date"
+          name="fin"
+          [(ngModel)]="fin"
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+        />
+      </label>
+      <label class="grid gap-1 font-medium"
+        >Hito o servicio
+        <select
+          name="servicio"
+          [(ngModel)]="seleccionado"
+          class="min-h-9 max-w-80 rounded-md border border-border-strong bg-surface px-2.5"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (s of servicios(); track s.tipo + ':' + s.id) {
+            <option [ngValue]="s">{{ etiqueta(s) }}</option>
+          }
+        </select>
+      </label>
+      <button
+        type="submit"
+        class="min-h-9 rounded-md bg-primary px-3 font-medium text-white hover:bg-primary-hover"
+      >
+        Aplicar filtros
+      </button>
+      <button
+        type="button"
+        (click)="limpiar()"
+        class="min-h-9 rounded-md border border-border px-3 hover:bg-bg"
+      >
+        Limpiar
+      </button>
+    </fieldset>
+  </form>
+  @if (error()) {
+    <div role="alert" class="flex items-center gap-3 text-sm text-danger">
+      {{ error() }}
+      <button
+        type="button"
+        class="min-h-9 rounded-md border border-border px-3 text-text"
+        (click)="cargar()"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+  @if (errorPdf()) {
+    <p role="alert" class="text-sm text-danger">{{ errorPdf() }}</p>
+  }
+  @if (cargando()) {
+    <p class="text-sm text-text-muted" role="status">Cargando liquidación…</p>
+  }
+  @if (reporte(); as rep) {
+    <p class="text-sm text-text-muted">
+      Período programado · {{ periodo(rep.filtros) }} · Generado por {{ generador(rep) }}
+    </p>
+    <section aria-label="Resumen de liquidación" class="grid grid-cols-2 gap-3 md:grid-cols-4">
+      @for (k of tarjetas(); track k.etiqueta) {
+        <div class="rounded-lg border border-border bg-surface p-4 shadow-card">
+          <p class="text-xs text-text-muted">{{ k.etiqueta }}</p>
+          <p class="mt-1 text-2xl font-bold text-primary">{{ k.valor }}</p>
+        </div>
+      }
+    </section>
+    <section class="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+      <h2 class="border-b border-border px-4 py-3 font-bold">
+        Credenciales canjeadas por mes y servicio
+      </h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-bg text-xs text-text-muted">
+            <tr>
+              <th scope="col" class="px-3 py-2">Código de credencial</th>
+              <th scope="col" class="px-3 py-2">Fecha y hora programada</th>
+              <th scope="col" class="px-3 py-2">Hito o servicio</th>
+              <th scope="col" class="px-3 py-2 text-right">Beneficiarios</th>
+              <th scope="col" class="px-3 py-2 text-right">Monto abonado</th>
+            </tr>
+          </thead>
+          @for (m of rep.meses; track m.mes) {
+            <tbody>
+              <tr class="border-y border-border bg-bg">
+                <th scope="rowgroup" colspan="5" class="px-3 py-2 font-semibold text-primary">
+                  {{ mes(m.mes) }}
+                </th>
+              </tr>
+              @for (s of m.servicios; track s.tipo + ':' + s.id) {
+                <tr class="border-t border-border">
+                  <th colspan="5" class="px-3 py-2 font-medium">
+                    {{ etiqueta(s) }}
+                    @if (s.experiencia) {
+                      <span class="block text-xs font-normal text-text-muted">{{
+                        promocion(s)
+                      }}</span>
+                    }
+                  </th>
+                </tr>
+                @for (c of s.credenciales; track c.codigo) {
+                  <tr class="border-t border-border">
+                    <td class="px-3 py-2 font-mono">{{ c.codigo }}</td>
+                    <td class="px-3 py-2 font-mono">
+                      {{ fecha(c.fechaProgramada) }} · {{ c.horaProgramada }}
+                    </td>
+                    <td class="px-3 py-2">{{ s.nombre }}</td>
+                    <td class="px-3 py-2 text-right tabular-nums">{{ c.beneficiarios }}</td>
+                    <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+                      {{ bolivares(c.montoBs) }}
+                    </td>
+                  </tr>
+                }
+              }
+              <tr class="border-t border-border bg-bg">
+                <th scope="row" colspan="2" class="px-3 py-2">Subtotal de {{ mes(m.mes) }}</th>
+                <td class="px-3 py-2">{{ m.subtotal.credenciales }} credencial(es)</td>
+                <td class="px-3 py-2 text-right tabular-nums">{{ m.subtotal.beneficiarios }}</td>
+                <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+                  {{ bolivares(m.subtotal.montoBs) }}
+                </td>
+              </tr>
+            </tbody>
+          } @empty {
+            <tbody>
+              <tr>
+                <td colspan="5" class="px-3 py-4 text-text-muted">
+                  Sin credenciales canjeadas para los filtros aplicados.
+                </td>
+              </tr>
+            </tbody>
+          }
+          <tfoot>
+            <tr class="border-t border-border font-bold text-primary">
+              <th scope="row" colspan="2" class="px-3 py-2">Total del período</th>
+              <td class="px-3 py-2">{{ rep.totalPeriodo.credenciales }} credencial(es)</td>
+              <td class="px-3 py-2 text-right tabular-nums">
+                {{ rep.totalPeriodo.beneficiarios }}
+              </td>
+              <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+                {{ bolivares(rep.totalPeriodo.montoBs) }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  }
+</div>

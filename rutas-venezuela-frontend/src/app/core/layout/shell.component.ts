@@ -446,7 +446,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         ruta: '/reportes/liquidacion',
         icono: 'receipt_long',
         roles: ['guia', 'comercio'],
-        deshabilitado: true,
       },
     ],
   },
