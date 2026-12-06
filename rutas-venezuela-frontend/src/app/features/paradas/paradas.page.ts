@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NodosSegurosComponent } from './nodos-seguros.component';
 import { FormsModule } from '@angular/forms';
 import { flexRenderComponent } from '@tanstack/angular-table';
 import { Subscription } from 'rxjs';
@@ -71,7 +72,7 @@ function formulario(parada?: DetalleParada): DatosParada {
 }
 @Component({
   selector: 'app-paradas-page',
-  imports: [FormsModule, DataTableComponent],
+  imports: [FormsModule, DataTableComponent, NodosSegurosComponent],
   templateUrl: './paradas.page.html',
 })
 export class ParadasPage implements OnInit {
@@ -91,6 +92,7 @@ export class ParadasPage implements OnInit {
   readonly errorCatalogo = signal('');
   consulta: ConsultaPaginada = { page: 1, limit: 10, sortBy: 'codigo', order: 'ASC', q: '' };
   filtros = { ...filtrosIniciales };
+  private readonly consultaSegura = viewChild.required(NodosSegurosComponent);
   readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   readonly detalle = signal<DetalleParada | null>(null);
   readonly vista = signal<'ficha' | 'formulario' | 'eliminar'>('ficha');
@@ -258,6 +260,7 @@ export class ParadasPage implements OnInit {
     this.ocupado.set(false);
     this.dialogo().nativeElement.close();
     this.mensaje.set(texto);
+    this.consultaSegura().actualizar();
     this.cargar();
   }
   private fallo(e: unknown) {
