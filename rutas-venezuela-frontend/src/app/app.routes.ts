@@ -304,6 +304,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'reportes/monitoreo-vias',
+        canActivate: [rolGuard],
+        data: { roles: ['administrador', 'ente_publico'] },
+        loadComponent: () =>
+          import('./features/reportes/monitoreo-infraestructura-reporte.page').then(
+            (m) => m.MonitoreoInfraestructuraReportePageComponent,
+          ),
+      },
+      {
         path: 'reportes/cobertura-territorial',
         canActivate: [rolGuard],
         data: { roles: ['administrador', 'ente_publico'] },
