@@ -304,6 +304,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'reportes/impacto-patrimonial',
+        canActivate: [rolGuard],
+        data: { roles: ['ente_publico'] },
+        loadComponent: () =>
+          import('./features/reportes/impacto-patrimonial-reporte.page').then(
+            (m) => m.ImpactoPatrimonialReportePageComponent,
+          ),
+      },
+      {
         path: 'reportes/monitoreo-vias',
         canActivate: [rolGuard],
         data: { roles: ['administrador', 'ente_publico'] },

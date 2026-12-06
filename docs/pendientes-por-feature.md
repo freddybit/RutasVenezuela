@@ -41,7 +41,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | `12-recorridos-credenciales-y-resenas` | Gabriel | Implementada (`feature/12-recorridos-credenciales-y-resenas`) | Sí (`Completada`) | Sí (`recorridos-credenciales-y-resenas.md`) | Completo en `gabriel_bracho_*.sql` (`D-28`) | Listo |
 | `13-reportes-cobertura-e-historial` | Freddy | Implementada (`feature/13-reportes-cobertura-e-historial`) | Sí (`Completada`) | Sí (`reportes-cobertura-e-historial.md`) | Consultas solo lectura (`D-23`, `D-30`, `D-35`; sin cambios en `sql/`) | Listo |
 | `14-reportes-pasaporte-y-rutas` | Gabriel | Implementada (`feature/14-reportes-pasaporte-y-rutas`) | Sí (`Completada`) | Sí (`reportes-pasaporte-y-rutas.md`) | Consultas solo lectura (`D-23`, `D-30`) | Listo |
-| `15-reportes-infraestructura-y-liquidacion` | Diego | Parcial (REP-07 en rama de feature) | Parcial | REP-07 implementado, REP-08 y REP-09 pendientes | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
+| `15-reportes-infraestructura-y-liquidacion` | Diego | Parcial (REP-07 integrado, REP-08 en rama de feature) | Parcial | REP-07 y REP-08 implementados, REP-09 pendiente | Consultas sobre vistas/tablas + decisión PDF (`D-23`) | No |
 
 ---
 
@@ -150,8 +150,8 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 
 ### `feature/15-reportes-infraestructura-y-liquidacion` (Diego Mirabal)
 - **Cubre:** `[REP-07]` (`[M-09]`), `[REP-08]` (`[M-10]`), `[REP-09]` (`[M-11]`).
-- **Implementado en la rama:** REP-07 con filtros, recurrencia y PDF.
-- **Pendiente:** REP-08 y REP-09, incluyendo sus pruebas de pantalla y exportación.
+- **Implementado en la rama:** REP-07 con filtros, recurrencia y PDF; REP-08 con matriz de visitas por franja y PDF.
+- **Pendiente:** REP-09, incluyendo sus pruebas de pantalla y exportación.
 
 ---
 

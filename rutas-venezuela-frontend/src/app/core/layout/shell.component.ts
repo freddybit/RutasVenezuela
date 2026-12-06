@@ -412,6 +412,12 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         roles: ['administrador', 'ente_publico'],
       },
       {
+        etiqueta: 'Impacto patrimonial',
+        ruta: '/reportes/impacto-patrimonial',
+        icono: 'bar_chart',
+        roles: ['ente_publico'],
+      },
+      {
         etiqueta: 'Monitoreo de vías',
         ruta: '/reportes/monitoreo-vias',
         icono: 'monitoring',
