@@ -2,13 +2,16 @@
 -- RutasVenezuela - Plataforma de Rutas Turisticas y Culturales de Venezuela
 -- Script: freddy_fernandez_seguridad.sql  (PostgreSQL)
 -- Autor: Freddy Fernandez
--- Contenido: SEGURIDAD LOGICA de los modulos de Freddy Fernandez (D-07, D-12, D-31, D-32):
+-- Contenido: SEGURIDAD LOGICA de los modulos de Freddy Fernandez (D-07, D-12,
+--            D-31, D-32, D-33, D-37):
 --            - VA-02 Cronogramas y actividades culturales (cronograma, actividad)
 --            - Feature 07 Guias turisticos, comercios aliados y adscripcion a rutas
 --              (guia, guia_especialidad, guia_idioma, trabaja, sirve, comercio, disponible)
 --            - Feature 10 Experiencias turisticas promocionales (experiencia_turistica, incluye)
+--            - Feature 11 Incidencias en ruta (reporte_ruta)
 --            Roles de grupo por actor y privilegios de minimo privilegio sobre
---            tablas, columnas, secuencias y funciones de freddy_fernandez_triggers.sql.
+--            tablas, columnas, secuencias, funciones y procedimientos almacenados
+--            de freddy_fernandez_triggers.sql.
 --
 -- Orden de ejecucion: create.sql -> alter.sql -> insert.sql ->
 --                     freddy_fernandez_triggers.sql -> este script
@@ -16,31 +19,39 @@
 --
 -- Matriz de privilegios resumida:
 --
---   Rol               VA-02 (cronograma/act.)  guia/esp/idioma/trabaja/sirve     comercio                         disponible          Feature 10 (exp./incluye)
---   ----------------  -----------------------  --------------------------------  -------------------------------  -------------------  -------------------------
---   rv_administrador  SELECT INS UPD DEL       SELECT INS UPD DEL                SELECT INS UPD DEL               SELECT INS UPD DEL   SELECT INS UPD DEL
---   rv_ente_publico   SELECT INS UPD DEL       SELECT                            SELECT (sin cuenta_bancaria)     SELECT               SELECT
---   rv_visitante      SELECT                   SELECT                            SELECT (sin cuenta_bancaria)     SELECT               SELECT
---   rv_guia           SELECT                   SELECT (+UPD* guia, INS/DEL* cfg) SELECT (sin cuenta_bancaria)     SELECT               SELECT INS UPD DEL
---   rv_comercio       SELECT                   SELECT                            SELECT (+UPD* datos comercio)    SELECT INS DEL       SELECT INS UPD DEL
---   rv_app            SELECT INS UPD DEL       SELECT INS UPD DEL                SELECT INS UPD DEL               SELECT INS UPD DEL   SELECT INS UPD DEL
+--   Rol               VA-02             Feature 07 (guia/comercio)        Feature 10 (exp./inc.)  Feature 11 (reporte_ruta)
+--   ----------------  ----------------  --------------------------------  ----------------------  --------------------------
+--   rv_administrador  SELECT INS UPD DEL  SELECT INS UPD DEL              SELECT INS UPD DEL      SELECT
+--   rv_ente_publico   SELECT INS UPD DEL  SELECT (comercio sin cta.)      SELECT                  SELECT INS UPD
+--   rv_visitante      SELECT            SELECT (comercio sin cta.)        SELECT                  SELECT INS UPD* (prelim.)
+--   rv_guia           SELECT            SELECT (+UPD* guia, INS/DEL* cfg) SELECT INS UPD DEL      SELECT INS UPD* (prelim.)
+--   rv_comercio       SELECT            SELECT (+UPD* comercio, INS/DEL)  SELECT INS UPD DEL      SELECT
+--   rv_app            SELECT INS UPD DEL  SELECT INS UPD DEL              SELECT INS UPD DEL      SELECT INS UPD DEL
 --
 --   (*) rv_guia solo actualiza (acreditacion, anios_trayectoria, tarifa_horaria)
 --       y gestiona sus especialidades, idiomas, zonas (trabaja) y rutas (sirve).
 --       rv_comercio solo actualiza sus datos editables sin modificar rif.
+--       rv_visitante y rv_guia solo actualizan (narrativa_evento, nivel_severidad)
+--       en reporte_ruta mientras el reporte esta en estado preliminar (D-33).
+--
+-- Procedimientos almacenados (sp_*):
+--   - sp_finalizar_cronograma, sp_cancelar_actividad -> rv_administrador, rv_ente_publico, rv_app
+--   - sp_verificar_incidencia, sp_prorrogar_incidencia, sp_cerrar_incidencia -> rv_ente_publico, rv_app
 --
 -- [REQ-04] Lectura de cronogramas para todos; gestion para admin y ente publico.
 -- [REQ-23][REQ-24][REQ-09][D-31] rv_app recibe SELECT y DML sobre guia y comercio
 -- (desbloquea login de 01-auth bajo rol restringido); cuenta_bancaria se oculta
 -- a terceros mediante privilegios por columna.
+-- [REQ-18][REQ-19][D-33] Visitante y guia notifican en preliminar; ente publico
+-- verifica, prorroga y cierra incidencias.
 --
 -- Los usuarios con LOGIN se crean aparte y se agregan al rol que corresponda,
 -- sin escribir contrasenas en este script. Por ejemplo:
 --   CREATE ROLE rutas_api LOGIN PASSWORD '...' IN ROLE rv_app;
 --
--- Idempotente: se puede ejecutar varias veces. Las funciones viven en
--- freddy_fernandez_triggers.sql; si aun no existen, sus privilegios se omiten
--- con un NOTICE y basta con volver a ejecutar este script despues de cargarlas.
+-- Idempotente: se puede ejecutar varias veces. Las funciones y procedimientos viven
+-- en freddy_fernandez_triggers.sql; si aun no existen, sus privilegios se omiten
+-- con un NOTICE y basta con volver a ejecutar este script despues de cargarlos.
 --
 -- Dependencias de otros modulos (las otorga el autor de cada tabla siguiendo
 -- este mismo patron): los triggers de VA-02 se ejecutan con los privilegios
@@ -71,7 +82,8 @@ $$;
 -- Tablas: lectura para todos los actores, escritura solo administrador,
 -- ente publico y la aplicacion. Sin TRUNCATE, REFERENCES ni TRIGGER.
 -- -----------------------------------------------------------------------------
-REVOKE ALL ON TABLE cronograma, actividad FROM PUBLIC;
+REVOKE ALL ON TABLE cronograma, actividad
+    FROM PUBLIC, rv_administrador, rv_ente_publico, rv_visitante, rv_guia, rv_comercio, rv_app;
 
 GRANT SELECT ON TABLE cronograma, actividad
     TO rv_administrador, rv_ente_publico, rv_visitante, rv_guia, rv_comercio, rv_app;
@@ -82,7 +94,8 @@ GRANT INSERT, UPDATE, DELETE ON TABLE cronograma, actividad
 -- -----------------------------------------------------------------------------
 -- Secuencias: USAGE (nextval) solo para quien inserta.
 -- -----------------------------------------------------------------------------
-REVOKE ALL ON SEQUENCE seq_cronograma, seq_actividad FROM PUBLIC;
+REVOKE ALL ON SEQUENCE seq_cronograma, seq_actividad
+    FROM PUBLIC, rv_administrador, rv_ente_publico, rv_visitante, rv_guia, rv_comercio, rv_app;
 
 GRANT USAGE ON SEQUENCE seq_cronograma, seq_actividad
     TO rv_administrador, rv_ente_publico, rv_app;
@@ -235,6 +248,26 @@ TO rv_guia;
 GRANT USAGE ON SEQUENCE seq_disponible
 TO rv_comercio;
 
+DO $$
+DECLARE
+    v_fn TEXT;
+BEGIN
+    FOREACH v_fn IN ARRAY ARRAY[
+        'fn_guia_claves_inmutables()',
+        'fn_comercio_rif_inmutable()',
+        'fn_sirve_validar_coherencia()',
+        'fn_trabaja_validar_sirve()'
+    ]
+    LOOP
+        IF to_regprocedure(v_fn) IS NOT NULL THEN
+            EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', v_fn);
+        ELSE
+            RAISE NOTICE 'Seguridad Feature 07: % no existe; ejecute freddy_fernandez_triggers.sql y repita este script', v_fn;
+        END IF;
+    END LOOP;
+END;
+$$;
+
 -- =============================================================================
 -- Feature 10: Experiencias turisticas promocionales
 -- ([REQ-13], [REQ-14], [REQ-15], [REQ-29], [RR-28], [D-32])
@@ -335,6 +368,44 @@ BEGIN
 END;
 $$;
 
+-- =============================================================================
+-- Procedimientos almacenados de negocio (sp_*) de freddy_fernandez_triggers.sql
+-- =============================================================================
+DO $$
+DECLARE
+    v_sp TEXT;
+BEGIN
+    -- VA-02 (Cronogramas y actividades): administrador, ente publico y API
+    FOREACH v_sp IN ARRAY ARRAY[
+        'sp_finalizar_cronograma(numeric)',
+        'sp_cancelar_actividad(numeric)'
+    ]
+    LOOP
+        IF to_regprocedure(v_sp) IS NOT NULL THEN
+            EXECUTE format('REVOKE ALL ON PROCEDURE %s FROM PUBLIC, rv_administrador, rv_ente_publico, rv_visitante, rv_guia, rv_comercio, rv_app', v_sp);
+            EXECUTE format('GRANT EXECUTE ON PROCEDURE %s TO rv_administrador, rv_ente_publico, rv_app', v_sp);
+        ELSE
+            RAISE NOTICE 'Seguridad SP VA-02: % no existe; ejecute freddy_fernandez_triggers.sql y repita este script', v_sp;
+        END IF;
+    END LOOP;
+
+    -- Feature 11 (Incidencias en ruta, D-33): exclusivos de ente publico y API
+    FOREACH v_sp IN ARRAY ARRAY[
+        'sp_verificar_incidencia(numeric, numeric, timestamp without time zone, character varying)',
+        'sp_prorrogar_incidencia(numeric, timestamp without time zone, text)',
+        'sp_cerrar_incidencia(numeric, numeric)'
+    ]
+    LOOP
+        IF to_regprocedure(v_sp) IS NOT NULL THEN
+            EXECUTE format('REVOKE ALL ON PROCEDURE %s FROM PUBLIC, rv_administrador, rv_ente_publico, rv_visitante, rv_guia, rv_comercio, rv_app', v_sp);
+            EXECUTE format('GRANT EXECUTE ON PROCEDURE %s TO rv_ente_publico, rv_app', v_sp);
+        ELSE
+            RAISE NOTICE 'Seguridad SP Feature 11: % no existe; ejecute freddy_fernandez_triggers.sql y repita este script', v_sp;
+        END IF;
+    END LOOP;
+END;
+$$;
+
 -- -----------------------------------------------------------------------------
 -- Supabase: revocar privilegios por defecto a anon y authenticated
 -- -----------------------------------------------------------------------------
@@ -371,9 +442,18 @@ BEGIN
                        'fn_hito_cancelar_actividades',
                        'fn_cronograma_tiene_actividades',
                        'fn_finalizar_cronogramas_vencidos',
+                       'fn_guia_claves_inmutables',
+                       'fn_comercio_rif_inmutable',
+                       'fn_sirve_validar_coherencia',
+                       'fn_trabaja_validar_sirve',
                        'fn_experiencia_validar_precio',
                        'fn_experiencia_tiene_hitos',
-                       'fn_reporte_validar'
+                       'fn_reporte_validar',
+                       'sp_finalizar_cronograma',
+                       'sp_cancelar_actividad',
+                       'sp_verificar_incidencia',
+                       'sp_prorrogar_incidencia',
+                       'sp_cerrar_incidencia'
                    )
             LOOP
                 EXECUTE format('REVOKE ALL ON ROUTINE %s FROM %I', v_fn, v_rol);

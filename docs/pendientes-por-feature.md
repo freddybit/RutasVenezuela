@@ -30,14 +30,14 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 | `01b-administradores` | Diego | Implementada en rama | Sí | M-01…M-04 | Rutinas existentes de Diego | Lista para revisión |
 | `02-territorio-y-entes` | Diego | Integrada en `develop` (`eb156a7`) | Sí (`Completada`) | Sí (`M-05-territorio-y-horarios.md`, `entes-publicos.md`) | Completo en `diego_mirabal_*.sql` (`dfe6f68`) | Listo |
 | `03-hitos-patrimoniales` | Gabriel | Implementada (`feature/03-hitos-patrimoniales`) | Sí (`Completada`) | Sí (`M-06-hitos-patrimoniales.md`, `M-05`) | Completo en `gabriel_bracho_*.sql` + `paso.validado` (`D-25`) | Listo |
-| `04-cronogramas-culturales` | Freddy | Implementada (`feature/04-cronogramas-culturales`) | Sí (`Completada`) | `M-08-cronogramas.md` (cerrado `D-29`) | Completo en `freddy_fernandez_*.sql` | Listo |
+| `04-cronogramas-culturales` | Freddy | Implementada (`feature/04-cronogramas-culturales`) | Sí (`Completada`) | `M-08-cronogramas.md` (cerrado `D-29`) | Aplicado y verificado en Supabase (`freddy_fernandez_*.sql`, `D-37`) | Listo |
 | `05-visitantes-y-pasaporte` | Gabriel | Implementada (`feature/05-visitantes-y-pasaporte`) | Sí (`Completada`) | Sí (`M-07-pasaporte.md`) | Blindado y aplicado en Supabase (`gabriel_bracho_*.sql`, `D-26`) | Listo |
 | `06-realidad-aumentada` | Diego | Implementada en rama | Sí | Spec 06 | Permisos existentes en `diego_mirabal_seguridad.sql` | Listo |
-| `07-guias-y-comercios` | Freddy | Implementada (`feature/07-guias-y-comercios`) | Sí (`Completada`) | Sí (`guias-y-comercios.md`) | `freddy_fernandez_seguridad.sql` ampliado (`D-31`; pendiente aplicar en Supabase) | Listo |
+| `07-guias-y-comercios` | Freddy | Implementada (`feature/07-guias-y-comercios`) | Sí (`Completada`) | Sí (`guias-y-comercios.md`) | Triggers `D-31` y seguridad aplicados y verificados en Supabase (`D-37`) | Listo |
 | `08-rutas-turisticas` | Gabriel | Implementada (`feature/08-rutas-turisticas`) | Sí (`Completada`) | Sí (`rutas-turisticas.md`) | Completo y activo en Supabase (`gabriel_bracho_*.sql`, `D-27`) | Listo |
 | `09-red-vial-y-transporte` | Diego | Por iniciar | No | Pendiente | `RR-21`, `RR-23`, `RR-25` (+ cruce `RR-17`) + seguridad | No |
-| `10-experiencias-promocionales` | Freddy | Implementada (`feature/10-experiencias-promocionales`) | Sí (`Completada`) | Sí (`experiencias-promocionales.md`) | `RR-28` + `precio_total >= 0` y seguridad en `freddy_fernandez_*.sql` (`D-32`; pendiente aplicar en Supabase) | Listo |
-| `11-incidencias-en-ruta` | Freddy | Implementada (`feature/11-incidencias-en-ruta`) | Sí (`Completada`) | Sí (`incidencias-en-ruta.md`) | `RR-42`…`RR-44` y seguridad en `freddy_fernandez_*.sql` (`D-33`; pendiente aplicar en Supabase) | Listo |
+| `10-experiencias-promocionales` | Freddy | Implementada (`feature/10-experiencias-promocionales`) | Sí (`Completada`) | Sí (`experiencias-promocionales.md`) | `RR-28` + `precio_total >= 0` y seguridad aplicados y verificados en Supabase (`D-32`, `D-37`) | Listo |
+| `11-incidencias-en-ruta` | Freddy | Implementada (`feature/11-incidencias-en-ruta`) | Sí (`Completada`) | Sí (`incidencias-en-ruta.md`) | `RR-42`…`RR-45`, `sp_*` y seguridad aplicados y verificados en Supabase (`D-33`, `D-37`) | Listo |
 | `12-recorridos-credenciales-y-resenas` | Gabriel | Implementada (`feature/12-recorridos-credenciales-y-resenas`) | Sí (`Completada`) | Sí (`recorridos-credenciales-y-resenas.md`) | Completo en `gabriel_bracho_*.sql` (`D-28`) | Listo |
 | `13-reportes-cobertura-e-historial` | Freddy | Implementada (`feature/13-reportes-cobertura-e-historial`) | Sí (`Completada`) | Sí (`reportes-cobertura-e-historial.md`) | Consultas solo lectura (`D-23`, `D-30`, `D-35`; sin cambios en `sql/`) | Listo |
 | `14-reportes-pasaporte-y-rutas` | Gabriel | Implementada (`feature/14-reportes-pasaporte-y-rutas`) | Sí (`Completada`) | Sí (`reportes-pasaporte-y-rutas.md`) | Consultas solo lectura (`D-23`, `D-30`) | Listo |
@@ -83,8 +83,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 ### `feature/04-cronogramas-culturales` (Freddy Fernández)
 - **Cubre:** `[VA-02]`, `[REQ-04]`, `[REQ-32]`, `[M-08]`, `D-05`, `D-17`, `D-18`, `D-29`, tablas `cronograma`, `actividad`.
 - **Estado:** Implementada en `feature/04-cronogramas-culturales` (`docs/specs/04-cronogramas-culturales.md`, `docs/design/pantallas/M-08-cronogramas.md` §12 cerrado, `CronogramasModule`, `features/cronogramas/`, accesos desde `ShellComponent`, `/hitos` y `/hitos/:id`).
-- **Pendiente:**
-  - Ejecutar prueba E2E contra PostgreSQL/Supabase vivo (`CA-14`) validando en runtime los triggers `[RR-08]`…`[RR-13]`, `fn_finalizar_cronogramas_vencidos()` y privilegios `GRANT`/`REVOKE`.
+- **SQL y entrega:** Triggers, `sp_finalizar_cronograma`, `sp_cancelar_actividad` y seguridad aplicados y verificados en Supabase (`D-37`, `sql/pruebas_freddy_fernandez_triggers.sql` y `sql/pruebas_freddy_fernandez_seguridad.sql`); documentado en `docs/segunda-entrega-freddy-fernandez.md`.
 
 ### `feature/05-visitantes-y-pasaporte` (Gabriel Bracho)
 - **Cubre:** `[REQ-22]`, `[VA-01]`, `[REQ-31]`, `[M-07]`, auto-registro `/registro` (`D-26`), tablas `visitante`, `perfil`, `rango_explorador`, `pasaporte_turistico`, `insignia_turistica`, `logro`.
@@ -101,8 +100,7 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 ### `feature/07-guias-y-comercios` (Freddy Fernández)
 - **Cubre:** `[REQ-23]`, `[REQ-24]`, adscripción a rutas (`[REQ-09]` `sirve`), referencia sidebar `CUENTA → Datos del comercio` (`[M-11]`), `D-31`, tablas `guia`, `guia_especialidad`, `guia_idioma`, `trabaja`, `sirve`, `comercio`, `disponible`.
 - **Estado:** Implementada en `feature/07-guias-y-comercios` (`docs/specs/07-guias-y-comercios.md`, `docs/design/pantallas/guias-y-comercios.md`, `GuiasModule`, `ComerciosModule`, `/guias`, `/comercios`, `/mi-guia`, `/mi-comercio`).
-- **Pendiente:**
-  - Aplicar `sql/freddy_fernandez_seguridad.sql` actualizado en Supabase y ejecutar prueba E2E contra PostgreSQL vivo (`CA-10`).
+- **SQL y entrega:** Triggers de inmutabilidad (`guia`/`comercio`), coherencia `sirve ⊆ trabaja` y seguridad por columna aplicados y verificados en Supabase (`D-37`); documentado en `docs/segunda-entrega-freddy-fernandez.md`.
 
 ### `feature/08-rutas-turisticas` (Gabriel Bracho)
 - **Cubre:** `[REQ-08]`, `[REQ-09]`, `[REQ-26]`, `[REQ-27]`, `[REQ-30]`, tablas `ruta_turistica`, `conforma`, `ruta_favorita`.
@@ -121,14 +119,12 @@ Documento vivo de seguimiento para registrar todo lo que queda pendiente, diferi
 ### `feature/10-experiencias-promocionales` (Freddy Fernández)
 - **Cubre:** `[REQ-13]`, `[REQ-14]`, `[REQ-15]`, consulta en tiempo real de promociones vigentes (`[REQ-29]` parte promociones), `D-32`, tablas `experiencia_turistica`, `incluye` (consumiendo `ruta_turistica`, `conforma`, `sirve`, `guia`, `comercio`, `credencial_digital`).
 - **Estado:** Implementada en `feature/10-experiencias-promocionales` (`docs/specs/10-experiencias-promocionales.md`, `docs/design/pantallas/experiencias-promocionales.md`, `ExperienciasModule`, `features/experiencias/`, `/promociones`, `/experiencias`, `ShellComponent` sección `EXPERIENCIAS`).
-- **Pendiente:**
-  - Aplicar `sql/freddy_fernandez_triggers.sql` y `sql/freddy_fernandez_seguridad.sql` actualizados en Supabase/PostgreSQL vivo y ejecutar prueba E2E (`CA-10`).
+- **SQL y entrega:** Trigger diferido `[RR-28]`, validación `precio_total >= 0` y seguridad aplicados y verificados en Supabase (`D-37`); documentado en `docs/segunda-entrega-freddy-fernandez.md`.
 
 ### `feature/11-incidencias-en-ruta` (Freddy Fernández)
 - **Cubre:** `[REQ-18]`, `[REQ-19]`, `[RR-38]`…`[RR-45]`, `D-33`, tabla `reporte_ruta` (consumiendo `hito`, `infraestructura_fisica`, `se_despliega`, `ruta_turistica`, `competencia` y `perfil`/`visitante`/`guia`/`ente_publico`).
 - **Estado:** Implementada en `feature/11-incidencias-en-ruta` (`docs/specs/11-incidencias-en-ruta.md`, `docs/design/pantallas/incidencias-en-ruta.md`, `IncidenciasModule`, `features/incidencias/`, `/incidencias` en `app.routes.ts` y `ShellComponent`).
-- **Pendiente:**
-  - Aplicar `sql/freddy_fernandez_triggers.sql` (`fn_reporte_validar()`) y `sql/freddy_fernandez_seguridad.sql` (`reporte_ruta`, `seq_reporte_ruta`, `seq_numero_reporte`, `rv_app` y revocación Supabase) en Supabase/PostgreSQL vivo y ejecutar prueba E2E.
+- **SQL y entrega:** Trigger endurecido `fn_reporte_validar()`, procedimientos `sp_verificar_incidencia`, `sp_prorrogar_incidencia`, `sp_cerrar_incidencia` y seguridad (`ON PROCEDURE`, `rv_app`, revocación Supabase) aplicados y verificados en Supabase (`D-37`); documentado en `docs/segunda-entrega-freddy-fernandez.md`.
 
 ### `feature/12-recorridos-credenciales-y-resenas` (Gabriel Bracho)
 - **Cubre:** `[REQ-16]`, `[REQ-17]`, `[REQ-29]` (validación de pases y promociones vigentes), `[REQ-20]`, `[REQ-21]`, tablas `credencial_digital`, `recorrido`, `paso`, `evaluacion_experiencia`.
