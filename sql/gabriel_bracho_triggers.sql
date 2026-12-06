@@ -883,3 +883,110 @@ CREATE TRIGGER trg_recorrido_actualizar_pasaporte
     AFTER INSERT OR UPDATE OF completado, id_ruta_turistica, id_visitante OR DELETE ON recorrido
     FOR EACH ROW
     EXECUTE FUNCTION fn_trg_recorrido_actualizar_pasaporte();
+
+
+-- =============================================================================
+-- BLOQUE 2.4: PROCEDIMIENTOS ALMACENADOS DE OPERACION (REQ-17, REQ-20, VA-01)
+-- Procedimientos almacenados: sp_auditar_sello_paso,
+-- sp_canjear_credencial_digital, sp_cerrar_recorrido_ruta.
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 12. [REQ-20] / [VA-01] Auditoria antifraude sobre un sello presencial (paso)
+--     Dispara trg_paso_actualizar_pasaporte -> fn_recalcular_pasaporte_visitante().
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE sp_auditar_sello_paso(
+    p_id_paso   NUMERIC(10,0),
+    p_validado  BOOLEAN
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE paso
+       SET validado = p_validado
+     WHERE id_paso = p_id_paso;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El sello presencial % no existe en paso.', p_id_paso;
+    END IF;
+END;
+$$;
+
+
+-- -----------------------------------------------------------------------------
+-- 13. [REQ-17] Canje atomico de credencial digital en punto de control
+--     Valida estado 'emitido' y dispara CHECK + trg_validar_credencial_digital.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE sp_canjear_credencial_digital(
+    p_codigo_credencial VARCHAR(20),
+    p_id_perfil_valida  NUMERIC(10,0),
+    p_fecha_hora_canje  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_id_credencial NUMERIC(10,0);
+    v_estado_actual VARCHAR(9);
+BEGIN
+    SELECT id_credencial_digital, estado_pase
+      INTO v_id_credencial, v_estado_actual
+      FROM credencial_digital
+     WHERE codigo_credencial = p_codigo_credencial
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La credencial digital % no existe.', p_codigo_credencial;
+    END IF;
+
+    IF v_estado_actual <> 'emitido' THEN
+        RAISE EXCEPTION '[RR-34] La credencial % no puede canjearse porque su estado actual es %.',
+            p_codigo_credencial, v_estado_actual;
+    END IF;
+
+    UPDATE credencial_digital
+       SET estado_pase = 'canjeado',
+           id_perfil_valida = p_id_perfil_valida,
+           fecha_hora_canje = p_fecha_hora_canje
+     WHERE id_credencial_digital = v_id_credencial;
+END;
+$$;
+
+
+-- -----------------------------------------------------------------------------
+-- 14. [REQ-20] / [RR-47] / [RR-18] Cierre de recorrido turistico de un visitante
+--     Exige todos los sellos validos de la ruta y actualiza contador e insignias.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE sp_cerrar_recorrido_ruta(
+    p_id_visitante      NUMERIC(10,0),
+    p_id_ruta_turistica NUMERIC(10,0),
+    p_fecha_completado  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_id_recorrido  NUMERIC(10,0);
+    v_completado    BOOLEAN;
+BEGIN
+    SELECT id_recorrido, completado
+      INTO v_id_recorrido, v_completado
+      FROM recorrido
+     WHERE id_visitante = p_id_visitante
+       AND id_ruta_turistica = p_id_ruta_turistica
+       FOR UPDATE;
+
+    IF FOUND THEN
+        IF v_completado = TRUE THEN
+            RAISE EXCEPTION '[RR-46] El recorrido de la ruta % para el visitante % ya se encuentra completado.',
+                p_id_ruta_turistica, p_id_visitante;
+        END IF;
+
+        UPDATE recorrido
+           SET completado = TRUE,
+               fecha_completado = p_fecha_completado
+         WHERE id_recorrido = v_id_recorrido;
+    ELSE
+        INSERT INTO recorrido (id_visitante, id_ruta_turistica, fecha_completado, completado)
+        VALUES (p_id_visitante, p_id_ruta_turistica, p_fecha_completado, TRUE);
+    END IF;
+END;
+$$;

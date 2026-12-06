@@ -256,7 +256,7 @@ GRANT USAGE ON SEQUENCE
 TO rv_visitante;
 
 -- -----------------------------------------------------------------------------
--- 5. Funciones de gabriel_bracho_triggers.sql
+-- 5. Funciones y procedimientos almacenados de gabriel_bracho_triggers.sql
 -- -----------------------------------------------------------------------------
 DO $$
 DECLARE
@@ -294,12 +294,37 @@ BEGIN
     ELSE
         RAISE NOTICE 'Seguridad GB: fn_recalcular_pasaporte_visitante(numeric) no existe; ejecute gabriel_bracho_triggers.sql y repita este script';
     END IF;
+
+    -- Procedimientos almacenados de negocio (sp_*): ejecucion por actor autorizado
+    IF to_regprocedure('sp_auditar_sello_paso(numeric, boolean)') IS NOT NULL THEN
+        REVOKE ALL ON PROCEDURE sp_auditar_sello_paso(NUMERIC, BOOLEAN) FROM PUBLIC;
+        GRANT EXECUTE ON PROCEDURE sp_auditar_sello_paso(NUMERIC, BOOLEAN)
+            TO rv_administrador, rv_ente_publico, rv_app;
+    ELSE
+        RAISE NOTICE 'Seguridad GB: sp_auditar_sello_paso(numeric, boolean) no existe; ejecute gabriel_bracho_triggers.sql y repita este script';
+    END IF;
+
+    IF to_regprocedure('sp_canjear_credencial_digital(character varying, numeric, timestamp without time zone)') IS NOT NULL THEN
+        REVOKE ALL ON PROCEDURE sp_canjear_credencial_digital(VARCHAR, NUMERIC, TIMESTAMP) FROM PUBLIC;
+        GRANT EXECUTE ON PROCEDURE sp_canjear_credencial_digital(VARCHAR, NUMERIC, TIMESTAMP)
+            TO rv_administrador, rv_guia, rv_comercio, rv_app;
+    ELSE
+        RAISE NOTICE 'Seguridad GB: sp_canjear_credencial_digital no existe; ejecute gabriel_bracho_triggers.sql y repita este script';
+    END IF;
+
+    IF to_regprocedure('sp_cerrar_recorrido_ruta(numeric, numeric, timestamp without time zone)') IS NOT NULL THEN
+        REVOKE ALL ON PROCEDURE sp_cerrar_recorrido_ruta(NUMERIC, NUMERIC, TIMESTAMP) FROM PUBLIC;
+        GRANT EXECUTE ON PROCEDURE sp_cerrar_recorrido_ruta(NUMERIC, NUMERIC, TIMESTAMP)
+            TO rv_administrador, rv_visitante, rv_app;
+    ELSE
+        RAISE NOTICE 'Seguridad GB: sp_cerrar_recorrido_ruta no existe; ejecute gabriel_bracho_triggers.sql y repita este script';
+    END IF;
 END;
 $$;
 
 -- -----------------------------------------------------------------------------
 -- 6. Supabase: quitar privilegios por defecto de anon y authenticated sobre los
---    objetos de este integrante (tablas, secuencias y funciones en public).
+--    objetos de este integrante (tablas, secuencias y rutinas en public).
 -- -----------------------------------------------------------------------------
 DO $$
 DECLARE
@@ -339,10 +364,13 @@ BEGIN
                        'fn_gestionar_pasaporte_visitante',
                        'fn_validar_estado_pasaporte',
                        'fn_trg_paso_actualizar_pasaporte',
-                       'fn_trg_recorrido_actualizar_pasaporte'
+                       'fn_trg_recorrido_actualizar_pasaporte',
+                       'sp_auditar_sello_paso',
+                       'sp_canjear_credencial_digital',
+                       'sp_cerrar_recorrido_ruta'
                    )
             LOOP
-                EXECUTE format('REVOKE ALL ON FUNCTION %s FROM %I', v_fn, v_rol);
+                EXECUTE format('REVOKE ALL ON ROUTINE %s FROM %I', v_fn, v_rol);
             END LOOP;
             RAISE NOTICE 'Seguridad GB: privilegios revocados a % (Supabase)', v_rol;
         END IF;
