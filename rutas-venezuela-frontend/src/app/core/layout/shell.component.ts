@@ -24,6 +24,12 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
     items: [
       { etiqueta: 'Vías', ruta: '/vias', icono: 'edit_road', roles: ['ente_publico', 'visitante', 'guia', 'comercio'] },
       {
+        etiqueta: 'Paradas de transporte',
+        ruta: '/paradas',
+        icono: 'directions_bus',
+        roles: ['ente_publico', 'visitante', 'guia', 'comercio'],
+      },
+      {
         etiqueta: 'Inicio',
         ruta: '/',
         icono: 'home',
@@ -50,7 +56,6 @@ const SECCIONES_NAVEGACION: readonly SeccionNavegacion[] = [
         etiqueta: 'Paradas de transporte',
         ruta: '/paradas',
         icono: 'directions_bus',
-        deshabilitado: true,
       },
     ],
   },
