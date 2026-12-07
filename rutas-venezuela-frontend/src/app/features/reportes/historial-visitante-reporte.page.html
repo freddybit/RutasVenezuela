@@ -1,0 +1,445 @@
+<div class="space-y-6">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+        Reportes oficiales · REP-06
+      </p>
+      <h1 class="text-2xl font-bold text-text mt-0.5">Historial del Visitante</h1>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        (click)="exportarPdf()"
+        [disabled]="cargando() || !reporte() || exportandoPdf()"
+        class="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 px-4 text-sm font-medium text-white"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+        <span>{{ exportandoPdf() ? 'Generando PDF…' : 'Exportar PDF' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <section class="rounded-lg border border-border bg-surface p-4 shadow-card">
+    <div class="flex flex-wrap items-end gap-3 text-xs">
+      @if (esAdministrador()) {
+        <div>
+          <label for="rep06-visitante" class="block font-medium text-text mb-1">Visitante</label>
+          <select
+            id="rep06-visitante"
+            [ngModel]="idVisitante() ?? ''"
+            (ngModelChange)="idVisitante.set($event ? +$event : null); cargarReporte()"
+            class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+          >
+            @for (v of visitantes(); track v.id) {
+              <option [value]="v.id">
+                {{ v.nombres }} {{ v.apellidos }} ({{ v.cedulaPasaporte }})
+              </option>
+            }
+          </select>
+        </div>
+      }
+
+      <div>
+        <label for="rep06-desde" class="block font-medium text-text mb-1">Desde</label>
+        <input
+          id="rep06-desde"
+          type="date"
+          [ngModel]="desde()"
+          (ngModelChange)="desde.set($event); cargarReporte()"
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+        />
+      </div>
+
+      <div>
+        <label for="rep06-hasta" class="block font-medium text-text mb-1">Hasta</label>
+        <input
+          id="rep06-hasta"
+          type="date"
+          [ngModel]="hasta()"
+          (ngModelChange)="hasta.set($event); cargarReporte()"
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+        />
+      </div>
+
+      <div>
+        <label for="rep06-tipo" class="block font-medium text-text mb-1">Tipo de registro</label>
+        <select
+          id="rep06-tipo"
+          [ngModel]="tipoRegistro()"
+          (ngModelChange)="tipoRegistro.set($event); cargarReporte()"
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+        >
+          <option value="todos">Todos</option>
+          <option value="recorrido">Recorridos de rutas</option>
+          <option value="visita">Visitas a hitos</option>
+          <option value="credencial">Credenciales independientes</option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        (click)="limpiarFiltros()"
+        class="min-h-9 rounded-md border border-border px-3 font-medium text-text hover:bg-bg"
+      >
+        Limpiar
+      </button>
+    </div>
+  </section>
+
+  @if (error(); as err) {
+    <div
+      role="alert"
+      class="flex items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger"
+    >
+      <span>{{ err }}</span>
+      <button
+        type="button"
+        (click)="cargarReporte()"
+        class="rounded-md border border-danger/40 bg-surface px-3 py-1 text-xs font-semibold"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (cargando()) {
+    <div
+      aria-busy="true"
+      class="rounded-lg border border-border bg-surface p-6 shadow-card animate-pulse space-y-4"
+    >
+      <div class="h-6 w-64 rounded bg-bg"></div>
+      <div class="h-32 rounded bg-bg"></div>
+    </div>
+  } @else if (reporte(); as rep) {
+    <section class="rounded-lg border border-border bg-surface p-4 shadow-card flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div>
+        <p class="text-sm font-bold text-text">{{ rep.visitante.nombreCompleto }}</p>
+        <p class="text-text-muted font-mono">
+          {{ rep.visitante.cedulaPasaporte }} · Pasaporte {{ rep.visitante.codigoPasaporte }}
+        </p>
+      </div>
+      <span class="text-text-muted">
+        Generado el {{ rep.generadoEn | date: 'dd/MM/yyyy HH:mm' }}
+      </span>
+    </section>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="rounded-lg border border-border bg-surface p-4 shadow-card">
+        <p class="text-xs text-text-muted">Rutas completadas</p>
+        <p class="mt-1 font-mono text-2xl font-bold text-primary">
+          {{ rep.totales.rutasCompletadas }}
+        </p>
+      </div>
+      <div class="rounded-lg border border-border bg-surface p-4 shadow-card">
+        <p class="text-xs text-text-muted">Hitos visitados</p>
+        <p class="mt-1 font-mono text-2xl font-bold text-primary">
+          {{ rep.totales.hitosVisitados }}
+        </p>
+      </div>
+      <div class="rounded-lg border border-border bg-surface p-4 shadow-card">
+        <p class="text-xs text-text-muted">Evaluaciones emitidas</p>
+        <p class="mt-1 font-mono text-2xl font-bold text-primary">
+          {{ rep.totales.evaluacionesEmitidas }}
+        </p>
+      </div>
+      <div class="rounded-lg border border-border bg-surface p-4 shadow-card">
+        <p class="text-xs text-text-muted">Monto total abonado</p>
+        <p class="mt-1 font-mono text-2xl font-bold text-success">
+          Bs. {{ rep.totales.montoTotalAbonado | number: '1.2-2' }}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 border-b border-border pb-2">
+      <button
+        type="button"
+        (click)="pestanaActiva.set('mensual')"
+        [class]="
+          pestanaActiva() === 'mensual'
+            ? 'min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-white'
+            : 'min-h-9 rounded-md border border-border bg-surface px-3 text-xs font-medium text-text hover:bg-bg'
+        "
+      >
+        Historial mensual ({{ rep.meses.length }})
+      </button>
+      <button
+        type="button"
+        (click)="pestanaActiva.set('credenciales')"
+        [class]="
+          pestanaActiva() === 'credenciales'
+            ? 'min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-white'
+            : 'min-h-9 rounded-md border border-border bg-surface px-3 text-xs font-medium text-text hover:bg-bg'
+        "
+      >
+        Credenciales ({{ rep.credenciales.length }})
+      </button>
+      <button
+        type="button"
+        (click)="pestanaActiva.set('resenas')"
+        [class]="
+          pestanaActiva() === 'resenas'
+            ? 'min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-white'
+            : 'min-h-9 rounded-md border border-border bg-surface px-3 text-xs font-medium text-text hover:bg-bg'
+        "
+      >
+        Reseñas ({{ rep.resenas.length }})
+      </button>
+      <button
+        type="button"
+        (click)="pestanaActiva.set('incidencias')"
+        [class]="
+          pestanaActiva() === 'incidencias'
+            ? 'min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-white'
+            : 'min-h-9 rounded-md border border-border bg-surface px-3 text-xs font-medium text-text hover:bg-bg'
+        "
+      >
+        Incidencias ({{ rep.incidenciasReportadas.length }})
+      </button>
+    </div>
+
+    @if (pestanaActiva() === 'mensual') {
+      @if (rep.meses.length === 0) {
+        <section class="rounded-lg border border-border bg-surface p-5 shadow-card">
+          <p class="text-sm text-text-muted">
+            No hay recorridos, visitas ni credenciales registrados en el período seleccionado.
+          </p>
+        </section>
+      } @else {
+        <div class="space-y-4">
+          @for (mes of rep.meses; track mes.claveMes) {
+            <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+                <h2 class="text-base font-bold text-text">{{ mes.etiquetaMes }}</h2>
+                <p class="text-xs font-mono text-text-muted">
+                  {{ mes.rutasCompletadas }} rutas completadas · {{ mes.hitosVisitados }} hitos ·
+                  Bs. {{ mes.montoAbonado | number: '1.2-2' }}
+                </p>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-border text-text-muted uppercase">
+                    <tr>
+                      <th class="py-2 pr-3">Fecha</th>
+                      <th class="py-2 pr-3">Ruta o hito</th>
+                      <th class="py-2 pr-3">Estado</th>
+                      <th class="py-2 pr-3">Evaluación</th>
+                      <th class="py-2 pr-3 text-right">Monto (Bs.)</th>
+                      <th class="py-2 text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border">
+                    @for (r of mes.registros; track r.idRegistro) {
+                      <tr class="align-middle">
+                        <td class="py-2.5 pr-3 font-mono whitespace-nowrap">{{ r.fecha }}</td>
+                        <td class="py-2.5 pr-3 font-semibold text-text">{{ r.nombreDestino }}</td>
+                        <td class="py-2.5 pr-3 whitespace-nowrap">{{ etiquetaEstadoRegistro(r) }}</td>
+                        <td class="py-2.5 pr-3 whitespace-nowrap">
+                          @if (r.evaluacionEmitida) {
+                            <span class="inline-flex items-center rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-semibold text-success">
+                              Emitida
+                            </span>
+                          } @else {
+                            <span class="text-text-muted">Pendiente</span>
+                          }
+                        </td>
+                        <td class="py-2.5 pr-3 text-right font-mono">
+                          {{ r.montoAbonado | number: '1.2-2' }}
+                        </td>
+                        <td class="py-2.5 text-right">
+                          <button
+                            type="button"
+                            (click)="abrirDetalle(r)"
+                            class="rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-primary hover:bg-bg"
+                          >
+                            Ver detalle
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+        </div>
+      }
+    } @else if (pestanaActiva() === 'credenciales') {
+      <section class="rounded-lg border border-border bg-surface p-5 shadow-card">
+        @if (rep.credenciales.length === 0) {
+          <p class="text-sm text-text-muted">No hay credenciales emitidas en el período.</p>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-border text-text-muted uppercase">
+                <tr>
+                  <th class="py-2 pr-3">Código</th>
+                  <th class="py-2 pr-3">Fecha</th>
+                  <th class="py-2 pr-3">Destino</th>
+                  <th class="py-2 pr-3 text-right">Beneficiarios</th>
+                  <th class="py-2 pr-3">Estado</th>
+                  <th class="py-2 text-right">Monto (Bs.)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (c of rep.credenciales; track c.idCredencial) {
+                  <tr>
+                    <td class="py-2.5 pr-3 font-mono font-semibold text-primary">{{ c.codigoCredencial }}</td>
+                    <td class="py-2.5 pr-3 font-mono whitespace-nowrap">{{ c.fechaCredencial }}</td>
+                    <td class="py-2.5 pr-3 font-semibold text-text">{{ c.nombreDestino }}</td>
+                    <td class="py-2.5 pr-3 text-right font-mono">{{ c.cantidadBeneficiarios }}</td>
+                    <td class="py-2.5 pr-3 capitalize">{{ c.estadoPase }}</td>
+                    <td class="py-2.5 text-right font-mono">{{ c.montoAbonado | number: '1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    } @else if (pestanaActiva() === 'resenas') {
+      <section class="rounded-lg border border-border bg-surface p-5 shadow-card">
+        @if (rep.resenas.length === 0) {
+          <p class="text-sm text-text-muted">No hay reseñas emitidas en el período.</p>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-border text-text-muted uppercase">
+                <tr>
+                  <th class="py-2 pr-3">Código</th>
+                  <th class="py-2 pr-3">Fecha</th>
+                  <th class="py-2 pr-3">Destino</th>
+                  <th class="py-2 pr-3 text-right">Calificación</th>
+                  <th class="py-2 text-right">Seguridad</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (res of rep.resenas; track res.idEvaluacion) {
+                  <tr>
+                    <td class="py-2.5 pr-3 font-mono font-semibold text-primary">{{ res.codigoResenia }}</td>
+                    <td class="py-2.5 pr-3 font-mono whitespace-nowrap">{{ res.fechaEmision }}</td>
+                    <td class="py-2.5 pr-3 font-semibold text-text">{{ res.nombreDestino }}</td>
+                    <td class="py-2.5 pr-3 text-right font-mono">{{ res.calificacion }}/5</td>
+                    <td class="py-2.5 text-right font-mono">{{ res.indiceSeguridad }}/5</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    } @else {
+      <section class="rounded-lg border border-border bg-surface p-5 shadow-card">
+        @if (rep.incidenciasReportadas.length === 0) {
+          <p class="text-sm text-text-muted">No hay incidencias reportadas en el período.</p>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-border text-text-muted uppercase">
+                <tr>
+                  <th class="py-2 pr-3">N.º</th>
+                  <th class="py-2 pr-3">Fecha</th>
+                  <th class="py-2 pr-3">Afectado</th>
+                  <th class="py-2 pr-3">Severidad</th>
+                  <th class="py-2">Estado</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (inc of rep.incidenciasReportadas; track inc.idReporte) {
+                  <tr>
+                    <td class="py-2.5 pr-3 font-mono font-semibold text-primary">#{{ inc.numeroReporte }}</td>
+                    <td class="py-2.5 pr-3 font-mono whitespace-nowrap">{{ inc.fechaDeteccion }}</td>
+                    <td class="py-2.5 pr-3 font-semibold text-text">{{ inc.nombreAfectado }}</td>
+                    <td class="py-2.5 pr-3 capitalize">{{ inc.nivelSeveridad }}</td>
+                    <td class="py-2.5 capitalize">{{ inc.estadoOperativo }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
+
+  @if (registroSeleccionado(); as reg) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-rep06-titulo"
+    >
+      <div class="w-full max-w-lg rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+              Detalle de actividad · REP-06
+            </p>
+            <h2 id="modal-rep06-titulo" class="text-lg font-bold text-text mt-0.5">
+              {{ reg.nombreDestino }}
+            </h2>
+            <p class="text-xs text-text-muted">{{ reg.ubicacion }}</p>
+          </div>
+          <button
+            type="button"
+            (click)="cerrarDetalle()"
+            class="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text hover:bg-bg"
+          >
+            Cerrar
+          </button>
+        </div>
+
+        <dl class="grid grid-cols-2 gap-3 text-xs">
+          <div class="rounded-md border border-border bg-bg p-3">
+            <dt class="text-text-muted">Fecha</dt>
+            <dd class="mt-1 font-mono font-semibold text-text">{{ reg.fecha }}</dd>
+          </div>
+          <div class="rounded-md border border-border bg-bg p-3">
+            <dt class="text-text-muted">Estado</dt>
+            <dd class="mt-1 font-semibold text-text">{{ etiquetaEstadoRegistro(reg) }}</dd>
+          </div>
+          <div class="rounded-md border border-border bg-bg p-3">
+            <dt class="text-text-muted">Credencial asociada</dt>
+            <dd class="mt-1 font-mono font-semibold text-primary">
+              {{ reg.codigoCredencial ?? 'Sin credencial' }}
+            </dd>
+          </div>
+          <div class="rounded-md border border-border bg-bg p-3">
+            <dt class="text-text-muted">Monto abonado</dt>
+            <dd class="mt-1 font-mono font-semibold text-success">
+              Bs. {{ reg.montoAbonado | number: '1.2-2' }}
+            </dd>
+          </div>
+          <div class="rounded-md border border-border bg-bg p-3">
+            <dt class="text-text-muted">Beneficiarios</dt>
+            <dd class="mt-1 font-mono font-semibold text-text">
+              {{ reg.cantidadBeneficiarios ?? '—' }}
+            </dd>
+          </div>
+          <div class="rounded-md border border-border bg-bg p-3">
+            <dt class="text-text-muted">Evaluación</dt>
+            <dd class="mt-1 font-semibold text-text">
+              @if (reg.evaluacionEmitida) {
+                {{ reg.codigoResenia ?? 'Emitida' }} ({{ reg.calificacion }}/5)
+              } @else {
+                No emitida
+              }
+            </dd>
+          </div>
+        </dl>
+
+        <div class="flex justify-end">
+          <button
+            type="button"
+            (click)="cerrarDetalle()"
+            class="min-h-9 rounded-md bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-hover"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

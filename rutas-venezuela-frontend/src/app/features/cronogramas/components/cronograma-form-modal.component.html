@@ -1,0 +1,368 @@
+@if (abierto()) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-0 sm:p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-cronograma"
+      class="w-full h-full sm:h-auto sm:max-w-[720px] sm:rounded-lg bg-surface border border-border shadow-modal flex flex-col max-h-screen sm:max-h-[90vh]"
+    >
+      <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-border shrink-0">
+        <div>
+          <h2 id="titulo-modal-cronograma" class="text-lg font-semibold text-text">
+            {{ esEdicion() ? 'Editar cronograma' : 'Nuevo cronograma' }}
+          </h2>
+          @if (!esEdicion()) {
+            <p class="text-xs text-text-muted mt-0.5">
+              Se creará en estado <strong>Activo</strong> e incluye al menos una actividad inicial (RR-08).
+            </p>
+          }
+        </div>
+        <button
+          type="button"
+          aria-label="Cerrar formulario de cronograma"
+          [disabled]="guardando()"
+          class="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-9 md:min-w-9 rounded-md text-text-muted hover:text-text hover:bg-bg"
+          (click)="cerrar.emit()"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="p-6 overflow-y-auto space-y-5" (ngSubmit)="enviar()">
+        @if (resumenError(); as err) {
+          <div
+            role="alert"
+            class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm"
+          >
+            {{ err }}
+          </div>
+        }
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label for="cron-nombre" class="block text-sm font-medium text-text">
+              Nombre del cronograma <span class="text-xs text-text-muted">(obligatorio)</span>
+            </label>
+            <span class="text-xs font-mono text-text-muted">{{ nombre().length }}/100</span>
+          </div>
+          <input
+            id="cron-nombre"
+            name="nombre"
+            type="text"
+            maxlength="100"
+            required
+            class="w-full h-11 md:h-9 px-3 rounded-md border bg-surface text-sm text-text"
+            [class.border-danger]="!!erroresCampo()['nombre']"
+            [class.border-border-strong]="!erroresCampo()['nombre']"
+            [ngModel]="nombre()"
+            (ngModelChange)="nombre.set($event)"
+          />
+          @if (erroresCampo()['nombre']; as errNombre) {
+            <p class="text-xs text-danger">{{ errNombre }}</p>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1">
+            <label for="cron-fecha-inicio" class="block text-sm font-medium text-text">
+              Fecha de inicio <span class="text-xs text-text-muted">(obligatorio)</span>
+            </label>
+            <input
+              id="cron-fecha-inicio"
+              name="fechaInicio"
+              type="date"
+              required
+              [disabled]="estaFinalizado()"
+              class="w-full h-11 md:h-9 px-3 rounded-md border bg-surface font-mono text-sm text-text disabled:bg-bg disabled:text-text-muted"
+              [class.border-danger]="!!erroresCampo()['fechaInicio']"
+              [class.border-border-strong]="!erroresCampo()['fechaInicio']"
+              [ngModel]="fechaInicio()"
+              (ngModelChange)="fechaInicio.set($event)"
+            />
+            @if (erroresCampo()['fechaInicio']; as errFi) {
+              <p class="text-xs text-danger">{{ errFi }}</p>
+            }
+          </div>
+
+          <div class="space-y-1">
+            <label for="cron-fecha-fin" class="block text-sm font-medium text-text">
+              Fecha de fin <span class="text-xs text-text-muted">(obligatorio)</span>
+            </label>
+            <input
+              id="cron-fecha-fin"
+              name="fechaFin"
+              type="date"
+              required
+              [min]="fechaInicio()"
+              [disabled]="estaFinalizado()"
+              class="w-full h-11 md:h-9 px-3 rounded-md border bg-surface font-mono text-sm text-text disabled:bg-bg disabled:text-text-muted"
+              [class.border-danger]="!!erroresCampo()['fechaFin']"
+              [class.border-border-strong]="!erroresCampo()['fechaFin']"
+              [ngModel]="fechaFin()"
+              (ngModelChange)="fechaFin.set($event)"
+            />
+            @if (erroresCampo()['fechaFin']; as errFf) {
+              <p class="text-xs text-danger">{{ errFf }}</p>
+            }
+          </div>
+        </div>
+
+        @if (estaFinalizado()) {
+          <div class="p-3 rounded-md bg-info-bg border border-info/30 text-info text-xs">
+            Un cronograma finalizado no se puede reprogramar; registra uno nuevo (RR-13). Solo puedes
+            editar su nombre.
+          </div>
+        }
+
+        @if (esEdicion() && cargandoDetalle()) {
+          <p class="text-xs text-text-muted">Cargando actividades del cronograma para validar periodo…</p>
+        }
+
+        @if (!esEdicion()) {
+          <div class="space-y-3 pt-2 border-t border-border">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-text">
+                  Actividades iniciales ({{ actividadesBorrador().length }})
+                </h3>
+                <p class="text-xs text-text-muted">
+                  Las fechas deben estar dentro del periodo del cronograma (RR-11).
+                </p>
+              </div>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 min-h-11 md:min-h-8 px-3 rounded-md border border-border-strong bg-surface text-xs font-medium text-text hover:bg-bg"
+                (click)="agregarBloqueActividad()"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                <span>Agregar otra actividad</span>
+              </button>
+            </div>
+
+            <datalist id="tipos-actividad-cronograma">
+              @for (t of tiposSugeridos(); track t) {
+                <option [value]="t">{{ capitalizarTipo(t) }}</option>
+              }
+            </datalist>
+
+            <div class="space-y-3">
+              @for (act of actividadesBorrador(); track act.claveLocal; let idx = $index) {
+                <fieldset class="rounded-md border border-border bg-bg/40 p-4 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <legend class="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                      Actividad {{ idx + 1 }}
+                    </legend>
+                    <button
+                      type="button"
+                      [disabled]="actividadesBorrador().length <= 1"
+                      [title]="
+                        actividadesBorrador().length <= 1
+                          ? 'Todo cronograma requiere al menos una actividad (RR-08).'
+                          : 'Quitar actividad'
+                      "
+                      class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-danger hover:bg-danger-bg disabled:opacity-40 disabled:cursor-not-allowed"
+                      (click)="quitarBloqueActividad(act.claveLocal)"
+                    >
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">delete</span>
+                      <span>Quitar</span>
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                      <label
+                        [attr.for]="'cron-act-nombre-' + act.claveLocal"
+                        class="block text-xs font-medium text-text"
+                      >
+                        Nombre (obligatorio)
+                      </label>
+                      <input
+                        [id]="'cron-act-nombre-' + act.claveLocal"
+                        [name]="'actNombre_' + act.claveLocal"
+                        type="text"
+                        maxlength="100"
+                        required
+                        class="w-full h-10 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+                        [ngModel]="act.nombre"
+                        (ngModelChange)="actualizarCampoActividad(act.claveLocal, 'nombre', $event)"
+                      />
+                      @if (erroresCampo()['act_' + act.claveLocal + '_nombre']; as errN) {
+                        <p class="text-xs text-danger">{{ errN }}</p>
+                      }
+                    </div>
+
+                    <div class="space-y-1">
+                      <label
+                        [attr.for]="'cron-act-tipo-' + act.claveLocal"
+                        class="block text-xs font-medium text-text"
+                      >
+                        Tipo (obligatorio)
+                      </label>
+                      <input
+                        [id]="'cron-act-tipo-' + act.claveLocal"
+                        [name]="'actTipo_' + act.claveLocal"
+                        type="text"
+                        maxlength="50"
+                        list="tipos-actividad-cronograma"
+                        required
+                        placeholder="taller, concierto, visita guiada…"
+                        class="w-full h-10 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+                        [ngModel]="act.tipo"
+                        (ngModelChange)="actualizarCampoActividad(act.claveLocal, 'tipo', $event)"
+                      />
+                      @if (erroresCampo()['act_' + act.claveLocal + '_tipo']; as errT) {
+                        <p class="text-xs text-danger">{{ errT }}</p>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div class="space-y-1">
+                      <label
+                        [attr.for]="'cron-act-fecha-' + act.claveLocal"
+                        class="block text-xs font-medium text-text"
+                      >
+                        Fecha (obligatorio)
+                      </label>
+                      <input
+                        [id]="'cron-act-fecha-' + act.claveLocal"
+                        [name]="'actFecha_' + act.claveLocal"
+                        type="date"
+                        [min]="fechaInicio()"
+                        [max]="fechaFin()"
+                        required
+                        class="w-full h-10 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+                        [ngModel]="act.fecha"
+                        (ngModelChange)="actualizarCampoActividad(act.claveLocal, 'fecha', $event)"
+                      />
+                      @if (erroresCampo()['act_' + act.claveLocal + '_fecha']; as errF) {
+                        <p class="text-xs text-danger">{{ errF }}</p>
+                      }
+                    </div>
+
+                    <div class="space-y-1">
+                      <label
+                        [attr.for]="'cron-act-hi-' + act.claveLocal"
+                        class="block text-xs font-medium text-text"
+                      >
+                        Inicio (obligatorio)
+                      </label>
+                      <input
+                        [id]="'cron-act-hi-' + act.claveLocal"
+                        [name]="'actHi_' + act.claveLocal"
+                        type="time"
+                        required
+                        class="w-full h-10 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+                        [ngModel]="act.horaInicio"
+                        (ngModelChange)="actualizarCampoActividad(act.claveLocal, 'horaInicio', $event)"
+                      />
+                    </div>
+
+                    <div class="space-y-1">
+                      <label
+                        [attr.for]="'cron-act-hf-' + act.claveLocal"
+                        class="block text-xs font-medium text-text"
+                      >
+                        Fin (obligatorio)
+                      </label>
+                      <input
+                        [id]="'cron-act-hf-' + act.claveLocal"
+                        [name]="'actHf_' + act.claveLocal"
+                        type="time"
+                        required
+                        class="w-full h-10 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+                        [ngModel]="act.horaFin"
+                        (ngModelChange)="actualizarCampoActividad(act.claveLocal, 'horaFin', $event)"
+                      />
+                      @if (erroresCampo()['act_' + act.claveLocal + '_horaFin']; as errH) {
+                        <p class="text-xs text-danger">{{ errH }}</p>
+                      }
+                    </div>
+
+                    <div class="space-y-1">
+                      <label
+                        [attr.for]="'cron-act-cupo-' + act.claveLocal"
+                        class="block text-xs font-medium text-text"
+                      >
+                        Cupo
+                      </label>
+                      <input
+                        [id]="'cron-act-cupo-' + act.claveLocal"
+                        [name]="'actCupo_' + act.claveLocal"
+                        type="number"
+                        min="1"
+                        max="999999"
+                        placeholder="—"
+                        class="w-full h-10 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+                        [ngModel]="act.cupoMaximo"
+                        (ngModelChange)="actualizarCampoActividad(act.claveLocal, 'cupoMaximo', $event)"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-4">
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-text cursor-pointer">
+                      <input
+                        type="checkbox"
+                        [name]="'actLibre_' + act.claveLocal"
+                        [checked]="act.entradaLibre"
+                        (change)="
+                          actualizarCampoActividad(
+                            act.claveLocal,
+                            'entradaLibre',
+                            $any($event.target).checked
+                          )
+                        "
+                      />
+                      <span>Entrada libre</span>
+                    </label>
+
+                    <div class="flex items-center gap-2">
+                      <label
+                        [attr.for]="'cron-act-costo-' + act.claveLocal"
+                        class="text-xs font-medium text-text"
+                      >
+                        Costo (Bs.)
+                      </label>
+                      <input
+                        [id]="'cron-act-costo-' + act.claveLocal"
+                        [name]="'actCosto_' + act.claveLocal"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        [disabled]="act.entradaLibre"
+                        placeholder="Sin definir"
+                        class="w-36 h-9 px-2.5 rounded-md border border-border-strong bg-surface font-mono text-xs text-text disabled:bg-bg"
+                        [ngModel]="act.costoEntrada"
+                        (ngModelChange)="actualizarCampoActividad(act.claveLocal, 'costoEntrada', $event)"
+                      />
+                    </div>
+                  </div>
+                </fieldset>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-border">
+          <button
+            type="button"
+            [disabled]="guardando()"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg"
+            (click)="cerrar.emit()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            [disabled]="guardando()"
+            [attr.aria-busy]="guardando()"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+          >
+            {{ guardando() ? 'Guardando…' : 'Guardar cronograma' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

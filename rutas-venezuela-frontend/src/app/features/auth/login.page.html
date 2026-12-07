@@ -1,0 +1,368 @@
+<div class="min-h-screen bg-bg text-text grid grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
+  <!-- Panel editorial de marca (Paleta A · Azul Orinoco + Oro) -->
+  <aside
+    aria-label="Presentación de RutasVenezuela"
+    class="relative hidden lg:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0B223C] via-[#14365D] to-[#1D4B7A] p-10 xl:p-14 text-white"
+  >
+    <img
+      src="/images/patrimonio/historico.jpg"
+      alt=""
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 mix-blend-luminosity"
+    />
+    <!-- Patrón topográfico sutil en SVG -->
+    <svg
+      class="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern id="rv-topo-login" width="64" height="64" patternUnits="userSpaceOnUse">
+          <path d="M0 32 Q16 16 32 32 T64 32" fill="none" stroke="#F2B705" stroke-width="1" />
+          <path d="M0 52 Q16 36 32 52 T64 52" fill="none" stroke="#FFFFFF" stroke-width="0.75" />
+          <circle cx="32" cy="12" r="2" fill="#F2B705" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#rv-topo-login)" />
+    </svg>
+
+    <div class="relative z-10 flex items-center gap-3">
+      <img
+        src="/images/logo-rutas-venezuela.png"
+        alt=""
+        aria-hidden="true"
+        width="48"
+        height="48"
+        class="h-12 w-12 shrink-0 rounded-full object-contain shadow-md ring-1 ring-white/20"
+      />
+      <div>
+        <p class="text-lg font-bold tracking-tight text-white">RutasVenezuela</p>
+        <p class="text-xs font-mono uppercase tracking-wider text-white/70">
+          Patrimonio · Cultura · Turismo
+        </p>
+      </div>
+    </div>
+
+    <div class="relative z-10 space-y-6 max-w-lg">
+      <div class="space-y-3">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/15 px-3 py-1 text-xs font-semibold text-accent"
+        >
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">explore</span>
+          <span>Ecosistema Turístico y Cultural</span>
+        </span>
+        <h2 class="text-3xl xl:text-4xl font-bold tracking-tight leading-tight text-white">
+          Descubre el patrimonio vivo de Venezuela, paso a paso.
+        </h2>
+        <p class="text-sm leading-relaxed text-white/80">
+          Articula hitos georreferenciados en 3D, circuitos multimodales inclusivos, credenciales
+          digitales verificables y tu Pasaporte Turístico Digital en una sola plataforma.
+        </p>
+      </div>
+
+      <ul class="grid grid-cols-1 gap-3 pt-2">
+        <li class="flex items-start gap-3 rounded-xl border border-white/15 bg-white/[0.07] p-3.5 backdrop-blur-xs">
+          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/20 text-accent">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">badge</span>
+          </span>
+          <div>
+            <p class="text-sm font-semibold text-white">Pasaporte Turístico y Logros</p>
+            <p class="text-xs text-white/75">
+              Sellos presenciales auditables, rangos de explorador e insignias culturales.
+            </p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3 rounded-xl border border-white/15 bg-white/[0.07] p-3.5 backdrop-blur-xs">
+          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/20 text-accent">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_2</span>
+          </span>
+          <div>
+            <p class="text-sm font-semibold text-white">Credenciales y Punto de Control</p>
+            <p class="text-xs text-white/75">
+              Emisión y canje unívoco en sitio junto a guías certificados y comercios aliados.
+            </p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3 rounded-xl border border-white/15 bg-white/[0.07] p-3.5 backdrop-blur-xs">
+          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/20 text-accent">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">accessible</span>
+          </span>
+          <div>
+            <p class="text-sm font-semibold text-white">Rutas 3D y Movilidad Inclusiva</p>
+            <p class="text-xs text-white/75">
+              Cálculo dinámico de ETA adaptado a accesibilidad, horarios y estado vial.
+            </p>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <p class="relative z-10 text-xs font-mono text-white/60">
+      Universidad Católica Andrés Bello · Grupo 6 · Sistemas de Bases de Datos
+    </p>
+  </aside>
+
+  <!-- Panel derecho: formulario de autenticación -->
+  <div class="flex items-center justify-center px-4 py-8 sm:px-8 rv-app-canvas">
+    <main class="w-full max-w-[460px]">
+      <section
+        aria-labelledby="titulo-login"
+        class="rv-fade-in rounded-xl border border-border border-t-[3px] border-t-accent bg-surface p-6 sm:p-8 shadow-card space-y-6"
+      >
+        <!-- Cabecera de marca (visible siempre, destacada en móvil) -->
+        <header class="space-y-2">
+          <div class="flex items-center gap-2.5 lg:hidden">
+            <img
+              src="/images/logo-rutas-venezuela.png"
+              alt=""
+              aria-hidden="true"
+              width="36"
+              height="36"
+              class="h-9 w-9 shrink-0 rounded-full object-contain shadow-xs"
+            />
+            <span class="text-base font-bold tracking-tight text-primary">RutasVenezuela</span>
+          </div>
+
+          <div class="space-y-1">
+            <p class="hidden lg:block text-xs font-mono font-semibold uppercase tracking-wider text-primary">
+              Acceso a la plataforma
+            </p>
+            <h1 id="titulo-login" class="text-[24px] leading-[32px] font-bold text-text">
+              Iniciar sesión
+            </h1>
+            <p class="text-sm text-text-muted">
+              Selecciona tu perfil de actor e ingresa tus credenciales.
+            </p>
+          </div>
+        </header>
+
+        <!-- Banner de sesión expirada -->
+        @if (sesionExpirada()) {
+          <div
+            role="status"
+            class="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-bg px-3.5 py-2.5 text-sm text-warning"
+          >
+            <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">
+              warning
+            </span>
+            <span>Tu sesión expiró. Inicia sesión de nuevo.</span>
+          </div>
+        }
+
+        <!-- Selector de rol -->
+        <div class="space-y-2">
+          <p id="etiqueta-selector-rol" class="text-sm font-medium text-text">
+            Tipo de actor <span class="text-text-muted font-normal">(obligatorio)</span>
+          </p>
+          <div
+            role="radiogroup"
+            aria-labelledby="etiqueta-selector-rol"
+            class="grid grid-cols-2 gap-2"
+          >
+            @for (rol of roles; track rol) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="rolSeleccionado() === rol"
+                (click)="seleccionarRol(rol)"
+                [class]="
+                  rolSeleccionado() === rol
+                    ? 'min-h-11 md:min-h-9 px-3 py-1.5 rounded-lg border border-primary bg-primary-soft text-primary text-sm font-semibold text-left transition-all shadow-xs'
+                    : 'min-h-11 md:min-h-9 px-3 py-1.5 rounded-lg border border-border bg-surface text-text text-sm font-normal text-left hover:bg-bg hover:border-border-strong transition-all'
+                "
+              >
+                {{ etiquetasRol[rol] }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Formulario -->
+        <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate class="space-y-4">
+          @if (mensajeError(); as error) {
+            <div
+              role="alert"
+              class="flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger-bg px-3.5 py-2.5 text-sm text-danger"
+            >
+              <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">
+                error
+              </span>
+              <span>{{ error }}</span>
+            </div>
+          }
+
+          <!-- Identificador -->
+          <div class="space-y-1.5">
+            <label for="login-identificador" class="block text-sm font-medium text-text">
+              {{ configuracionIdentificador().etiqueta }}
+              <span class="text-text-muted font-normal">(obligatorio)</span>
+            </label>
+            <input
+              #inputIdentificador
+              id="login-identificador"
+              type="text"
+              formControlName="identificador"
+              autocomplete="username"
+              [placeholder]="configuracionIdentificador().placeholder"
+              aria-required="true"
+              [attr.aria-invalid]="campoInvalido('identificador')"
+              aria-describedby="login-identificador-ayuda login-identificador-error"
+              class="w-full min-h-11 md:min-h-9 rounded-lg border bg-surface px-3 py-1.5 font-mono text-base md:text-sm text-text placeholder:text-text-muted/70 transition-colors"
+              [class.border-danger]="campoInvalido('identificador')"
+              [class.border-border-strong]="!campoInvalido('identificador')"
+            />
+            <p id="login-identificador-ayuda" class="text-xs text-text-muted">
+              {{ configuracionIdentificador().ayuda }}
+            </p>
+            @if (obtenerErrorCampo('identificador'); as errId) {
+              <p id="login-identificador-error" class="text-xs font-medium text-danger">
+                {{ errId }}
+              </p>
+            } @else {
+              <span id="login-identificador-error" class="sr-only"></span>
+            }
+          </div>
+
+          <!-- Código de licencia (solo guía) -->
+          @if (esGuia()) {
+            <div class="space-y-1.5">
+              <label for="login-licencia" class="block text-sm font-medium text-text">
+                Código de licencia
+                <span class="text-text-muted font-normal">(obligatorio)</span>
+              </label>
+              <input
+                #inputLicencia
+                id="login-licencia"
+                type="text"
+                formControlName="codigoLicencia"
+                placeholder="LIC-GT-2017-001"
+                aria-required="true"
+                [attr.aria-invalid]="campoInvalido('codigoLicencia')"
+                aria-describedby="login-licencia-error"
+                class="w-full min-h-11 md:min-h-9 rounded-lg border bg-surface px-3 py-1.5 font-mono text-base md:text-sm text-text placeholder:text-text-muted/70 transition-colors"
+                [class.border-danger]="campoInvalido('codigoLicencia')"
+                [class.border-border-strong]="!campoInvalido('codigoLicencia')"
+              />
+              @if (obtenerErrorCampo('codigoLicencia'); as errLic) {
+                <p id="login-licencia-error" class="text-xs font-medium text-danger">
+                  {{ errLic }}
+                </p>
+              } @else {
+                <span id="login-licencia-error" class="sr-only"></span>
+              }
+            </div>
+          }
+
+          <!-- Contraseña -->
+          <div class="space-y-1.5">
+            <label for="login-contrasena" class="block text-sm font-medium text-text">
+              Contraseña
+              <span class="text-text-muted font-normal">(obligatorio)</span>
+            </label>
+            <div class="relative flex items-center">
+              <input
+                #inputContrasena
+                id="login-contrasena"
+                [type]="mostrarContrasena() ? 'text' : 'password'"
+                formControlName="contrasena"
+                autocomplete="current-password"
+                placeholder="Ingresa tu contraseña"
+                aria-required="true"
+                [attr.aria-invalid]="campoInvalido('contrasena')"
+                aria-describedby="login-contrasena-error"
+                class="w-full min-h-11 md:min-h-9 rounded-lg border bg-surface pl-3 pr-11 py-1.5 text-base md:text-sm text-text placeholder:text-text-muted/70 transition-colors"
+                [class.border-danger]="campoInvalido('contrasena')"
+                [class.border-border-strong]="!campoInvalido('contrasena')"
+              />
+              <button
+                type="button"
+                (click)="alternarVisibilidadContrasena()"
+                [attr.aria-label]="mostrarContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                [title]="mostrarContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                class="absolute right-0 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-r-lg text-text-muted hover:text-text"
+              >
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  {{ mostrarContrasena() ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+            @if (obtenerErrorCampo('contrasena'); as errPass) {
+              <p id="login-contrasena-error" class="text-xs font-medium text-danger">
+                {{ errPass }}
+              </p>
+            } @else {
+              <span id="login-contrasena-error" class="sr-only"></span>
+            }
+          </div>
+
+          <button
+            #botonEnviar
+            type="submit"
+            [disabled]="cargando()"
+            [attr.aria-busy]="cargando()"
+            class="w-full min-h-11 md:min-h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-60 disabled:cursor-not-allowed px-4 py-2 text-sm font-semibold text-white transition-colors shadow-xs"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+            <span>{{ cargando() ? 'Iniciando sesión…' : 'Iniciar sesión' }}</span>
+          </button>
+        </form>
+
+        <div class="rounded-lg border border-border bg-bg/60 px-4 py-2.5 text-center text-xs text-text-muted">
+          ¿Visitante nuevo?
+          <a routerLink="/registro" class="font-semibold text-primary hover:underline ml-1">
+            Crear cuenta de visitante y abrir pasaporte →
+          </a>
+        </div>
+
+        <!-- Panel colapsable de accesos de prueba -->
+        <details class="border-t border-border pt-4 group">
+          <summary
+            class="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-text-muted hover:text-text select-none"
+          >
+            <span class="inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+                key
+              </span>
+              <span>Accesos rápidos de demostración</span>
+            </span>
+            <span
+              class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180"
+              aria-hidden="true"
+            >
+              expand_more
+            </span>
+          </summary>
+
+          <div class="mt-3 space-y-2">
+            <p class="text-xs text-text-muted">
+              Selecciona una cuenta semilla para rellenar el formulario y probar el acceso real:
+            </p>
+            <ul class="space-y-1.5">
+              @for (acceso of accesosDemo; track acceso.rol) {
+                <li>
+                  <button
+                    type="button"
+                    (click)="aplicarAccesoDemo(acceso)"
+                    class="w-full min-h-11 rounded-lg border border-border bg-bg/70 hover:bg-primary-soft/60 hover:border-primary/30 px-3 py-2 text-left transition-colors"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-semibold text-primary">{{ acceso.etiquetaRol }}</span>
+                      <span class="text-xs text-text-muted truncate">{{ acceso.actor }}</span>
+                    </div>
+                    <div class="mt-0.5 font-mono text-xs text-text">
+                      {{ acceso.identificador }}
+                      @if (acceso.codigoLicencia) {
+                        <span>· {{ acceso.codigoLicencia }}</span>
+                      }
+                      <span class="text-text-muted"> / {{ acceso.contrasena }}</span>
+                    </div>
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        </details>
+      </section>
+    </main>
+  </div>
+</div>

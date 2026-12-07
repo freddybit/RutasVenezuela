@@ -1,0 +1,703 @@
+<div class="space-y-6">
+  <!-- Cabecera y migas -->
+  <div class="space-y-2">
+    <nav aria-label="Ruta de navegación" class="text-xs text-text-muted flex items-center gap-1.5">
+      <span>Territorio</span>
+      <span aria-hidden="true">/</span>
+      <a routerLink="/hitos" class="hover:text-primary hover:underline">Catálogo de hitos</a>
+      <span aria-hidden="true">/</span>
+      <span class="text-text font-medium">{{ esEdicion() ? 'Editar hito' : 'Registrar hito' }}</span>
+    </nav>
+
+    <div>
+      <a
+        [routerLink]="rutaVolver()"
+        class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline mb-1"
+      >
+        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_back</span>
+        <span>{{ retornoTerritorio() ? 'Volver a división territorial' : 'Volver al catálogo' }}</span>
+      </a>
+      <h1 class="text-[22px] leading-[30px] font-bold text-text">
+        {{ esEdicion() ? 'Editar hito patrimonial' : 'Registrar hito' }}
+      </h1>
+      <p class="text-sm text-text-muted">Los campos marcados con * son obligatorios.</p>
+    </div>
+  </div>
+
+  @if (toastExito(); as msg) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="px-4 py-3 rounded-lg bg-success-bg border border-success/30 text-success text-sm font-medium"
+    >
+      {{ msg }}
+    </div>
+  }
+
+  @if (cargandoInicial()) {
+    <div
+      aria-busy="true"
+      class="bg-surface border border-border rounded-lg shadow-card p-6 space-y-4"
+    >
+      <div class="h-5 w-1/3 rounded bg-border/70 animate-pulse"></div>
+      <div class="h-10 w-full rounded bg-border/60 animate-pulse"></div>
+      <div class="h-24 w-full rounded bg-border/50 animate-pulse"></div>
+    </div>
+  } @else if (errorCarga(); as err) {
+    <div
+      role="alert"
+      class="bg-surface border border-danger/30 rounded-lg shadow-card p-6 space-y-3"
+    >
+      <p class="text-sm text-danger font-medium">{{ err }}</p>
+      <a
+        routerLink="/hitos"
+        class="inline-flex items-center min-h-9 px-3.5 rounded-md border border-border-strong text-sm font-medium text-text hover:bg-bg"
+      >
+        Volver al catálogo
+      </a>
+    </div>
+  } @else {
+    @if (erroresResumen().length > 0) {
+      <div
+        role="alert"
+        class="p-4 rounded-lg bg-danger-bg border border-danger/30 text-danger text-sm space-y-1.5"
+      >
+        <p class="font-semibold">Revisa los siguientes puntos antes de guardar:</p>
+        <ul class="list-disc pl-5 space-y-0.5">
+          @for (err of erroresResumen(); track err) {
+            <li>{{ err }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <form class="space-y-6" (ngSubmit)="guardar(false)">
+      <div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
+        <!-- COLUMNA PRINCIPAL -->
+        <div class="space-y-5">
+          <!-- 1. IDENTIFICACIÓN -->
+          <section class="bg-surface border border-border rounded-lg shadow-card p-5 space-y-4">
+            <h2 class="text-base font-semibold text-text border-b border-border pb-2">
+              Identificación
+            </h2>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <label for="hito-nombre" class="text-sm font-medium text-text">
+                  Nombre del hito *
+                </label>
+                <span class="text-xs font-mono text-text-muted">{{ nombre().length }}/150</span>
+              </div>
+              <input
+                id="hito-nombre"
+                type="text"
+                maxlength="150"
+                required
+                placeholder="Ej. Mirador de la torre de la Catedral"
+                class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+                [ngModel]="nombre()"
+                (ngModelChange)="alCambiarNombre($event)"
+                name="nombre"
+              />
+              @if (verificandoNombre()) {
+                <p class="text-xs text-text-muted">Verificando disponibilidad en la parroquia…</p>
+              } @else if (mensajeNombre(); as msgNombre) {
+                <p
+                  class="text-xs font-medium"
+                  [class.text-success]="estadoNombre() === 'disponible'"
+                  [class.text-danger]="estadoNombre() === 'ocupado'"
+                >
+                  {{ msgNombre }}
+                </p>
+              }
+            </div>
+
+            <div class="space-y-1">
+              <label for="hito-descripcion" class="text-sm font-medium text-text">
+                Descripción
+              </label>
+              <textarea
+                id="hito-descripcion"
+                rows="3"
+                placeholder="Reseña arquitectónica, histórica o cultural del atractivo…"
+                class="w-full px-3 py-2 rounded-md border border-border-strong bg-surface text-sm text-text"
+                [ngModel]="descripcion()"
+                (ngModelChange)="descripcion.set($event)"
+                name="descripcion"
+              ></textarea>
+            </div>
+
+            <!-- Categorías [RR-06] -->
+            <div class="space-y-2">
+              <p class="text-sm font-medium text-text">Categorías * (mínimo una)</p>
+              <div class="flex flex-wrap gap-2">
+                @for (cat of categoriasDisponibles(); track cat) {
+                  <label
+                    class="inline-flex items-center gap-2 min-h-9 px-3 py-1.5 rounded-md border text-sm cursor-pointer transition-colors"
+                    [class.border-primary]="categoriasSeleccionadas().includes(cat)"
+                    [class.bg-primary]="categoriasSeleccionadas().includes(cat)"
+                    [class.text-white]="categoriasSeleccionadas().includes(cat)"
+                    [class.border-border-strong]="!categoriasSeleccionadas().includes(cat)"
+                    [class.bg-surface]="!categoriasSeleccionadas().includes(cat)"
+                    [class.text-text]="!categoriasSeleccionadas().includes(cat)"
+                  >
+                    <input
+                      type="checkbox"
+                      class="sr-only"
+                      [checked]="categoriasSeleccionadas().includes(cat)"
+                      (change)="alternarCategoria(cat)"
+                    />
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">
+                      {{ categoriasSeleccionadas().includes(cat) ? 'check_box' : 'check_box_outline_blank' }}
+                    </span>
+                    <span>{{ capitalizarCategoria(cat) }}</span>
+                  </label>
+                }
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <label for="hito-nueva-cat" class="sr-only">Agregar categoría personalizada</label>
+                <input
+                  id="hito-nueva-cat"
+                  type="text"
+                  maxlength="50"
+                  placeholder="Otra categoría (ej. colonial)"
+                  class="h-10 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+                  [ngModel]="nuevaCategoria()"
+                  (ngModelChange)="nuevaCategoria.set($event)"
+                  name="nuevaCategoria"
+                />
+                <button
+                  type="button"
+                  class="min-h-10 md:min-h-9 px-3 rounded-md border border-border-strong bg-bg text-xs font-medium text-text hover:bg-border/40"
+                  (click)="agregarCategoriaPersonalizada()"
+                >
+                  + Agregar categoría
+                </button>
+              </div>
+            </div>
+
+            <!-- Estado operativo [RR-04] -->
+            <fieldset class="space-y-2">
+              <legend class="text-sm font-medium text-text">Estado operativo *</legend>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                @for (estado of estadosOperativos; track estado) {
+                  <label
+                    class="flex items-center justify-between gap-2 p-2.5 rounded-md border cursor-pointer transition-colors"
+                    [class.border-primary]="estadoOperativo() === estado"
+                    [class.bg-primary-soft/50]="estadoOperativo() === estado"
+                    [class.border-border]="estadoOperativo() !== estado"
+                  >
+                    <div class="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="estadoOperativo"
+                        [value]="estado"
+                        [checked]="estadoOperativo() === estado"
+                        (change)="estadoOperativo.set(estado)"
+                      />
+                      <span class="text-sm text-text">{{ formatearEstado(estado) }}</span>
+                    </div>
+                    <app-hito-estado-badge [estado]="estado" />
+                  </label>
+                }
+              </div>
+            </fieldset>
+          </section>
+
+          <!-- 2. UBICACIÓN TERRITORIAL -->
+          <section class="bg-surface border border-border rounded-lg shadow-card p-5 space-y-4">
+            <h2 class="text-base font-semibold text-text border-b border-border pb-2">
+              Ubicación territorial
+            </h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="space-y-1">
+                <label for="hito-estado" class="block text-sm font-medium text-text">Estado *</label>
+                <select
+                  id="hito-estado"
+                  required
+                  class="w-full h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+                  [ngModel]="idEstado() ?? ''"
+                  (ngModelChange)="alCambiarEstado($event)"
+                  name="idEstado"
+                >
+                  <option value="">Selecciona…</option>
+                  @for (est of estados(); track est.id) {
+                    <option [value]="est.id">{{ est.nombre }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="space-y-1">
+                <label for="hito-municipio" class="block text-sm font-medium text-text">
+                  Municipio *
+                </label>
+                <select
+                  id="hito-municipio"
+                  required
+                  [disabled]="!idEstado()"
+                  class="w-full h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text disabled:bg-bg"
+                  [ngModel]="idMunicipio() ?? ''"
+                  (ngModelChange)="alCambiarMunicipio($event)"
+                  name="idMunicipio"
+                >
+                  <option value="">Selecciona…</option>
+                  @for (mun of municipios(); track mun.id) {
+                    <option [value]="mun.id">{{ mun.nombre }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="space-y-1">
+                <label for="hito-parroquia" class="block text-sm font-medium text-text">
+                  Parroquia *
+                </label>
+                <select
+                  id="hito-parroquia"
+                  required
+                  [disabled]="!idMunicipio()"
+                  class="w-full h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text disabled:bg-bg"
+                  [ngModel]="idParroquia() ?? ''"
+                  (ngModelChange)="alCambiarParroquia($event)"
+                  name="idParroquia"
+                >
+                  <option value="">Selecciona…</option>
+                  @for (par of parroquias(); track par.id) {
+                    <option [value]="par.id">{{ par.nombre }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. UBICACIÓN GEOGRÁFICA 3D -->
+          <section class="bg-surface border border-border rounded-lg shadow-card p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-border pb-2">
+              <h2 class="text-base font-semibold text-text">Ubicación geográfica</h2>
+              <span class="text-xs text-text-muted">Valores decimales 3D ([REQ-03])</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="space-y-1">
+                <label for="hito-latitud" class="block text-sm font-medium text-text">
+                  Latitud *
+                </label>
+                <input
+                  id="hito-latitud"
+                  type="number"
+                  step="0.000001"
+                  required
+                  placeholder="8,598420"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+                  [ngModel]="latitud()"
+                  (ngModelChange)="latitud.set($event?.toString() ?? ''); alCambiarCoordenada()"
+                  name="latitud"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <label for="hito-longitud" class="block text-sm font-medium text-text">
+                  Longitud *
+                </label>
+                <input
+                  id="hito-longitud"
+                  type="number"
+                  step="0.000001"
+                  required
+                  placeholder="-71,144610"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+                  [ngModel]="longitud()"
+                  (ngModelChange)="longitud.set($event?.toString() ?? ''); alCambiarCoordenada()"
+                  name="longitud"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <label for="hito-elevacion" class="block text-sm font-medium text-text">
+                  Elevación s. n. m. (m) *
+                </label>
+                <input
+                  id="hito-elevacion"
+                  type="number"
+                  step="0.01"
+                  required
+                  placeholder="1628,00"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+                  [ngModel]="elevacion()"
+                  (ngModelChange)="elevacion.set($event?.toString() ?? '')"
+                  name="elevacion"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <label for="hito-altura" class="block text-sm font-medium text-text">
+                  Altura interna (m) *
+                </label>
+                <input
+                  id="hito-altura"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  placeholder="0,00"
+                  class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+                  [ngModel]="alturaInterna()"
+                  (ngModelChange)="alturaInterna.set($event?.toString() ?? '')"
+                  name="alturaInterna"
+                />
+              </div>
+            </div>
+
+            @if (hitosMismaCoordenada().length > 0) {
+              <div
+                class="p-3.5 rounded-md bg-info-bg border border-info/30 text-info text-xs space-y-1"
+              >
+                <p class="font-semibold flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">info</span>
+                  <span>Otro hito comparte esta latitud y longitud.</span>
+                </p>
+                <p>
+                  «{{ hitosMismaCoordenada()[0].nombre }}» está registrado a
+                  <span class="font-mono">{{
+                    hitosMismaCoordenada()[0].alturaDentroEstructura.toFixed(2)
+                  }}</span>
+                  m dentro de la misma estructura. Ambos hitos pueden coexistir; la altura distingue
+                  el nivel de cada uno.
+                </p>
+              </div>
+            }
+          </section>
+
+          <!-- 4. ACCESO Y HORARIO -->
+          <section class="bg-surface border border-border rounded-lg shadow-card p-5 space-y-4">
+            <h2 class="text-base font-semibold text-text border-b border-border pb-2">
+              Acceso y horario
+            </h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label
+                class="flex items-start gap-2.5 p-3 rounded-md border cursor-pointer transition-colors"
+                [class.border-primary]="libreAcceso()"
+                [class.bg-primary-soft/50]="libreAcceso()"
+                [class.border-border]="!libreAcceso()"
+              >
+                <input
+                  type="radio"
+                  name="libreAcceso"
+                  [checked]="libreAcceso()"
+                  (change)="libreAcceso.set(true)"
+                  class="mt-1"
+                />
+                <div>
+                  <span class="block text-sm font-medium text-text">Libre acceso</span>
+                  <span class="block text-xs text-text-muted">Sin horario de visita</span>
+                </div>
+              </label>
+
+              <label
+                class="flex items-start gap-2.5 p-3 rounded-md border cursor-pointer transition-colors"
+                [class.border-primary]="!libreAcceso()"
+                [class.bg-primary-soft/50]="!libreAcceso()"
+                [class.border-border]="libreAcceso()"
+              >
+                <input
+                  type="radio"
+                  name="libreAcceso"
+                  [checked]="!libreAcceso()"
+                  (change)="libreAcceso.set(false)"
+                  class="mt-1"
+                />
+                <div>
+                  <span class="block text-sm font-medium text-text">Con horario de visita</span>
+                  <span class="block text-xs text-text-muted">
+                    Requiere al menos un horario (RR-05)
+                  </span>
+                </div>
+              </label>
+            </div>
+
+            @if (!libreAcceso()) {
+              <div class="space-y-4 pt-2">
+                <div class="overflow-x-auto border border-border rounded-md">
+                  <table class="w-full text-sm">
+                    <thead class="bg-bg text-xs text-text-muted uppercase">
+                      <tr>
+                        <th scope="col" class="px-3 py-2 text-left font-semibold">Día</th>
+                        <th scope="col" class="px-3 py-2 text-left font-semibold">Apertura</th>
+                        <th scope="col" class="px-3 py-2 text-left font-semibold">Cierre</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                      @for (fila of matrizDias(); track fila.diaSemana) {
+                        <tr>
+                          <td class="px-3 py-2">
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                [checked]="fila.activo"
+                                (change)="
+                                  alternarDiaMatriz(fila.diaSemana, $any($event.target).checked)
+                                "
+                              />
+                              <span class="font-medium text-text">
+                                {{ formatearDia(fila.diaSemana) }}
+                              </span>
+                            </label>
+                          </td>
+                          @if (fila.activo) {
+                            <td class="px-3 py-2">
+                              <label [for]="'ap-' + fila.diaSemana" class="sr-only">
+                                Apertura {{ formatearDia(fila.diaSemana) }}
+                              </label>
+                              <input
+                                [id]="'ap-' + fila.diaSemana"
+                                type="time"
+                                class="h-9 px-2 rounded border border-border-strong bg-surface font-mono text-sm"
+                                [ngModel]="fila.horaApertura"
+                                (ngModelChange)="
+                                  actualizarHoraMatriz(fila.diaSemana, 'horaApertura', $event)
+                                "
+                                [name]="'ap-' + fila.diaSemana"
+                              />
+                            </td>
+                            <td class="px-3 py-2">
+                              <label [for]="'ci-' + fila.diaSemana" class="sr-only">
+                                Cierre {{ formatearDia(fila.diaSemana) }}
+                              </label>
+                              <input
+                                [id]="'ci-' + fila.diaSemana"
+                                type="time"
+                                class="h-9 px-2 rounded border border-border-strong bg-surface font-mono text-sm"
+                                [ngModel]="fila.horaCierre"
+                                (ngModelChange)="
+                                  actualizarHoraMatriz(fila.diaSemana, 'horaCierre', $event)
+                                "
+                                [name]="'ci-' + fila.diaSemana"
+                              />
+                            </td>
+                          } @else {
+                            <td colspan="2" class="px-3 py-2 text-xs text-text-muted">Cerrado</td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Días especiales [RR-07] -->
+                <div class="space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm font-medium text-text">Días especiales (RR-07)</span>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 min-h-9 px-3 rounded-md border border-border-strong bg-surface text-xs font-medium text-text hover:bg-bg"
+                      (click)="agregandoEspecial.set(!agregandoEspecial())"
+                    >
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+                      <span>Agregar día especial</span>
+                    </button>
+                  </div>
+
+                  @if (diasEspeciales().length > 0) {
+                    <div class="flex flex-wrap gap-2">
+                      @for (esp of diasEspeciales(); track $index) {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-bg border border-border font-mono text-xs text-text"
+                        >
+                          <span>{{ esp.fecha }} · {{ esp.horaApertura }}–{{ esp.horaCierre }}</span>
+                          <button
+                            type="button"
+                            [attr.aria-label]="'Quitar día especial ' + esp.fecha"
+                            class="text-text-muted hover:text-danger"
+                            (click)="quitarDiaEspecial($index)"
+                          >
+                            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
+                              close
+                            </span>
+                          </button>
+                        </span>
+                      }
+                    </div>
+                  }
+
+                  @if (agregandoEspecial()) {
+                    <div
+                      class="p-3 rounded-md border border-border bg-bg/50 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end"
+                    >
+                      <div class="space-y-1">
+                        <label for="esp-fecha" class="block text-xs font-medium text-text">
+                          Fecha
+                        </label>
+                        <input
+                          id="esp-fecha"
+                          type="date"
+                          class="w-full h-9 px-2 rounded border border-border-strong bg-surface font-mono text-xs"
+                          [ngModel]="especialFecha()"
+                          (ngModelChange)="especialFecha.set($event)"
+                          name="especialFecha"
+                        />
+                      </div>
+                      <div class="space-y-1">
+                        <label for="esp-apertura" class="block text-xs font-medium text-text">
+                          Apertura
+                        </label>
+                        <input
+                          id="esp-apertura"
+                          type="time"
+                          class="w-full h-9 px-2 rounded border border-border-strong bg-surface font-mono text-xs"
+                          [ngModel]="especialApertura()"
+                          (ngModelChange)="especialApertura.set($event)"
+                          name="especialApertura"
+                        />
+                      </div>
+                      <div class="space-y-1">
+                        <label for="esp-cierre" class="block text-xs font-medium text-text">
+                          Cierre
+                        </label>
+                        <input
+                          id="esp-cierre"
+                          type="time"
+                          class="w-full h-9 px-2 rounded border border-border-strong bg-surface font-mono text-xs"
+                          [ngModel]="especialCierre()"
+                          (ngModelChange)="especialCierre.set($event)"
+                          name="especialCierre"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        class="h-9 px-3 rounded-md bg-primary text-white text-xs font-medium hover:bg-primary-hover"
+                        (click)="agregarDiaEspecial()"
+                      >
+                        Añadir fecha
+                      </button>
+
+                      @if (errorDiaEspecial(); as errEsp) {
+                        <p class="sm:col-span-4 text-xs text-danger">{{ errEsp }}</p>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </section>
+        </div>
+
+        <!-- PANEL LATERAL DERECHO -->
+        <aside class="space-y-4 lg:sticky lg:top-6">
+          <div class="bg-surface border border-border rounded-lg shadow-card p-4 space-y-3">
+            <h2 class="text-sm font-semibold text-text border-b border-border pb-2">Resumen</h2>
+            <dl class="space-y-2 text-xs">
+              <div class="flex justify-between gap-2">
+                <dt class="text-text-muted">Parroquia</dt>
+                <dd class="font-medium text-text text-right">{{ nombreParroquiaSeleccionada() }}</dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt class="text-text-muted">Municipio</dt>
+                <dd class="font-medium text-text text-right">{{ nombreMunicipioSeleccionado() }}</dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt class="text-text-muted">Estado</dt>
+                <dd class="font-medium text-text text-right">{{ nombreEstadoSeleccionado() }}</dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt class="text-text-muted">Categorías</dt>
+                <dd class="font-medium text-text text-right">
+                  {{
+                    categoriasSeleccionadas().length > 0
+                      ? categoriasSeleccionadas().map(capitalizarCategoria).join(', ')
+                      : 'Sin seleccionar'
+                  }}
+                </dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt class="text-text-muted">Altura 3D</dt>
+                <dd class="font-mono font-medium text-text text-right">
+                  {{ elevacion() || '0' }} + {{ alturaInterna() || '0' }} m
+                </dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt class="text-text-muted">Horario</dt>
+                <dd class="font-medium text-text text-right">{{ resumenHorario() }}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg shadow-card p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 border-b border-border pb-2">
+              <h2 class="text-sm font-semibold text-text">Hitos en la misma coordenada</h2>
+              @if (consultandoCoordenada()) {
+                <span class="text-[11px] text-text-muted">Buscando…</span>
+              }
+            </div>
+
+            <div class="space-y-2">
+              @for (item of listaCoordenadaOrdenada(); track item.id + '-' + item.nombre) {
+                <div
+                  class="p-2.5 rounded-md border text-xs flex items-start justify-between gap-2"
+                  [class.border-primary]="item.esActual"
+                  [class.bg-primary-soft/50]="item.esActual"
+                  [class.border-border]="!item.esActual"
+                >
+                  <div class="min-w-0">
+                    <p class="font-medium text-text truncate">{{ item.nombre }}</p>
+                    <p class="text-[11px] text-text-muted">
+                      {{ item.esActual ? (esEdicion() ? 'Editando' : 'Nuevo') : 'Registrado' }}
+                    </p>
+                  </div>
+                  <span class="font-mono text-text shrink-0">
+                    {{ item.alturaDentroEstructura.toFixed(2) }} m
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- BARRA INFERIOR DE ACCIONES -->
+      <div
+        class="bg-surface border border-border rounded-lg shadow-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <span class="text-xs text-text-muted">
+          {{ esEdicion() ? 'Editando ficha del hito' : 'Borrador de registro' }}
+        </span>
+
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <a
+            [routerLink]="rutaVolver()"
+            class="inline-flex items-center justify-center min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg"
+          >
+            Cancelar
+          </a>
+
+          @if (!esEdicion()) {
+            <button
+              type="button"
+              [disabled]="guardando()"
+              class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg disabled:opacity-50"
+              (click)="guardar(true)"
+            >
+              Guardar y registrar otro
+            </button>
+          }
+
+          <button
+            type="submit"
+            [disabled]="guardando()"
+            [attr.aria-busy]="guardando()"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+          >
+            {{
+              guardando()
+                ? 'Guardando…'
+                : esEdicion()
+                  ? 'Guardar cambios'
+                  : 'Registrar hito'
+            }}
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+</div>

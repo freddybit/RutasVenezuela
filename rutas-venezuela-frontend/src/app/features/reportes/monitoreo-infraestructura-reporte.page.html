@@ -1,0 +1,212 @@
+<div class="space-y-6 rv-fade-in">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-mono font-semibold uppercase tracking-wider text-primary">
+        Reportes oficiales · REP-07
+      </p>
+      <h1 class="text-2xl font-bold text-text mt-0.5">{{ titulo }}</h1>
+    </div>
+    <button
+      type="button"
+      (click)="exportarPdf()"
+      [disabled]="!reporte() || exportando()"
+      class="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-60"
+    >
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+      {{ exportando() ? 'Generando PDF…' : 'Exportar PDF' }}
+    </button>
+  </header>
+
+  <form class="rounded-lg border border-border bg-surface p-4 shadow-card" (ngSubmit)="cargar()">
+    <div class="flex flex-wrap items-end gap-3 text-xs">
+      <label class="grid gap-1 font-medium"
+        >Detección desde
+        <input
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+          type="date"
+          name="inicio"
+          [(ngModel)]="filtros.inicio"
+        />
+      </label>
+      <label class="grid gap-1 font-medium"
+        >Detección hasta
+        <input
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+          type="date"
+          name="fin"
+          [(ngModel)]="filtros.fin"
+        />
+      </label>
+      <label class="grid gap-1 font-medium"
+        >Estado del reporte
+        <select
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+          name="estado"
+          [(ngModel)]="filtros.estado"
+        >
+          <option [ngValue]="null">Preliminar y activo</option>
+          <option value="preliminar">Preliminar</option>
+          <option value="activo">Activo</option>
+        </select>
+      </label>
+      <label class="grid gap-1 font-medium"
+        >Severidad
+        <select
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+          name="severidad"
+          [(ngModel)]="filtros.severidad"
+        >
+          <option [ngValue]="null">Todas</option>
+          <option value="critica">Crítica</option>
+          <option value="media">Media</option>
+          <option value="baja">Baja</option>
+        </select>
+      </label>
+      <label class="grid gap-1 font-medium"
+        >Municipio de los hitos
+        <select
+          class="min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+          name="idMunicipio"
+          [(ngModel)]="filtros.idMunicipio"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (m of municipios(); track m.id) {
+            <option [ngValue]="m.id">{{ m.nombre }} ({{ m.nombreEstado }})</option>
+          }
+        </select>
+      </label>
+      <button
+        type="submit"
+        class="min-h-9 rounded-md bg-primary px-3 font-medium text-white hover:bg-primary-hover"
+      >
+        Aplicar filtros
+      </button>
+      <button
+        type="button"
+        class="min-h-9 rounded-md border border-border px-3 hover:bg-bg"
+        (click)="limpiar()"
+      >
+        Limpiar
+      </button>
+    </div>
+    @if (errorMunicipios()) {
+      <p class="mt-2 text-sm text-danger" role="alert">{{ errorMunicipios() }}</p>
+    }
+  </form>
+  @if (error()) {
+    <p class="text-sm text-danger" role="alert">{{ error() }}</p>
+  }
+  @if (errorPdf()) {
+    <p class="text-sm text-danger" role="alert">{{ errorPdf() }}</p>
+  }
+  @if (cargando()) {
+    <p role="status" class="text-sm text-text-muted">Cargando incidencias…</p>
+  }
+
+  @if (reporte(); as rep) {
+    <p class="text-xs text-text-muted">
+      Período de detección · {{ periodo(rep.filtros) }} · Generado por {{ generador(rep) }}
+    </p>
+    <section aria-label="Resumen de incidencias" class="grid grid-cols-2 gap-3 md:grid-cols-4">
+      @for (kpi of tarjetas(); track kpi.etiqueta) {
+        <div class="rounded-lg border border-border bg-surface p-4 shadow-card">
+          <p class="text-xs text-text-muted">{{ kpi.etiqueta }}</p>
+          <p class="mt-1 text-2xl font-bold text-primary">{{ kpi.valor }}</p>
+        </div>
+      }
+    </section>
+
+    <section class="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+      <h2 class="border-b border-border px-4 py-3 font-bold">Incidencias abiertas</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-bg text-xs text-text-muted">
+            <tr>
+              <th scope="col" class="px-3 py-2">N.º de reporte</th>
+              <th scope="col" class="px-3 py-2">Elemento afectado</th>
+              <th scope="col" class="px-3 py-2">Tipo</th>
+              <th scope="col" class="px-3 py-2">Estado</th>
+              <th scope="col" class="px-3 py-2">Detección</th>
+              <th scope="col" class="px-3 py-2">Resolución estimada</th>
+              <th scope="col" class="px-3 py-2 text-right">Días activo</th>
+              <th scope="col" class="px-3 py-2">Prórroga</th>
+            </tr>
+          </thead>
+          @for (grupo of rep.grupos; track grupo.severidad) {
+            <tbody>
+              <tr class="border-y border-border bg-bg">
+                <th colspan="8" scope="rowgroup" class="px-3 py-2 text-xs font-bold text-primary">
+                  Severidad {{ severidades[grupo.severidad].toLowerCase() }}
+                </th>
+              </tr>
+              @for (e of grupo.elementos; track e.tipo + ':' + e.id) {
+                @for (r of e.reportes; track r.numeroReporte) {
+                  <tr class="border-t border-border">
+                    <td class="px-3 py-2 font-mono">{{ r.numeroReporte }}</td>
+                    @if ($first) {
+                      <td [attr.rowspan]="e.reportes.length" class="px-3 py-2 font-medium">
+                        {{ e.elemento }}
+                      </td>
+                      <td [attr.rowspan]="e.reportes.length" class="px-3 py-2">
+                        {{ tipos[e.tipo] }}
+                      </td>
+                    }
+                    <td class="px-3 py-2">{{ estados[r.estado] }}</td>
+                    <td class="px-3 py-2 font-mono">{{ fecha(r.fechaDeteccion) }}</td>
+                    <td class="px-3 py-2 font-mono">{{ fecha(r.fechaEstimadaResolucion) }}</td>
+                    <td class="px-3 py-2 text-right font-mono">{{ r.diasActivo }}</td>
+                    <td class="px-3 py-2 font-mono">{{ fecha(r.fechaProrroga) }}</td>
+                  </tr>
+                }
+              }
+            </tbody>
+          } @empty {
+            <tbody>
+              <tr>
+                <td colspan="8" class="p-4 text-text-muted">
+                  No hay incidencias abiertas para los filtros aplicados.
+                </td>
+              </tr>
+            </tbody>
+          }
+        </table>
+      </div>
+    </section>
+
+    <section class="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+      <h2 class="border-b border-border px-4 py-3 font-bold">Recurrencia por elemento</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-sm">
+          <thead class="bg-bg text-xs text-text-muted">
+            <tr>
+              <th scope="col" class="px-3 py-2 text-left">Elemento afectado</th>
+              <th scope="col" class="px-3 py-2 text-left">Tipo</th>
+              <th scope="col" class="px-3 py-2">Crítica</th>
+              <th scope="col" class="px-3 py-2">Media</th>
+              <th scope="col" class="px-3 py-2">Baja</th>
+              <th scope="col" class="px-3 py-2">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of rep.recurrencia; track e.tipo + ':' + e.id) {
+              <tr class="border-t border-border">
+                <th scope="row" class="px-3 py-2 text-left font-medium">{{ e.elemento }}</th>
+                <td class="px-3 py-2 text-left">{{ tipos[e.tipo] }}</td>
+                <td class="px-3 py-2">{{ e.critica }}</td>
+                <td class="px-3 py-2">{{ e.media }}</td>
+                <td class="px-3 py-2">{{ e.baja }}</td>
+                <td class="px-3 py-2 font-bold">{{ e.total }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="p-4 text-left text-text-muted">
+                  Sin elementos afectados en la selección.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

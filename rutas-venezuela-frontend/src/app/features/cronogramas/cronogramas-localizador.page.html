@@ -1,0 +1,129 @@
+<div class="space-y-6">
+  <div class="space-y-2">
+    <nav aria-label="Ruta de navegación" class="text-xs text-text-muted flex items-center gap-1.5">
+      @for (miga of migasSeccion(); track miga; let ultimo = $last) {
+        @if (!ultimo) {
+          <span>{{ miga }}</span>
+          <span aria-hidden="true">/</span>
+        } @else {
+          <span class="text-text font-medium">{{ miga }}</span>
+        }
+      }
+    </nav>
+
+    <div>
+      <h1 class="text-[22px] leading-[30px] font-bold text-text">{{ tituloPagina() }}</h1>
+      <p class="text-sm text-text-muted">{{ subtituloPagina() }}</p>
+    </div>
+  </div>
+
+  <app-data-table
+    tituloTabla="Localizador de hitos para cronogramas"
+    [datos]="hitos()"
+    [columnas]="columnas"
+    [total]="total()"
+    [page]="page()"
+    [limit]="limit()"
+    [sortBy]="sortBy()"
+    [order]="order()"
+    [busqueda]="busqueda()"
+    placeholderBusqueda="Buscar hito por nombre…"
+    [cargando]="cargando()"
+    [error]="errorTabla()"
+    [tieneFiltrosActivos]="tieneFiltrosActivos()"
+    mensajeVacio="Aún no hay hitos registrados."
+    mensajeSinResultados="Ningún hito coincide con tu búsqueda."
+    (cambioPaginacion)="alCambiarPaginacion($event)"
+    (cambioOrden)="alCambiarOrden($event)"
+    (cambioBusqueda)="alBuscar($event)"
+    (limpiarFiltros)="limpiarFiltros()"
+    (reintentar)="cargarHitos()"
+  >
+    <div accionesTabla class="flex flex-wrap items-center gap-2">
+      @if (esEntePublico()) {
+        <label
+          class="inline-flex items-center gap-2 min-h-11 md:min-h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text cursor-pointer"
+        >
+          <input
+            type="checkbox"
+            [checked]="soloMiCompetencia()"
+            (change)="alCambiarSoloMiCompetencia($any($event.target).checked)"
+          />
+          <span>Solo mi competencia</span>
+        </label>
+      }
+
+      <div>
+        <label for="loc-estado" class="sr-only">Filtrar por estado</label>
+        <select
+          id="loc-estado"
+          class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+          [ngModel]="filtroEstadoId() ?? ''"
+          (ngModelChange)="alCambiarEstadoTerritorial($event)"
+        >
+          <option value="">Todos los estados</option>
+          @for (est of estadosCatalogo(); track est.id) {
+            <option [value]="est.id">{{ est.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="loc-municipio" class="sr-only">Filtrar por municipio</label>
+        <select
+          id="loc-municipio"
+          [disabled]="!filtroEstadoId()"
+          class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text disabled:bg-bg"
+          [ngModel]="filtroMunicipioId() ?? ''"
+          (ngModelChange)="alCambiarMunicipio($event)"
+        >
+          <option value="">Todos los municipios</option>
+          @for (mun of municipiosFiltro(); track mun.id) {
+            <option [value]="mun.id">{{ mun.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="loc-parroquia" class="sr-only">Filtrar por parroquia</label>
+        <select
+          id="loc-parroquia"
+          [disabled]="!filtroMunicipioId()"
+          class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text disabled:bg-bg"
+          [ngModel]="filtroParroquiaId() ?? ''"
+          (ngModelChange)="alCambiarParroquia($event)"
+        >
+          <option value="">Todas las parroquias</option>
+          @for (par of parroquiasFiltro(); track par.id) {
+            <option [value]="par.id">{{ par.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="loc-operativo" class="sr-only">Filtrar por estado operativo</label>
+        <select
+          id="loc-operativo"
+          class="h-11 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+          [ngModel]="filtroEstadoOperativo()"
+          (ngModelChange)="alCambiarEstadoOperativo($event)"
+        >
+          <option value="">Todos los estados operativos</option>
+          @for (estOp of estadosHito; track estOp) {
+            <option [value]="estOp">{{ formatearEstado(estOp) }}</option>
+          }
+        </select>
+      </div>
+
+      @if (tieneFiltrosActivos()) {
+        <button
+          type="button"
+          class="min-h-11 md:min-h-9 px-3 rounded-md border border-border-strong bg-surface text-xs font-medium text-text hover:bg-bg"
+          (click)="limpiarFiltros()"
+        >
+          Limpiar filtros
+        </button>
+      }
+    </div>
+  </app-data-table>
+</div>

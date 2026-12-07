@@ -22,32 +22,44 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 DECLARE
+    v_ids           NUMERIC(10,0)[];
     v_id_hito       NUMERIC(10,0);
     v_libre_acceso  BOOLEAN;
     v_total         INTEGER;
 BEGIN
-    v_id_hito := COALESCE(NEW.id_hito, OLD.id_hito);
-
-    SELECT libre_acceso
-      INTO v_libre_acceso
-      FROM hito
-     WHERE id_hito = v_id_hito;
-
-    -- Si el hito ya no existe (ej. DELETE CASCADE sobre hito), no aplica
-    IF NOT FOUND THEN
-        RETURN NULL;
+    IF TG_OP = 'INSERT' THEN
+        v_ids := ARRAY[NEW.id_hito];
+    ELSIF TG_OP = 'DELETE' THEN
+        v_ids := ARRAY[OLD.id_hito];
+    ELSIF OLD.id_hito IS DISTINCT FROM NEW.id_hito THEN
+        v_ids := ARRAY[OLD.id_hito, NEW.id_hito];
+    ELSE
+        v_ids := ARRAY[NEW.id_hito];
     END IF;
 
-    IF v_libre_acceso = FALSE THEN
-        SELECT COUNT(*)
-          INTO v_total
-          FROM cuenta_con
+    FOREACH v_id_hito IN ARRAY v_ids
+    LOOP
+        CONTINUE WHEN v_id_hito IS NULL;
+
+        SELECT libre_acceso
+          INTO v_libre_acceso
+          FROM hito
          WHERE id_hito = v_id_hito;
 
-        IF v_total < 1 THEN
-            RAISE EXCEPTION '[RR-05] El hito % no es de libre acceso y debe tener al menos un horario asignado en cuenta_con.', v_id_hito;
+        -- Si el hito ya no existe (ej. DELETE CASCADE sobre hito), no aplica
+        CONTINUE WHEN NOT FOUND;
+
+        IF v_libre_acceso = FALSE THEN
+            SELECT COUNT(*)
+              INTO v_total
+              FROM cuenta_con
+             WHERE id_hito = v_id_hito;
+
+            IF v_total < 1 THEN
+                RAISE EXCEPTION '[RR-05] El hito % no es de libre acceso y debe tener al menos un horario asignado en cuenta_con.', v_id_hito;
+            END IF;
         END IF;
-    END IF;
+    END LOOP;
 
     RETURN NULL;
 END;
@@ -76,23 +88,34 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 DECLARE
+    v_ids       NUMERIC(10,0)[];
     v_id_hito   NUMERIC(10,0);
     v_total     INTEGER;
 BEGIN
-    v_id_hito := COALESCE(NEW.id_hito, OLD.id_hito);
-
-    IF NOT EXISTS (SELECT 1 FROM hito WHERE id_hito = v_id_hito) THEN
-        RETURN NULL;
+    IF TG_OP = 'INSERT' THEN
+        v_ids := ARRAY[NEW.id_hito];
+    ELSIF TG_OP = 'DELETE' THEN
+        v_ids := ARRAY[OLD.id_hito];
+    ELSIF OLD.id_hito IS DISTINCT FROM NEW.id_hito THEN
+        v_ids := ARRAY[OLD.id_hito, NEW.id_hito];
+    ELSE
+        v_ids := ARRAY[NEW.id_hito];
     END IF;
 
-    SELECT COUNT(*)
-      INTO v_total
-      FROM hito_categoria
-     WHERE id_hito = v_id_hito;
+    FOREACH v_id_hito IN ARRAY v_ids
+    LOOP
+        CONTINUE WHEN v_id_hito IS NULL;
+        CONTINUE WHEN NOT EXISTS (SELECT 1 FROM hito WHERE id_hito = v_id_hito);
 
-    IF v_total < 1 THEN
-        RAISE EXCEPTION '[RR-06] Todo hito debe tener al menos una categoria tematica registrada (hito %).', v_id_hito;
-    END IF;
+        SELECT COUNT(*)
+          INTO v_total
+          FROM hito_categoria
+         WHERE id_hito = v_id_hito;
+
+        IF v_total < 1 THEN
+            RAISE EXCEPTION '[RR-06] Todo hito debe tener al menos una categoria tematica registrada (hito %).', v_id_hito;
+        END IF;
+    END LOOP;
 
     RETURN NULL;
 END;
@@ -122,33 +145,44 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 DECLARE
+    v_ids           NUMERIC(10,0)[];
     v_id_ruta       NUMERIC(10,0);
     v_total_hitos   INTEGER;
     v_total_vias    INTEGER;
 BEGIN
-    v_id_ruta := COALESCE(NEW.id_ruta_turistica, OLD.id_ruta_turistica);
-
-    IF NOT EXISTS (SELECT 1 FROM ruta_turistica WHERE id_ruta_turistica = v_id_ruta) THEN
-        RETURN NULL;
+    IF TG_OP = 'INSERT' THEN
+        v_ids := ARRAY[NEW.id_ruta_turistica];
+    ELSIF TG_OP = 'DELETE' THEN
+        v_ids := ARRAY[OLD.id_ruta_turistica];
+    ELSIF OLD.id_ruta_turistica IS DISTINCT FROM NEW.id_ruta_turistica THEN
+        v_ids := ARRAY[OLD.id_ruta_turistica, NEW.id_ruta_turistica];
+    ELSE
+        v_ids := ARRAY[NEW.id_ruta_turistica];
     END IF;
 
-    SELECT COUNT(*)
-      INTO v_total_hitos
-      FROM conforma
-     WHERE id_ruta_turistica = v_id_ruta;
+    FOREACH v_id_ruta IN ARRAY v_ids
+    LOOP
+        CONTINUE WHEN v_id_ruta IS NULL;
+        CONTINUE WHEN NOT EXISTS (SELECT 1 FROM ruta_turistica WHERE id_ruta_turistica = v_id_ruta);
 
-    IF v_total_hitos < 2 THEN
-        RAISE EXCEPTION '[RR-15] La ruta turistica % debe estar conformada por al menos 2 hitos (actual: %).', v_id_ruta, v_total_hitos;
-    END IF;
+        SELECT COUNT(*)
+          INTO v_total_hitos
+          FROM conforma
+         WHERE id_ruta_turistica = v_id_ruta;
 
-    SELECT COUNT(*)
-      INTO v_total_vias
-      FROM se_despliega
-     WHERE id_ruta_turistica = v_id_ruta;
+        IF v_total_hitos < 2 THEN
+            RAISE EXCEPTION '[RR-15] La ruta turistica % debe estar conformada por al menos 2 hitos (actual: %).', v_id_ruta, v_total_hitos;
+        END IF;
 
-    IF v_total_vias < 1 THEN
-        RAISE EXCEPTION '[RR-15] La ruta turistica % debe desplegarse sobre al menos una via en se_despliega.', v_id_ruta;
-    END IF;
+        SELECT COUNT(*)
+          INTO v_total_vias
+          FROM se_despliega
+         WHERE id_ruta_turistica = v_id_ruta;
+
+        IF v_total_vias < 1 THEN
+            RAISE EXCEPTION '[RR-15] La ruta turistica % debe desplegarse sobre al menos una via en se_despliega.', v_id_ruta;
+        END IF;
+    END LOOP;
 
     RETURN NULL;
 END;
@@ -177,34 +211,66 @@ CREATE CONSTRAINT TRIGGER trg_se_despliega_composicion_minima
 
 
 -- -----------------------------------------------------------------------------
--- 4. [RR-19] El orden de los hitos en conforma dentro de una ruta debe ser
---            consecutivo desde 1 sin saltos (1, 2, 3, ..., N).
+-- 4. [RR-17] / [RR-19] Secuencia unificada de hitos (conforma) y paradas (usa)
+--            dentro de una ruta: sin colisiones ni saltos desde 1 hasta N.
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION fn_validar_conforma_orden_consecutivo()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_id_ruta   NUMERIC(10,0);
-    v_total     INTEGER;
-    v_max_orden NUMERIC(4,0);
+    v_ids           NUMERIC(10,0)[];
+    v_id_ruta       NUMERIC(10,0);
+    v_total_hitos   INTEGER;
+    v_total_paradas INTEGER;
+    v_total         INTEGER;
+    v_max_hito      NUMERIC(4,0);
+    v_max_parada    NUMERIC(4,0);
+    v_max_orden     NUMERIC(4,0);
 BEGIN
-    v_id_ruta := COALESCE(NEW.id_ruta_turistica, OLD.id_ruta_turistica);
-
-    IF NOT EXISTS (SELECT 1 FROM ruta_turistica WHERE id_ruta_turistica = v_id_ruta) THEN
-        RETURN NULL;
+    IF TG_OP = 'INSERT' THEN
+        v_ids := ARRAY[NEW.id_ruta_turistica];
+    ELSIF TG_OP = 'DELETE' THEN
+        v_ids := ARRAY[OLD.id_ruta_turistica];
+    ELSIF OLD.id_ruta_turistica IS DISTINCT FROM NEW.id_ruta_turistica THEN
+        v_ids := ARRAY[OLD.id_ruta_turistica, NEW.id_ruta_turistica];
+    ELSE
+        v_ids := ARRAY[NEW.id_ruta_turistica];
     END IF;
 
-    SELECT COUNT(*), COALESCE(MAX(orden), 0)
-      INTO v_total, v_max_orden
-      FROM conforma
-     WHERE id_ruta_turistica = v_id_ruta;
+    FOREACH v_id_ruta IN ARRAY v_ids
+    LOOP
+        CONTINUE WHEN v_id_ruta IS NULL;
+        CONTINUE WHEN NOT EXISTS (SELECT 1 FROM ruta_turistica WHERE id_ruta_turistica = v_id_ruta);
 
-    -- Como uq_conforma_orden garantiza unicidad y chk_conforma_orden garantiza >= 1,
-    -- basta verificar que MAX(orden) = COUNT(*) al cierre de la transaccion.
-    IF v_total > 0 AND v_max_orden <> v_total THEN
-        RAISE EXCEPTION '[RR-19] El orden de los hitos en la ruta % debe ser consecutivo desde 1 sin saltos (hitos: %, orden maximo: %).', v_id_ruta, v_total, v_max_orden;
-    END IF;
+        IF EXISTS (
+            SELECT 1
+              FROM conforma c
+              JOIN usa u
+                ON u.id_ruta_turistica = c.id_ruta_turistica
+               AND u.orden_parada = c.orden
+             WHERE c.id_ruta_turistica = v_id_ruta
+        ) THEN
+            RAISE EXCEPTION '[RR-17] La ruta % tiene colision de posicion entre un hito (conforma.orden) y una parada (usa.orden_parada).', v_id_ruta;
+        END IF;
+
+        SELECT COUNT(*), COALESCE(MAX(orden), 0)
+          INTO v_total_hitos, v_max_hito
+          FROM conforma
+         WHERE id_ruta_turistica = v_id_ruta;
+
+        SELECT COUNT(*), COALESCE(MAX(orden_parada), 0)
+          INTO v_total_paradas, v_max_parada
+          FROM usa
+         WHERE id_ruta_turistica = v_id_ruta;
+
+        v_total := v_total_hitos + v_total_paradas;
+        v_max_orden := GREATEST(v_max_hito, v_max_parada);
+
+        IF v_total > 0 AND v_max_orden <> v_total THEN
+            RAISE EXCEPTION '[RR-19] El orden combinado de hitos y paradas en la ruta % debe ser consecutivo desde 1 sin saltos (elementos: %, orden maximo: %).', v_id_ruta, v_total, v_max_orden;
+        END IF;
+    END LOOP;
 
     RETURN NULL;
 END;
@@ -216,6 +282,29 @@ CREATE CONSTRAINT TRIGGER trg_conforma_orden_consecutivo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
     EXECUTE FUNCTION fn_validar_conforma_orden_consecutivo();
+
+-- Guardia de rutas institucionales: solo administrador/app puede crear o editar rutas fijas (id_visitante_creador IS NULL)
+CREATE OR REPLACE FUNCTION fn_validar_ruta_creador_visitante()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF pg_has_role(current_user, 'rv_visitante', 'USAGE')
+       AND NOT pg_has_role(current_user, 'rv_administrador', 'USAGE')
+       AND NOT pg_has_role(current_user, 'rv_app', 'USAGE')
+       AND NEW.id_visitante_creador IS NULL THEN
+        RAISE EXCEPTION 'Un visitante no tiene permiso para crear ni modificar rutas fijas institucionales (id_visitante_creador obligatorio).';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_validar_ruta_creador_visitante ON ruta_turistica;
+CREATE TRIGGER trg_validar_ruta_creador_visitante
+    BEFORE INSERT OR UPDATE OF id_visitante_creador ON ruta_turistica
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_validar_ruta_creador_visitante();
 
     -- =============================================================================
 -- BLOQUE 2.2: CREDENCIALES DIGITALES, RECORRIDOS Y EVALUACIONES
@@ -236,6 +325,8 @@ CREATE CONSTRAINT TRIGGER trg_conforma_orden_consecutivo
 CREATE OR REPLACE FUNCTION fn_validar_credencial_digital()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_libre_acceso      BOOLEAN;
@@ -245,6 +336,7 @@ DECLARE
     v_id_guia_exp       NUMERIC(10,0);
     v_id_comercio_exp   NUMERIC(10,0);
     v_dia_es            VARCHAR(15);
+    v_tiene_especial    BOOLEAN;
     v_horario_valido    BOOLEAN;
 BEGIN
     -- [RR-32] Si es credencial de hito, el hito no puede ser de libre acceso
@@ -315,12 +407,24 @@ BEGIN
             SELECT EXISTS (
                 SELECT 1
                   FROM cuenta_con cc
+                 WHERE cc.id_hito = NEW.id_hito
+                   AND cc.dia_especial = TRUE
+                   AND CAST(cc.fecha AS DATE) = CAST(NEW.fecha_credencial AS DATE)
+            ) INTO v_tiene_especial;
+
+            SELECT EXISTS (
+                SELECT 1
+                  FROM cuenta_con cc
                   JOIN horario ho ON ho.id_horario = cc.id_horario
                  WHERE cc.id_hito = NEW.id_hito
                    AND (
-                       (cc.dia_especial = TRUE AND CAST(cc.fecha AS DATE) = CAST(NEW.fecha_credencial AS DATE))
+                       (v_tiene_especial = TRUE
+                           AND cc.dia_especial = TRUE
+                           AND CAST(cc.fecha AS DATE) = CAST(NEW.fecha_credencial AS DATE))
                        OR
-                       (cc.dia_especial = FALSE AND ho.dia_semana = v_dia_es)
+                       (v_tiene_especial = FALSE
+                           AND cc.dia_especial = FALSE
+                           AND ho.dia_semana = v_dia_es)
                    )
                    AND CAST(NEW.fecha_hora_canje AS TIME) BETWEEN CAST(ho.hora_apertura AS TIME) AND CAST(ho.hora_cierre AS TIME)
             ) INTO v_horario_valido;
@@ -365,7 +469,7 @@ BEGIN
                 WHERE p.id_visitante = NEW.id_visitante
                   AND p.id_hito = c.id_hito
                   AND p.validado = TRUE
-                  AND p.fecha_paso <= NEW.fecha_completado
+                  AND CAST(p.fecha_paso AS DATE) <= CAST(NEW.fecha_completado AS DATE)
            );
 
         IF v_hitos_faltantes > 0 THEN
@@ -391,6 +495,8 @@ CREATE TRIGGER trg_validar_recorrido_completado
 CREATE OR REPLACE FUNCTION fn_actualizar_recorridos_realizados()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
@@ -401,14 +507,27 @@ BEGIN
         END IF;
         RETURN NEW;
     ELSIF TG_OP = 'UPDATE' THEN
-        IF OLD.completado = FALSE AND NEW.completado = TRUE THEN
-            UPDATE ruta_turistica
-               SET recorridos_realizados = recorridos_realizados + 1
-             WHERE id_ruta_turistica = NEW.id_ruta_turistica;
-        ELSIF OLD.completado = TRUE AND NEW.completado = FALSE THEN
-            UPDATE ruta_turistica
-               SET recorridos_realizados = GREATEST(recorridos_realizados - 1, 0)
-             WHERE id_ruta_turistica = NEW.id_ruta_turistica;
+        IF OLD.id_ruta_turistica IS DISTINCT FROM NEW.id_ruta_turistica THEN
+            IF OLD.completado = TRUE THEN
+                UPDATE ruta_turistica
+                   SET recorridos_realizados = GREATEST(recorridos_realizados - 1, 0)
+                 WHERE id_ruta_turistica = OLD.id_ruta_turistica;
+            END IF;
+            IF NEW.completado = TRUE THEN
+                UPDATE ruta_turistica
+                   SET recorridos_realizados = recorridos_realizados + 1
+                 WHERE id_ruta_turistica = NEW.id_ruta_turistica;
+            END IF;
+        ELSE
+            IF OLD.completado = FALSE AND NEW.completado = TRUE THEN
+                UPDATE ruta_turistica
+                   SET recorridos_realizados = recorridos_realizados + 1
+                 WHERE id_ruta_turistica = NEW.id_ruta_turistica;
+            ELSIF OLD.completado = TRUE AND NEW.completado = FALSE THEN
+                UPDATE ruta_turistica
+                   SET recorridos_realizados = GREATEST(recorridos_realizados - 1, 0)
+                 WHERE id_ruta_turistica = NEW.id_ruta_turistica;
+            END IF;
         END IF;
         RETURN NEW;
     ELSIF TG_OP = 'DELETE' THEN
@@ -426,7 +545,7 @@ $$;
 
 DROP TRIGGER IF EXISTS trg_actualizar_recorridos_realizados ON recorrido;
 CREATE TRIGGER trg_actualizar_recorridos_realizados
-    AFTER INSERT OR UPDATE OF completado OR DELETE ON recorrido
+    AFTER INSERT OR UPDATE OF completado, id_ruta_turistica OR DELETE ON recorrido
     FOR EACH ROW
     EXECUTE FUNCTION fn_actualizar_recorridos_realizados();
 
@@ -507,6 +626,8 @@ CREATE TRIGGER trg_validar_evaluacion_experiencia
 CREATE OR REPLACE FUNCTION fn_recalcular_pasaporte_visitante(p_id_visitante NUMERIC(10,0))
 RETURNS VOID
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_id_pasaporte      NUMERIC(10,0);
@@ -619,6 +740,8 @@ $$;
 CREATE OR REPLACE FUNCTION fn_gestionar_pasaporte_visitante()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_codigo        VARCHAR(20);
@@ -711,6 +834,8 @@ CREATE TRIGGER trg_validar_estado_pasaporte
 CREATE OR REPLACE FUNCTION fn_trg_paso_actualizar_pasaporte()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
@@ -736,6 +861,8 @@ CREATE TRIGGER trg_paso_actualizar_pasaporte
 CREATE OR REPLACE FUNCTION fn_trg_recorrido_actualizar_pasaporte()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
@@ -756,3 +883,110 @@ CREATE TRIGGER trg_recorrido_actualizar_pasaporte
     AFTER INSERT OR UPDATE OF completado, id_ruta_turistica, id_visitante OR DELETE ON recorrido
     FOR EACH ROW
     EXECUTE FUNCTION fn_trg_recorrido_actualizar_pasaporte();
+
+
+-- =============================================================================
+-- BLOQUE 2.4: PROCEDIMIENTOS ALMACENADOS DE OPERACION (REQ-17, REQ-20, VA-01)
+-- Procedimientos almacenados: sp_auditar_sello_paso,
+-- sp_canjear_credencial_digital, sp_cerrar_recorrido_ruta.
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 12. [REQ-20] / [VA-01] Auditoria antifraude sobre un sello presencial (paso)
+--     Dispara trg_paso_actualizar_pasaporte -> fn_recalcular_pasaporte_visitante().
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE sp_auditar_sello_paso(
+    p_id_paso   NUMERIC(10,0),
+    p_validado  BOOLEAN
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE paso
+       SET validado = p_validado
+     WHERE id_paso = p_id_paso;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El sello presencial % no existe en paso.', p_id_paso;
+    END IF;
+END;
+$$;
+
+
+-- -----------------------------------------------------------------------------
+-- 13. [REQ-17] Canje atomico de credencial digital en punto de control
+--     Valida estado 'emitido' y dispara CHECK + trg_validar_credencial_digital.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE sp_canjear_credencial_digital(
+    p_codigo_credencial VARCHAR(20),
+    p_id_perfil_valida  NUMERIC(10,0),
+    p_fecha_hora_canje  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_id_credencial NUMERIC(10,0);
+    v_estado_actual VARCHAR(9);
+BEGIN
+    SELECT id_credencial_digital, estado_pase
+      INTO v_id_credencial, v_estado_actual
+      FROM credencial_digital
+     WHERE codigo_credencial = p_codigo_credencial
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La credencial digital % no existe.', p_codigo_credencial;
+    END IF;
+
+    IF v_estado_actual <> 'emitido' THEN
+        RAISE EXCEPTION '[RR-34] La credencial % no puede canjearse porque su estado actual es %.',
+            p_codigo_credencial, v_estado_actual;
+    END IF;
+
+    UPDATE credencial_digital
+       SET estado_pase = 'canjeado',
+           id_perfil_valida = p_id_perfil_valida,
+           fecha_hora_canje = p_fecha_hora_canje
+     WHERE id_credencial_digital = v_id_credencial;
+END;
+$$;
+
+
+-- -----------------------------------------------------------------------------
+-- 14. [REQ-20] / [RR-47] / [RR-18] Cierre de recorrido turistico de un visitante
+--     Exige todos los sellos validos de la ruta y actualiza contador e insignias.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE sp_cerrar_recorrido_ruta(
+    p_id_visitante      NUMERIC(10,0),
+    p_id_ruta_turistica NUMERIC(10,0),
+    p_fecha_completado  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_id_recorrido  NUMERIC(10,0);
+    v_completado    BOOLEAN;
+BEGIN
+    SELECT id_recorrido, completado
+      INTO v_id_recorrido, v_completado
+      FROM recorrido
+     WHERE id_visitante = p_id_visitante
+       AND id_ruta_turistica = p_id_ruta_turistica
+       FOR UPDATE;
+
+    IF FOUND THEN
+        IF v_completado = TRUE THEN
+            RAISE EXCEPTION '[RR-46] El recorrido de la ruta % para el visitante % ya se encuentra completado.',
+                p_id_ruta_turistica, p_id_visitante;
+        END IF;
+
+        UPDATE recorrido
+           SET completado = TRUE,
+               fecha_completado = p_fecha_completado
+         WHERE id_recorrido = v_id_recorrido;
+    ELSE
+        INSERT INTO recorrido (id_visitante, id_ruta_turistica, fecha_completado, completado)
+        VALUES (p_id_visitante, p_id_ruta_turistica, p_fecha_completado, TRUE);
+    END IF;
+END;
+$$;

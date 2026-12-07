@@ -1,0 +1,61 @@
+<section
+  aria-labelledby="titulo-nodos"
+  class="rv-fade-in space-y-4 rounded-xl border border-border bg-surface p-4 shadow-card sm:p-5"
+>
+  <h2 id="titulo-nodos" class="text-lg font-semibold text-text">Nodos de transbordo seguros</h2>
+  <div class="flex flex-wrap items-end gap-3">
+    <label class="grid w-full min-w-0 gap-1 text-sm font-medium sm:w-auto sm:max-w-full"
+      >Ruta turística
+      <select
+        class="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-text"
+        [ngModel]="rutaId()"
+        (ngModelChange)="seleccionar($event)"
+        [disabled]="!rutas().length"
+      >
+        <option [ngValue]="null">Selecciona una ruta</option>
+        @for (ruta of rutas(); track ruta.id) {
+          <option [ngValue]="ruta.id">{{ ruta.nombreRecorrido }} · {{ ruta.municipio }}</option>
+        }
+      </select>
+    </label>
+    @if (rutaId() !== null) {
+      <button
+        type="button"
+        class="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:opacity-50"
+        (click)="actualizar()"
+        [disabled]="cargando()"
+      >
+        Actualizar consulta
+      </button>
+    }
+  </div>
+  @if (cargandoRutas()) {
+    <p role="status">Cargando rutas…</p>
+  } @else if (errorRutas()) {
+    <p role="alert" class="text-danger">
+      {{ errorRutas() }}
+      <button type="button" class="underline" (click)="cargarRutas()">
+        Reintentar carga de rutas
+      </button>
+    </p>
+  } @else if (!rutas().length) {
+    <p role="status">No hay rutas disponibles para consultar.</p>
+  } @else if (cargando()) {
+    <p role="status">Consultando las paradas de la ruta…</p>
+  } @else if (error()) {
+    <p role="alert" class="text-danger">{{ error() }}</p>
+  } @else if (rutaId() !== null) {
+    @if (nodos().length) {
+      <ol aria-label="Paradas de transbordo en orden de recorrido" class="divide-y divide-border">
+        @for (nodo of nodos(); track nodo.id) {
+          <li class="py-2">
+            <strong>Parada {{ nodo.orden }} · {{ nodo.nombre }}</strong>
+            <p class="text-sm text-text-muted">{{ nodo.codigo }} · {{ nodo.modalidad }} · Vía {{ nodo.via }}</p>
+          </li>
+        }
+      </ol>
+    } @else {
+      <p role="status">Esta ruta no tiene paradas disponibles como transbordo seguro.</p>
+    }
+  }
+</section>

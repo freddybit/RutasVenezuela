@@ -1,0 +1,328 @@
+<div class="space-y-6">
+  <div class="relative overflow-hidden rounded-2xl border border-primary/20 bg-primary text-white shadow-card">
+    <img
+      src="/images/patrimonio/naturaleza.jpg"
+      alt="Mirador y paisaje de montaña venezolana"
+      class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+    />
+    <div class="absolute inset-0 bg-gradient-to-r from-[#0B223C]/95 via-[#14365D]/90 to-[#14365D]/75" aria-hidden="true"></div>
+    <div class="relative z-10 flex flex-col gap-3 p-5 sm:p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs font-mono font-semibold uppercase tracking-wider text-accent">
+          Evaluaciones verificadas ([REQ-21], [RR-51])
+        </p>
+        <h1 class="text-2xl font-bold text-white mt-0.5">Reseñas y Seguridad de Experiencias</h1>
+      </div>
+
+      @if (esVisitante()) {
+        <button
+          type="button"
+          (click)="abrirModalNueva()"
+          class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-lg bg-accent hover:brightness-95 px-4 py-1.5 text-sm font-bold text-primary transition-all shadow-sm shrink-0"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">rate_review</span>
+          <span>+ Nueva reseña</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (toastExito(); as toast) {
+    <div
+      role="status"
+      class="flex items-center gap-2 rounded-md border border-success/30 bg-success-bg px-4 py-3 text-sm text-success"
+    >
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+      <span>{{ toast }}</span>
+    </div>
+  }
+
+  <section class="rounded-xl border border-border bg-surface p-5 shadow-card space-y-4">
+    <app-filter-bar
+      [chips]="chipsFiltros()"
+      (removerChip)="removerChipFiltro($event)"
+      (limpiarTodo)="limpiarFiltros()"
+    >
+      <select
+        aria-label="Filtrar por tipo de destino"
+        [ngModel]="filtroTipoDestino()"
+        (ngModelChange)="filtroTipoDestino.set($event); page.set(1); cargarResenas()"
+        class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
+      >
+        <option value="">Hitos y rutas</option>
+        <option value="hito">Solo hitos patrimoniales</option>
+        <option value="ruta">Solo rutas turísticas</option>
+      </select>
+
+      <select
+        aria-label="Filtrar por calificación mínima"
+        [ngModel]="filtroCalificacionMin() ?? ''"
+        (ngModelChange)="filtroCalificacionMin.set($event ? +$event : null); page.set(1); cargarResenas()"
+        class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
+      >
+        <option value="">Cualquier calificación</option>
+        <option value="5">5 estrellas</option>
+        <option value="4">4+ estrellas</option>
+        <option value="3">3+ estrellas</option>
+      </select>
+
+      @if (puedeVerEstadoModeracion()) {
+        <select
+          aria-label="Filtrar por estado de moderación"
+          [ngModel]="filtroEstado()"
+          (ngModelChange)="filtroEstado.set($event); page.set(1); cargarResenas()"
+          class="min-h-11 md:min-h-9 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs text-text"
+        >
+          <option value="">Visibles y moderadas</option>
+          <option value="visible">Solo visibles</option>
+          <option value="oculta por moderación">Solo ocultas por moderación</option>
+        </select>
+      }
+
+      @if (esVisitante()) {
+        <label class="inline-flex items-center gap-1.5 text-xs font-medium text-text cursor-pointer px-2">
+          <input
+            type="checkbox"
+            [ngModel]="soloMias()"
+            (ngModelChange)="alCambiarSoloMias($event)"
+            class="rounded border-border-strong"
+          />
+          <span>Solo mis reseñas</span>
+        </label>
+      }
+    </app-filter-bar>
+
+    <app-data-table
+      [datos]="resenas()"
+      [columnas]="columnas()"
+      tituloTabla="Evaluaciones de experiencia"
+      [total]="total()"
+      [page]="page()"
+      [limit]="limit()"
+      [sortBy]="sortBy()"
+      [order]="order()"
+      [busqueda]="q()"
+      placeholderBusqueda="Buscar por código, destino, visitante u opinión…"
+      [cargando]="cargando()"
+      [error]="errorTabla()"
+      [tieneFiltrosActivos]="tieneFiltrosActivos()"
+      mensajeVacio="No hay reseñas publicadas que coincidan."
+      (cambioPaginacion)="alCambiarPaginacion($event)"
+      (cambioOrden)="alCambiarOrden($event)"
+      (cambioBusqueda)="alBuscar($event)"
+      (limpiarFiltros)="limpiarFiltros()"
+      (reintentar)="cargarResenas()"
+    />
+  </section>
+
+  <!-- Modal: Nueva / Editar Reseña ([REQ-21], [RR-51]) -->
+  @if (modalAbierto()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        class="w-full max-w-[540px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4 my-6"
+      >
+        <h2 class="text-lg font-bold text-text">
+          {{ editandoResena() ? 'Editar reseña verificada' : 'Publicar reseña verificada' }}
+        </h2>
+
+        @if (errorModal(); as err) {
+          <div role="alert" class="rounded-md bg-danger-bg px-3 py-2 text-xs text-danger">
+            {{ err }}
+          </div>
+        }
+
+        <div class="space-y-3 text-sm">
+          @if (!editandoResena()) {
+            <div>
+              <p class="text-xs font-medium text-text mb-1.5">Tipo de destino ([RR-49], [RR-51])</p>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium cursor-pointer">
+                  <input
+                    type="radio"
+                    name="tipoResenaModal"
+                    value="hito"
+                    [ngModel]="formTipoDestino()"
+                    (ngModelChange)="alCambiarTipoDestinoModal($event)"
+                  />
+                  <span>Hito sellado ({{ elegibles().hitos.length }})</span>
+                </label>
+                <label class="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium cursor-pointer">
+                  <input
+                    type="radio"
+                    name="tipoResenaModal"
+                    value="ruta"
+                    [ngModel]="formTipoDestino()"
+                    (ngModelChange)="alCambiarTipoDestinoModal($event)"
+                  />
+                  <span>Ruta completada ({{ elegibles().rutas.length }})</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label for="resena-mod-destino" class="block text-xs font-medium text-text mb-1">
+                Destino elegible para opinar
+              </label>
+              <select
+                id="resena-mod-destino"
+                [ngModel]="formIdDestino() ?? ''"
+                (ngModelChange)="formIdDestino.set($event ? +$event : null)"
+                [disabled]="cargandoElegibles()"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+              >
+                @if (cargandoElegibles()) {
+                  <option value="">Consultando sellos y recorridos…</option>
+                } @else if (destinosElegiblesActuales().length === 0) {
+                  <option value="">
+                    No tienes destinos elegibles pendientes de reseñar aquí
+                  </option>
+                } @else {
+                  @for (dest of destinosElegiblesActuales(); track dest.id) {
+                    <option [value]="dest.id">{{ dest.nombre }} — {{ dest.ubicacion }}</option>
+                  }
+                }
+              </select>
+
+              @if (destinoElegibleSeleccionado(); as sel) {
+                <div class="mt-2.5 flex items-center gap-3 rounded-lg border border-border bg-bg/60 p-2.5">
+                  <img
+                    [src]="imagenDestinoElegible().src"
+                    [alt]="imagenDestinoElegible().alt"
+                    class="h-12 w-18 shrink-0 rounded-md object-cover border border-border"
+                  />
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-text truncate">{{ sel.nombre }}</p>
+                    <p class="text-[11px] text-text-muted truncate">{{ sel.ubicacion }}</p>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="rounded-md border border-border bg-bg/50 px-3 py-2 text-xs text-text">
+              Destino:
+              <strong>
+                {{ editandoResena()!.nombreHito ?? editandoResena()!.nombreRecorrido }}
+              </strong>
+              ({{ editandoResena()!.codigoResenia }})
+            </div>
+          }
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="resena-mod-cal" class="block text-xs font-medium text-text mb-1">
+                Calificación general (1 a 5)
+              </label>
+              <select
+                id="resena-mod-cal"
+                [ngModel]="formCalificacion()"
+                (ngModelChange)="formCalificacion.set(+$event)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+              >
+                <option value="5">5 — Excelente</option>
+                <option value="4">4 — Muy buena</option>
+                <option value="3">3 — Aceptable</option>
+                <option value="2">2 — Regular</option>
+                <option value="1">1 — Deficiente</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="resena-mod-seg" class="block text-xs font-medium text-text mb-1">
+                Índice de seguridad (1 a 5)
+              </label>
+              <select
+                id="resena-mod-seg"
+                [ngModel]="formIndiceSeguridad()"
+                (ngModelChange)="formIndiceSeguridad.set(+$event)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2.5"
+              >
+                <option value="5">5 — Muy seguro</option>
+                <option value="4">4 — Seguro</option>
+                <option value="3">3 — Moderado</option>
+                <option value="2">2 — Precaución</option>
+                <option value="1">1 — Inseguro</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="resena-mod-opinion" class="block text-xs font-medium text-text mb-1">
+              Tu opinión sobre la experiencia
+            </label>
+            <textarea
+              id="resena-mod-opinion"
+              rows="4"
+              [ngModel]="formOpinion()"
+              (ngModelChange)="formOpinion.set($event)"
+              placeholder="Comparte detalles útiles sobre conservación, señalización, acceso y seguridad…"
+              class="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="modalAbierto.set(false)"
+            class="min-h-9 rounded-md border border-border px-3.5 text-sm text-text hover:bg-bg"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="guardarResena()"
+            [disabled]="guardandoModal()"
+            class="min-h-9 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 px-4 text-sm font-medium text-white"
+          >
+            {{ guardandoModal() ? 'Guardando…' : editandoResena() ? 'Guardar cambios' : 'Publicar reseña' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Moderación lógica (administrador) -->
+  @if (resenaAModerar(); as rMod) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        class="w-full max-w-[440px] rounded-lg border border-border bg-surface p-6 shadow-xl space-y-4"
+      >
+        <h2 class="text-base font-bold text-text">
+          {{
+            rMod.estadoResenia === 'visible'
+              ? '¿Ocultar reseña por moderación?'
+              : '¿Restaurar reseña a visible?'
+          }}
+        </h2>
+        <p class="text-sm text-text-muted">
+          La evaluación <strong class="font-mono">{{ rMod.codigoResenia }}</strong> cambiará a estado
+          <strong>
+            {{ rMod.estadoResenia === 'visible' ? 'oculta por moderación' : 'visible' }}
+          </strong>
+          mediante borrado lógico, conservando la trazabilidad del autor.
+        </p>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            (click)="resenaAModerar.set(null)"
+            class="min-h-9 rounded-md border border-border px-3.5 text-sm"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="confirmarModeracion()"
+            [disabled]="moderando()"
+            class="min-h-9 rounded-md bg-danger px-4 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {{ moderando() ? 'Aplicando…' : 'Confirmar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,541 @@
+<div class="space-y-6">
+  <!-- Cabecera -->
+  <div class="space-y-2">
+    <nav aria-label="Ruta de navegación" class="text-xs text-text-muted flex items-center gap-1.5">
+      <span>Instituciones</span>
+      <span aria-hidden="true">/</span>
+      <span class="text-text font-medium">Entes públicos</span>
+    </nav>
+
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div>
+        <h1 class="text-[22px] leading-[30px] font-bold text-text">
+          Entes públicos patrimoniales
+        </h1>
+        <p class="text-sm text-text-muted">
+          Instituciones gubernamentales y fundaciones custodias con sus competencias municipales.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="inline-flex items-center justify-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
+        (click)="abrirModalNuevo()"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+        <span>Nuevo ente público</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast de éxito -->
+  @if (toastExito(); as mensajeToast) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-success-bg border border-success/30 text-success text-sm font-medium"
+    >
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+        <span>{{ mensajeToast }}</span>
+      </div>
+      <button
+        type="button"
+        aria-label="Cerrar notificación"
+        class="p-1 rounded hover:bg-success/10"
+        (click)="toastExito.set(null)"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+  }
+
+  <!-- Tabla de entes públicos -->
+  <app-data-table
+    tituloTabla="Listado de entes públicos patrimoniales"
+    [datos]="entes()"
+    [columnas]="columnas"
+    [total]="total()"
+    [page]="page()"
+    [limit]="limit()"
+    [sortBy]="sortBy()"
+    [order]="order()"
+    [busqueda]="busqueda()"
+    placeholderBusqueda="Buscar por RIF, denominación, enlace o decreto…"
+    [cargando]="cargando()"
+    [error]="errorTabla()"
+    [tieneFiltrosActivos]="tieneFiltrosActivos()"
+    mensajeVacio="Aún no hay entes públicos registrados."
+    mensajeSinResultados="Ningún ente público coincide con los filtros actuales."
+    (cambioPaginacion)="alCambiarPaginacion($event)"
+    (cambioOrden)="alCambiarOrden($event)"
+    (cambioBusqueda)="alBuscar($event)"
+    (limpiarFiltros)="limpiarFiltros()"
+    (reintentar)="cargarEntes()"
+  >
+    <div accionesTabla class="flex flex-wrap items-center gap-2">
+      <label for="filtro-nivel-ente" class="sr-only">Nivel territorial</label>
+      <select
+        id="filtro-nivel-ente"
+        class="h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+        [ngModel]="filtroNivel()"
+        (ngModelChange)="alCambiarFiltroNivel($event)"
+      >
+        <option value="">Todos los niveles</option>
+        @for (nivel of niveles; track nivel.valor) {
+          <option [value]="nivel.valor">{{ nivel.etiqueta }}</option>
+        }
+      </select>
+
+      <label for="filtro-estado-ente" class="sr-only">Estado de competencia</label>
+      <select
+        id="filtro-estado-ente"
+        class="h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+        [ngModel]="filtroEstadoId() ?? ''"
+        (ngModelChange)="alCambiarFiltroEstado($event)"
+      >
+        <option value="">Todos los estados</option>
+        @for (est of estadosCatalogo(); track est.id) {
+          <option [value]="est.id">{{ est.nombre }}</option>
+        }
+      </select>
+
+      <label for="filtro-municipio-ente" class="sr-only">Municipio de competencia</label>
+      <select
+        id="filtro-municipio-ente"
+        class="h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text disabled:bg-bg"
+        [disabled]="!filtroEstadoId()"
+        [ngModel]="filtroMunicipioId() ?? ''"
+        (ngModelChange)="alCambiarFiltroMunicipio($event)"
+      >
+        <option value="">Todos los municipios</option>
+        @for (mun of municipiosFiltro(); track mun.id) {
+          <option [value]="mun.id">{{ mun.nombre }}</option>
+        }
+      </select>
+
+      @if (tieneFiltrosActivos()) {
+        <button
+          type="button"
+          class="min-h-11 md:min-h-9 px-3 rounded-md border border-border-strong bg-surface text-xs text-text hover:bg-bg"
+          (click)="limpiarFiltros()"
+        >
+          Limpiar filtros
+        </button>
+      }
+    </div>
+  </app-data-table>
+</div>
+
+<!-- MODAL CREAR / EDITAR ENTE PÚBLICO -->
+@if (modalFormularioAbierto()) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-ente"
+      class="w-full max-w-[640px] bg-surface border border-border rounded-lg shadow-modal overflow-hidden"
+    >
+      <div class="px-5 py-4 border-b border-border flex items-center justify-between">
+        <h2 id="titulo-modal-ente" class="text-lg font-semibold text-text">
+          {{ enteEditando() ? 'Editar ente público' : 'Nuevo ente público' }}
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar modal"
+          class="p-1.5 rounded text-text-muted hover:text-text hover:bg-bg"
+          (click)="modalFormularioAbierto.set(false)"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="p-5 space-y-4 max-h-[80vh] overflow-y-auto" (ngSubmit)="guardarEnte()">
+        @if (errorModalFormulario(); as err) {
+          <div role="alert" class="px-3.5 py-2.5 rounded-md bg-danger-bg text-danger text-sm flex items-start gap-2">
+            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <span>{{ err }}</span>
+          </div>
+        }
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <label for="input-ente-rif" class="block text-sm font-medium text-text">
+              RIF institucional <span class="text-text-muted font-normal">(obligatorio)</span>
+            </label>
+            <input
+              id="input-ente-rif"
+              name="enteRif"
+              type="text"
+              maxlength="15"
+              placeholder="G-20004111-3"
+              [readonly]="!!enteEditando()"
+              class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong font-mono text-sm text-text read-only:bg-bg read-only:text-text-muted"
+              [ngModel]="formRif()"
+              (ngModelChange)="formRif.set($event)"
+            />
+            @if (enteEditando()) {
+              <p class="text-xs text-text-muted">El RIF identifica legalmente al ente y es inmutable.</p>
+            }
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="select-ente-nivel" class="block text-sm font-medium text-text">
+              Nivel territorial <span class="text-text-muted font-normal">(obligatorio)</span>
+            </label>
+            <select
+              id="select-ente-nivel"
+              name="enteNivel"
+              class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+              [ngModel]="formNivel()"
+              (ngModelChange)="formNivel.set($event)"
+            >
+              @for (nivel of niveles; track nivel.valor) {
+                <option [value]="nivel.valor">{{ nivel.etiqueta }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="input-ente-denominacion" class="block text-sm font-medium text-text">
+            Denominación oficial <span class="text-text-muted font-normal">(obligatorio)</span>
+          </label>
+          <input
+            id="input-ente-denominacion"
+            name="enteDenominacion"
+            type="text"
+            maxlength="150"
+            class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+            [ngModel]="formDenominacion()"
+            (ngModelChange)="formDenominacion.set($event)"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <label for="input-ente-funcionario" class="block text-sm font-medium text-text">
+              Funcionario enlace <span class="text-text-muted font-normal">(obligatorio)</span>
+            </label>
+            <input
+              id="input-ente-funcionario"
+              name="enteFuncionario"
+              type="text"
+              maxlength="100"
+              class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+              [ngModel]="formFuncionario()"
+              (ngModelChange)="formFuncionario.set($event)"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="input-ente-decreto" class="block text-sm font-medium text-text">
+              Decreto de adscripción <span class="text-text-muted font-normal">(obligatorio)</span>
+            </label>
+            <input
+              id="input-ente-decreto"
+              name="enteDecreto"
+              type="text"
+              maxlength="150"
+              class="w-full h-11 md:h-9 px-3 rounded-md border border-border-strong bg-surface text-sm text-text"
+              [ngModel]="formDecreto()"
+              (ngModelChange)="formDecreto.set($event)"
+            />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="input-ente-contrasena" class="block text-sm font-medium text-text">
+            {{ enteEditando() ? 'Nueva contraseña (opcional)' : 'Contraseña de acceso (obligatorio)' }}
+          </label>
+          <div class="relative">
+            <input
+              id="input-ente-contrasena"
+              name="enteContrasena"
+              [type]="mostrarContrasena() ? 'text' : 'password'"
+              maxlength="50"
+              class="w-full h-11 md:h-9 pl-3 pr-10 rounded-md border border-border-strong bg-surface font-mono text-sm text-text"
+              [ngModel]="formContrasena()"
+              (ngModelChange)="formContrasena.set($event)"
+            />
+            <button
+              type="button"
+              class="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 md:h-7 md:w-7 inline-flex items-center justify-center rounded text-text-muted hover:text-text"
+              [attr.aria-label]="mostrarContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              (click)="mostrarContrasena.set(!mostrarContrasena())"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                {{ mostrarContrasena() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+          @if (enteEditando()) {
+            <p class="text-xs text-text-muted">Déjala en blanco para conservar la contraseña actual.</p>
+          }
+        </div>
+
+        <!-- Selector multi-municipio de competencias -->
+        <div class="space-y-2 pt-2 border-t border-border">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-medium text-text">
+              Competencias municipales <span class="text-text-muted font-normal">(opcional)</span>
+            </span>
+            <span class="text-xs font-mono text-text-muted">
+              {{ formMunicipiosIds().length }} seleccionados
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="modal-ente-estado" class="sr-only">Filtrar municipios por estado</label>
+              <select
+                id="modal-ente-estado"
+                name="modalEstadoFiltro"
+                class="w-full h-9 px-2.5 rounded-md border border-border-strong bg-surface text-xs text-text"
+                [ngModel]="modalEstadoFiltroId() ?? ''"
+                (ngModelChange)="cargarMunicipiosSelectorFormulario($event ? +$event : null)"
+              >
+                <option value="">Todos los estados</option>
+                @for (est of estadosCatalogo(); track est.id) {
+                  <option [value]="est.id">{{ est.nombre }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label for="modal-ente-buscar-mun" class="sr-only">Buscar municipio</label>
+              <input
+                id="modal-ente-buscar-mun"
+                name="modalBuscaMun"
+                type="search"
+                placeholder="Buscar municipio…"
+                class="w-full h-9 px-2.5 rounded-md border border-border-strong bg-surface text-xs text-text"
+                [ngModel]="modalBusquedaMunicipio()"
+                (ngModelChange)="modalBusquedaMunicipio.set($event)"
+              />
+            </div>
+          </div>
+
+          <div class="max-h-40 overflow-y-auto border border-border rounded-md divide-y divide-border bg-bg/30">
+            @for (mun of municipiosModalFiltrados(); track mun.id) {
+              <label class="flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer hover:bg-primary-soft/50">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 accent-primary"
+                  [checked]="formMunicipiosIds().includes(mun.id)"
+                  (change)="alternarMunicipioFormulario(mun)"
+                />
+                <span class="text-text">{{ mun.nombre }}</span>
+                <span class="text-xs text-text-muted">· {{ mun.nombreEstado }}</span>
+              </label>
+            } @empty {
+              <p class="p-3 text-xs text-text-muted text-center">No hay municipios para mostrar.</p>
+            }
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-border flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg"
+            [disabled]="guardandoEnte()"
+            (click)="modalFormularioAbierto.set(false)"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+            [disabled]="guardandoEnte()"
+            [attr.aria-busy]="guardandoEnte()"
+          >
+            {{ guardandoEnte() ? 'Guardando…' : 'Guardar ente público' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- MODAL GESTIONAR COMPETENCIAS -->
+@if (modalCompetenciasAbierto() && enteCompetencias(); as enteComp) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-competencias"
+      class="w-full max-w-[640px] bg-surface border border-border rounded-lg shadow-modal overflow-hidden"
+    >
+      <div class="px-5 py-4 border-b border-border flex items-center justify-between">
+        <div>
+          <h2 id="titulo-modal-competencias" class="text-lg font-semibold text-text">
+            Competencias municipales
+          </h2>
+          <p class="text-xs text-text-muted font-mono">
+            {{ enteComp.rif }} · {{ enteComp.denominacion }}
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Cerrar modal"
+          class="p-1.5 rounded text-text-muted hover:text-text hover:bg-bg"
+          (click)="modalCompetenciasAbierto.set(false)"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        @if (errorModalCompetencias(); as err) {
+          <div role="alert" class="px-3.5 py-2.5 rounded-md bg-danger-bg text-danger text-sm">
+            {{ err }}
+          </div>
+        }
+
+        @if (compMunicipiosIds().length > 0) {
+          <div class="flex flex-wrap gap-1.5">
+            @for (idMun of compMunicipiosIds(); track idMun) {
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-soft text-primary text-xs font-medium">
+                <span>{{ compEtiquetasMunicipios()[idMun] || ('Municipio #' + idMun) }}</span>
+                <button
+                  type="button"
+                  [attr.aria-label]="'Quitar competencia ' + (compEtiquetasMunicipios()[idMun] || idMun)"
+                  class="hover:text-danger"
+                  (click)="quitarChipCompetencia(idMun)"
+                >
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+                </button>
+              </span>
+            }
+          </div>
+        }
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="comp-ente-estado" class="sr-only">Filtrar por estado</label>
+            <select
+              id="comp-ente-estado"
+              class="w-full h-10 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+              [ngModel]="compEstadoFiltroId() ?? ''"
+              (ngModelChange)="cargarMunicipiosSelectorCompetencias($event ? +$event : null)"
+            >
+              <option value="">Todos los estados</option>
+              @for (est of estadosCatalogo(); track est.id) {
+                <option [value]="est.id">{{ est.nombre }}</option>
+              }
+            </select>
+          </div>
+
+          <div>
+            <label for="comp-ente-buscar" class="sr-only">Buscar municipio</label>
+            <input
+              id="comp-ente-buscar"
+              type="search"
+              placeholder="Buscar municipio…"
+              class="w-full h-10 md:h-9 px-2.5 rounded-md border border-border-strong bg-surface text-sm text-text"
+              [ngModel]="compBusquedaMunicipio()"
+              (ngModelChange)="compBusquedaMunicipio.set($event)"
+            />
+          </div>
+        </div>
+
+        <div class="max-h-56 overflow-y-auto border border-border rounded-md divide-y divide-border">
+          @for (mun of municipiosCompFiltrados(); track mun.id) {
+            <label class="flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer hover:bg-primary-soft/50">
+              <input
+                type="checkbox"
+                class="h-4 w-4 accent-primary"
+                [checked]="compMunicipiosIds().includes(mun.id)"
+                (change)="alternarMunicipioCompetencia(mun)"
+              />
+              <span class="text-text font-medium">{{ mun.nombre }}</span>
+              <span class="text-xs text-text-muted">· {{ mun.nombreEstado }}</span>
+            </label>
+          } @empty {
+            <p class="p-4 text-sm text-text-muted text-center">No hay municipios para mostrar.</p>
+          }
+        </div>
+
+        <div class="pt-3 border-t border-border flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg"
+            [disabled]="guardandoCompetencias()"
+            (click)="modalCompetenciasAbierto.set(false)"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50"
+            [disabled]="guardandoCompetencias()"
+            [attr.aria-busy]="guardandoCompetencias()"
+            (click)="guardarCompetencias()"
+          >
+            {{ guardandoCompetencias() ? 'Guardando…' : 'Guardar competencias' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL CONFIRMAR ELIMINACIÓN DE ENTE -->
+@if (enteEliminando(); as enteBaja) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-baja-ente"
+      class="w-full max-w-[480px] bg-surface border border-border rounded-lg shadow-modal overflow-hidden"
+    >
+      <div class="px-5 py-4 border-b border-border flex items-center justify-between">
+        <h2 id="titulo-modal-baja-ente" class="text-lg font-semibold text-text">
+          ¿Eliminar el ente público «{{ enteBaja.denominacion }}»?
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar confirmación"
+          class="p-1.5 rounded text-text-muted hover:text-text hover:bg-bg"
+          [disabled]="eliminando()"
+          (click)="enteEliminando.set(null)"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-text-muted">
+          Se eliminarán el ente público ({{ enteBaja.rif }}), sus competencias municipales y su perfil de acceso. Esta acción no se puede deshacer.
+        </p>
+
+        @if (errorModalEliminar(); as err) {
+          <div role="alert" class="px-3.5 py-2.5 rounded-md bg-danger-bg text-danger text-sm flex items-start gap-2">
+            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <span>{{ err }}</span>
+          </div>
+        }
+
+        <div class="pt-3 border-t border-border flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm text-text hover:bg-bg"
+            [disabled]="eliminando()"
+            (click)="enteEliminando.set(null)"
+          >
+            Conservar
+          </button>
+          <button
+            type="button"
+            class="min-h-11 md:min-h-9 px-4 rounded-md bg-danger text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+            [disabled]="eliminando()"
+            [attr.aria-busy]="eliminando()"
+            (click)="confirmarEliminacion()"
+          >
+            {{ eliminando() ? 'Eliminando…' : 'Eliminar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

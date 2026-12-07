@@ -1,0 +1,66 @@
+<form class="space-y-5 rounded-xl border border-border bg-surface p-5" (ngSubmit)="enviar()">
+  <h2 class="text-lg font-semibold">
+    {{ punto() ? 'Editar punto #' + punto()!.id : 'Nuevo punto de anclaje' }}
+  </h2>
+  <fieldset [disabled]="guardando()" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <label class="grid gap-1 font-medium sm:col-span-2 lg:col-span-3">
+      Hito patrimonial
+      <select
+        name="idHito"
+        required
+        class="rounded-md border border-border bg-surface p-2"
+        [(ngModel)]="idHito"
+      >
+        <option [ngValue]="null">Selecciona un hito</option>
+        @for (hito of hitos(); track hito.id) {
+          <option [ngValue]="hito.id">{{ hito.nombre }} · {{ hito.parroquia.nombre }}</option>
+        }
+      </select>
+    </label>
+    @for (campo of campos; track campo.clave) {
+      <label class="grid gap-1 font-medium">
+        {{ campo.etiqueta }}
+        <input
+          type="text"
+          inputmode="decimal"
+          required
+          class="rounded-md border border-border p-2 font-mono"
+          [name]="campo.clave"
+          [(ngModel)]="valores[campo.clave]"
+        />
+      </label>
+    }
+    <label class="grid gap-1 font-medium sm:col-span-2 lg:col-span-3">
+      Referencia del recurso digital
+      <input
+        type="text"
+        required
+        maxlength="255"
+        name="recurso"
+        placeholder="Código, ruta o enlace"
+        class="rounded-md border border-border p-2"
+        [(ngModel)]="referencia"
+      />
+    </label>
+  </fieldset>
+  @if (error() || errorServidor()) {
+    <p role="alert" class="text-danger">{{ error() || errorServidor() }}</p>
+  }
+  <div class="flex flex-wrap gap-3">
+    <button
+      type="submit"
+      class="rounded-md bg-primary px-4 py-2 text-white disabled:opacity-50"
+      [disabled]="guardando()"
+    >
+      {{ guardando() ? 'Guardando…' : 'Guardar punto' }}
+    </button>
+    <button
+      type="button"
+      class="rounded-md border border-border px-4 py-2"
+      [disabled]="guardando()"
+      (click)="cancelar.emit()"
+    >
+      Cancelar
+    </button>
+  </div>
+</form>

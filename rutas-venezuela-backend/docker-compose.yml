@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: rutas-venezuela-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-rutas_venezuela}
+    ports:
+      - '${DB_PORT:-5432}:5432'
+    volumes:
+      - pgdata_rutas_venezuela:/var/lib/postgresql/data
+      - ../sql/create.sql:/docker-entrypoint-initdb.d/01_create.sql:ro
+      - ../sql/alter.sql:/docker-entrypoint-initdb.d/02_alter.sql:ro
+      - ../sql/insert.sql:/docker-entrypoint-initdb.d/03_insert.sql:ro
+      - ../sql/freddy_fernandez_triggers.sql:/docker-entrypoint-initdb.d/04_freddy_fernandez_triggers.sql:ro
+      - ../sql/gabriel_bracho_triggers.sql:/docker-entrypoint-initdb.d/05_gabriel_bracho_triggers.sql:ro
+      - ../sql/diego_mirabal_triggers.sql:/docker-entrypoint-initdb.d/06_diego_mirabal_triggers.sql:ro
+      - ../sql/freddy_fernandez_seguridad.sql:/docker-entrypoint-initdb.d/07_freddy_fernandez_seguridad.sql:ro
+      - ../sql/gabriel_bracho_seguridad.sql:/docker-entrypoint-initdb.d/08_gabriel_bracho_seguridad.sql:ro
+      - ../sql/diego_mirabal_seguridad.sql:/docker-entrypoint-initdb.d/09_diego_mirabal_seguridad.sql:ro
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-rutas_venezuela}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata_rutas_venezuela:

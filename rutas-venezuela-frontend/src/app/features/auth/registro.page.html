@@ -1,0 +1,327 @@
+<div class="min-h-screen bg-bg text-text grid grid-cols-1 lg:grid-cols-[0.95fr_1.15fr]">
+  <!-- Panel lateral de bienvenida (Paleta A · Azul Orinoco + Oro) -->
+  <aside
+    aria-label="Beneficios del Pasaporte Turístico Digital"
+    class="relative hidden lg:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0B223C] via-[#14365D] to-[#1D4B7A] p-10 xl:p-14 text-white"
+  >
+    <img
+      src="/images/patrimonio/naturaleza.jpg"
+      alt=""
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 mix-blend-luminosity"
+    />
+    <div class="relative z-10 flex items-center gap-3">
+      <img
+        src="/images/logo-rutas-venezuela.png"
+        alt=""
+        aria-hidden="true"
+        width="48"
+        height="48"
+        class="h-12 w-12 shrink-0 rounded-full object-contain shadow-md ring-1 ring-white/20"
+      />
+      <div>
+        <p class="text-lg font-bold tracking-tight text-white">RutasVenezuela</p>
+        <p class="text-xs font-mono uppercase tracking-wider text-white/70">
+          Pasaporte Turístico Digital
+        </p>
+      </div>
+    </div>
+
+    <div class="relative z-10 space-y-6 max-w-md">
+      <div class="space-y-3">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/15 px-3 py-1 text-xs font-semibold text-accent"
+        >
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">celebration</span>
+          <span>Apertura automática de pasaporte</span>
+        </span>
+        <h2 class="text-3xl font-bold tracking-tight leading-tight text-white">
+          Tu bitácora cultural comienza con rango Novato.
+        </h2>
+        <p class="text-sm leading-relaxed text-white/80">
+          Al completar tu ficha de visitante, se abre automáticamente tu Pasaporte Turístico
+          Digital listo para coleccionar sellos, insignias y rutas personalizadas.
+        </p>
+      </div>
+
+      <div class="rounded-xl border border-white/15 bg-white/[0.08] p-4 space-y-2.5 text-xs text-white/85">
+        <p class="font-semibold text-accent uppercase tracking-wider font-mono">
+          Qué incluye tu cuenta de visitante
+        </p>
+        <ul class="space-y-2">
+          <li class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[16px] text-accent" aria-hidden="true">
+              check_circle
+            </span>
+            <span>Pasaporte oficial único (`RV-P-...`) con progresión de rangos</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[16px] text-accent" aria-hidden="true">
+              check_circle
+            </span>
+            <span>Perfil de accesibilidad física/sensorial y datos de emergencia</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[16px] text-accent" aria-hidden="true">
+              check_circle
+            </span>
+            <span>Emisión de credenciales digitales y reseñas verificadas</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="relative z-10 text-xs font-mono text-white/60">
+      RutasVenezuela · Registro seguro de turistas
+    </p>
+  </aside>
+
+  <!-- Formulario de registro -->
+  <div class="flex items-center justify-center px-4 py-8 sm:px-8 rv-app-canvas">
+    <main class="w-full max-w-[620px]">
+      <section
+        aria-labelledby="titulo-registro"
+        class="rv-fade-in rounded-xl border border-border border-t-[3px] border-t-accent bg-surface p-6 sm:p-8 shadow-card space-y-6"
+      >
+        <header class="space-y-2">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 lg:hidden">
+              <img
+                src="/images/logo-rutas-venezuela.png"
+                alt=""
+                aria-hidden="true"
+                width="36"
+                height="36"
+                class="h-9 w-9 shrink-0 rounded-full object-contain shadow-xs"
+              />
+              <span class="text-base font-bold tracking-tight text-primary">RutasVenezuela</span>
+            </div>
+
+            <a
+              routerLink="/login"
+              class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline ml-auto"
+            >
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+              <span>Volver a iniciar sesión</span>
+            </a>
+          </div>
+
+          <div class="space-y-1 pt-1">
+            <h1 id="titulo-registro" class="text-[24px] leading-[32px] font-bold text-text">
+              Crear cuenta de visitante
+            </h1>
+            <p class="text-sm text-text-muted">
+              Registra tu ficha turística para abrir automáticamente tu Pasaporte Turístico Digital.
+            </p>
+          </div>
+        </header>
+
+        <div
+          class="flex items-start gap-2.5 rounded-lg border border-primary/20 bg-primary-soft/60 px-3.5 py-2.5 text-xs text-primary lg:hidden"
+        >
+          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">
+            badge
+          </span>
+          <span>
+            Al completar el registro se activará tu pasaporte en rango <strong>Novato</strong> para
+            coleccionar sellos e insignias culturales en Venezuela.
+          </span>
+        </div>
+
+        <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate class="space-y-4">
+          @if (mensajeError(); as error) {
+            <div
+              role="alert"
+              class="flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger-bg px-3.5 py-2.5 text-sm text-danger"
+            >
+              <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">
+                error
+              </span>
+              <span>{{ error }}</span>
+            </div>
+          }
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label for="reg-cedula" class="block text-sm font-medium text-text">
+                Cédula o pasaporte <span class="text-text-muted font-normal">(obligatorio)</span>
+              </label>
+              <input
+                id="reg-cedula"
+                type="text"
+                formControlName="cedulaPasaporte"
+                placeholder="Ej. V-25123456"
+                aria-required="true"
+                [attr.aria-invalid]="campoInvalido('cedulaPasaporte')"
+                class="w-full min-h-11 md:min-h-9 rounded-lg border bg-surface px-3 py-1.5 font-mono text-sm text-text"
+                [class.border-danger]="campoInvalido('cedulaPasaporte')"
+                [class.border-border-strong]="!campoInvalido('cedulaPasaporte')"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="reg-sangre" class="block text-sm font-medium text-text">
+                Grupo sanguíneo <span class="text-text-muted font-normal">(emergencia)</span>
+              </label>
+              <select
+                id="reg-sangre"
+                formControlName="grupoSanguineo"
+                class="w-full min-h-11 md:min-h-9 rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-sm text-text"
+              >
+                @for (grupo of gruposSanguineos; track grupo) {
+                  <option [value]="grupo">{{ grupo }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="reg-nombres" class="block text-sm font-medium text-text">
+                Nombres <span class="text-text-muted font-normal">(obligatorio)</span>
+              </label>
+              <input
+                id="reg-nombres"
+                type="text"
+                formControlName="nombres"
+                placeholder="Tus nombres"
+                [attr.aria-invalid]="campoInvalido('nombres')"
+                class="w-full min-h-11 md:min-h-9 rounded-lg border bg-surface px-3 py-1.5 text-sm text-text"
+                [class.border-danger]="campoInvalido('nombres')"
+                [class.border-border-strong]="!campoInvalido('nombres')"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="reg-apellidos" class="block text-sm font-medium text-text">
+                Apellidos <span class="text-text-muted font-normal">(obligatorio)</span>
+              </label>
+              <input
+                id="reg-apellidos"
+                type="text"
+                formControlName="apellidos"
+                placeholder="Tus apellidos"
+                [attr.aria-invalid]="campoInvalido('apellidos')"
+                class="w-full min-h-11 md:min-h-9 rounded-lg border bg-surface px-3 py-1.5 text-sm text-text"
+                [class.border-danger]="campoInvalido('apellidos')"
+                [class.border-border-strong]="!campoInvalido('apellidos')"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="reg-pais" class="block text-sm font-medium text-text">
+                País de origen <span class="text-text-muted font-normal">(obligatorio)</span>
+              </label>
+              <input
+                id="reg-pais"
+                type="text"
+                formControlName="paisOrigen"
+                [attr.aria-invalid]="campoInvalido('paisOrigen')"
+                class="w-full min-h-11 md:min-h-9 rounded-lg border bg-surface px-3 py-1.5 text-sm text-text"
+                [class.border-danger]="campoInvalido('paisOrigen')"
+                [class.border-border-strong]="!campoInvalido('paisOrigen')"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="reg-idioma" class="block text-sm font-medium text-text">
+                Idioma nativo <span class="text-text-muted font-normal">(obligatorio)</span>
+              </label>
+              <input
+                id="reg-idioma"
+                type="text"
+                formControlName="idiomaNativo"
+                [attr.aria-invalid]="campoInvalido('idiomaNativo')"
+                class="w-full min-h-11 md:min-h-9 rounded-lg border bg-surface px-3 py-1.5 text-sm text-text"
+                [class.border-danger]="campoInvalido('idiomaNativo')"
+                [class.border-border-strong]="!campoInvalido('idiomaNativo')"
+              />
+            </div>
+
+            <div class="space-y-1.5 sm:col-span-2">
+              <label for="reg-telefono" class="block text-sm font-medium text-text">
+                Teléfono de emergencia <span class="text-text-muted font-normal">(obligatorio)</span>
+              </label>
+              <input
+                id="reg-telefono"
+                type="tel"
+                formControlName="telefonoEmergencia"
+                placeholder="+58-414-0000000"
+                [attr.aria-invalid]="campoInvalido('telefonoEmergencia')"
+                class="w-full min-h-11 md:min-h-9 rounded-lg border bg-surface px-3 py-1.5 font-mono text-sm text-text"
+                [class.border-danger]="campoInvalido('telefonoEmergencia')"
+                [class.border-border-strong]="!campoInvalido('telefonoEmergencia')"
+              />
+            </div>
+
+            <div class="space-y-1.5 sm:col-span-2">
+              <label for="reg-accesibilidad" class="block text-sm font-medium text-text">
+                Especificaciones de accesibilidad <span class="text-text-muted font-normal">(opcional)</span>
+              </label>
+              <textarea
+                id="reg-accesibilidad"
+                rows="2"
+                formControlName="especificacionesAccesibilidad"
+                placeholder="Ej. Movilidad reducida, requiere acceso con rampa o audioguía..."
+                class="w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-text"
+              ></textarea>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="reg-contrasena" class="block text-sm font-medium text-text">
+                Contraseña <span class="text-text-muted font-normal">(mín. 4 caracteres)</span>
+              </label>
+              <div class="relative flex items-center">
+                <input
+                  id="reg-contrasena"
+                  [type]="mostrarContrasena() ? 'text' : 'password'"
+                  formControlName="contrasena"
+                  [attr.aria-invalid]="campoInvalido('contrasena')"
+                  class="w-full min-h-11 md:min-h-9 rounded-lg border bg-surface pl-3 pr-10 py-1.5 text-sm text-text"
+                  [class.border-danger]="campoInvalido('contrasena')"
+                  [class.border-border-strong]="!campoInvalido('contrasena')"
+                />
+                <button
+                  type="button"
+                  (click)="alternarContrasena()"
+                  [attr.aria-label]="mostrarContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                  class="absolute right-0 inline-flex h-11 w-10 md:h-9 items-center justify-center text-text-muted hover:text-text"
+                >
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    {{ mostrarContrasena() ? 'visibility_off' : 'visibility' }}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="reg-confirmar" class="block text-sm font-medium text-text">
+                Confirmar contraseña
+              </label>
+              <input
+                id="reg-confirmar"
+                [type]="mostrarContrasena() ? 'text' : 'password'"
+                formControlName="confirmarContrasena"
+                [attr.aria-invalid]="campoInvalido('confirmarContrasena') || clavesNoCoinciden()"
+                class="w-full min-h-11 md:min-h-9 rounded-lg border bg-surface px-3 py-1.5 text-sm text-text"
+                [class.border-danger]="campoInvalido('confirmarContrasena') || clavesNoCoinciden()"
+                [class.border-border-strong]="!campoInvalido('confirmarContrasena') && !clavesNoCoinciden()"
+              />
+              @if (clavesNoCoinciden()) {
+                <p class="text-xs font-medium text-danger">Las contraseñas no coinciden.</p>
+              }
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            [disabled]="cargando()"
+            [attr.aria-busy]="cargando()"
+            class="w-full min-h-11 md:min-h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition-colors shadow-xs"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">how_to_reg</span>
+            <span>{{ cargando() ? 'Creando cuenta…' : 'Crear cuenta y abrir pasaporte' }}</span>
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+</div>

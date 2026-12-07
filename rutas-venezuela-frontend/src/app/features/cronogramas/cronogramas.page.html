@@ -1,0 +1,390 @@
+<div class="space-y-6">
+  @if (errorHito(); as errHito) {
+    <div
+      role="alert"
+      class="bg-surface border border-danger/30 rounded-lg shadow-card p-6 space-y-3"
+    >
+      <h1 class="text-lg font-semibold text-text">No encontramos este hito</h1>
+      <p class="text-sm text-danger">{{ errHito }}</p>
+      <a
+        [routerLink]="rutaLocalizador()"
+        class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg"
+      >
+        Volver al localizador de hitos
+      </a>
+    </div>
+  } @else {
+    <!-- Cabecera de página -->
+    <header class="space-y-3">
+      <nav aria-label="Ruta de navegación" class="text-xs text-text-muted flex flex-wrap items-center gap-1.5">
+        @for (miga of migas(); track miga; let ultimo = $last) {
+          @if (!ultimo) {
+            <span>{{ miga }}</span>
+            <span aria-hidden="true">/</span>
+          } @else {
+            <span class="text-text font-medium">{{ miga }}</span>
+          }
+        }
+      </nav>
+
+      <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-[22px] leading-[30px] font-bold text-text">
+              {{ hito()?.nombre ?? 'Cargando hito…' }}
+            </h1>
+            @if (hito(); as h) {
+              <app-hito-estado-badge [estado]="h.estadoOperativo" />
+            }
+          </div>
+          @if (lineaContextoHito()) {
+            <p class="text-sm text-text-muted">{{ lineaContextoHito() }}</p>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-3 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg"
+            (click)="cargarTodo()"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+            <span>Actualizar</span>
+          </button>
+
+          @if (esAdministrador()) {
+            <button
+              type="button"
+              [disabled]="finalizandoVencidos()"
+              class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-3 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg disabled:opacity-50"
+              (click)="ejecutarFinalizarVencidos()"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_available</span>
+              <span>{{ finalizandoVencidos() ? 'Verificando…' : 'Finalizar vencidos' }}</span>
+            </button>
+          }
+
+          @if (puedeEscribir() && hito(); as h) {
+            <button
+              type="button"
+              [disabled]="!h.admiteActividades"
+              [attr.aria-describedby]="!h.admiteActividades ? 'aviso-hito-no-operativo' : null"
+              class="inline-flex items-center gap-1.5 min-h-11 md:min-h-9 px-4 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
+              (click)="abrirCrearCronograma()"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span>Nuevo cronograma</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (hito(); as h) {
+        @if (!h.admiteActividades) {
+          <div
+            id="aviso-hito-no-operativo"
+            role="status"
+            class="p-3 rounded-md bg-danger-bg border border-danger/30 text-danger text-sm flex items-center gap-2"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">warning</span>
+            <span>
+              Este hito está {{ h.estadoOperativo }}. No admite actividades nuevas y sus actividades
+              activas se cancelaron (regla RR-12).
+            </span>
+          </div>
+        } @else if (esEntePublico() && !h.enMiCompetencia) {
+          <div
+            role="status"
+            class="p-3 rounded-md bg-info-bg border border-info/30 text-info text-sm flex items-center gap-2"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">info</span>
+            <span>
+              Este hito pertenece a un municipio fuera de tu competencia territorial. Lo estás
+              consultando en modo solo lectura.
+            </span>
+          </div>
+        }
+      }
+    </header>
+
+    @if (toastExito(); as msgToast) {
+      <div
+        role="status"
+        aria-live="polite"
+        class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-success-bg border border-success/30 text-success text-sm font-medium"
+      >
+        <span>{{ msgToast }}</span>
+        <button
+          type="button"
+          aria-label="Cerrar notificación"
+          class="p-1 rounded hover:bg-success/10"
+          (click)="toastExito.set(null)"
+        >
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+    }
+
+    @if (errorAccion(); as errAcc) {
+      <div
+        role="alert"
+        class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-danger-bg border border-danger/30 text-danger text-sm"
+      >
+        <span>{{ errAcc }}</span>
+        <button
+          type="button"
+          aria-label="Cerrar alerta"
+          class="p-1 rounded hover:bg-danger/10"
+          (click)="errorAccion.set(null)"
+        >
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+    }
+
+    <!-- Distribución principal de M-08 -->
+    <div class="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start">
+      <app-cronograma-lista-panel
+        [cronogramas]="cronogramas()"
+        [total]="totalCronogramas()"
+        [page]="cronPage()"
+        [limit]="cronLimit()"
+        [sortBy]="cronSortBy()"
+        [order]="cronOrder()"
+        [busqueda]="cronBusqueda()"
+        [filtroEstado]="cronEstado()"
+        [filtroDesde]="cronDesde()"
+        [filtroHasta]="cronHasta()"
+        [cargando]="cargandoCronogramas()"
+        [error]="errorCronogramas()"
+        [seleccionado]="cronogramaSeleccionadoId()"
+        [puedeEscribir]="puedeEscribir()"
+        [admiteActividades]="hito()?.admiteActividades ?? true"
+        [tieneFiltros]="tieneFiltrosCronograma()"
+        (seleccionar)="alSeleccionarCronograma($event)"
+        (cambioBusqueda)="cronBusqueda.set($event); cronPage.set(1); cargarCronogramas()"
+        (cambioEstado)="cronEstado.set($event); cronPage.set(1); cargarCronogramas()"
+        (cambioDesde)="cronDesde.set($event); cronPage.set(1); cargarCronogramas()"
+        (cambioHasta)="cronHasta.set($event); cronPage.set(1); cargarCronogramas()"
+        (cambioOrden)="cronSortBy.set($event.sortBy); cronOrder.set($event.order); cronPage.set(1); cargarCronogramas()"
+        (cambioPagina)="cronPage.set($event); cargarCronogramas()"
+        (limpiarFiltros)="limpiarFiltrosCronogramas()"
+        (reintentar)="cargarCronogramas()"
+        (crearCronograma)="abrirCrearCronograma()"
+        (editarCronograma)="abrirEditarCronograma($event)"
+        (eliminarCronograma)="cronogramaParaEliminar.set($event)"
+      />
+
+      <div class="space-y-6 min-w-0">
+        <app-calendario-actividades
+          [cronogramaSeleccionado]="cronogramaSeleccionado()"
+          [mes]="mesCalendario()"
+          [vista]="vistaAgenda()"
+          [actividades]="actividadesMes()"
+          [totalMes]="totalActividadesMes()"
+          [cargando]="cargandoMes()"
+          [error]="errorMes()"
+          [puedeEscribir]="puedeEscribir()"
+          [admiteActividades]="hito()?.admiteActividades ?? true"
+          (cambioVista)="alCambiarVistaAgenda($event)"
+          (cambioMes)="alCambiarMesCalendario($event)"
+          (abrirActividad)="actividadDetalle.set($event)"
+          (editarCronograma)="abrirEditarCronograma($event)"
+          (eliminarCronograma)="cronogramaParaEliminar.set($event)"
+          (nuevaActividad)="abrirNuevaActividad($event)"
+          (reintentar)="cargarCalendarioMes()"
+        />
+
+        <app-actividades-tabla
+          [actividades]="actividadesTabla()"
+          [total]="totalActividades()"
+          [page]="actPage()"
+          [limit]="actLimit()"
+          [sortBy]="actSortBy()"
+          [order]="actOrder()"
+          [busqueda]="actBusqueda()"
+          [filtroDesde]="actDesde()"
+          [filtroHasta]="actHasta()"
+          [filtroTipo]="actTipo()"
+          [filtroEstado]="actEstado()"
+          [tiposDisponibles]="tiposActividad()"
+          [cargando]="cargandoActividades()"
+          [error]="errorActividades()"
+          [modoTodas]="cronogramaSeleccionadoId() === 'todas'"
+          [puedeEscribir]="puedeEscribir()"
+          [conteosPorCronograma]="conteosPorCronograma()"
+          (cambioPaginacion)="alCambiarPaginacionTabla($event)"
+          (cambioOrden)="alCambiarOrdenTabla($event)"
+          (cambioBusqueda)="alBuscarActividades($event)"
+          (cambioDesde)="alCambiarFiltroActividad('desde', $event)"
+          (cambioHasta)="alCambiarFiltroActividad('hasta', $event)"
+          (cambioTipo)="alCambiarFiltroActividad('tipo', $event)"
+          (cambioEstado)="alCambiarFiltroActividad('estado', $event)"
+          (limpiarFiltros)="limpiarFiltrosActividades()"
+          (reintentar)="cargarActividadesTabla()"
+          (verDetalle)="actividadDetalle.set($event)"
+          (editar)="abrirEditarActividad($event)"
+          (cancelar)="actividadParaCancelar.set($event)"
+          (eliminar)="actividadParaEliminar.set($event)"
+        />
+      </div>
+    </div>
+  }
+</div>
+
+<!-- MODALES -->
+<app-cronograma-form-modal
+  [abierto]="modalCronogramaAbierto()"
+  [idHito]="idHito()"
+  [hitoLibreAcceso]="hito()?.libreAcceso ?? false"
+  [cronogramaEditar]="cronogramaEditando()"
+  [tiposSugeridos]="tiposSugeridos()"
+  (cerrar)="modalCronogramaAbierto.set(false); cronogramaEditando.set(null)"
+  (guardado)="alGuardarCronograma($event)"
+/>
+
+<app-actividad-form-modal
+  [abierto]="modalActividadAbierto()"
+  [cronograma]="cronogramaSeleccionado()"
+  [actividadEditar]="actividadEditando()"
+  [hitoLibreAcceso]="hito()?.libreAcceso ?? false"
+  [tiposSugeridos]="tiposSugeridos()"
+  (cerrar)="modalActividadAbierto.set(false); actividadEditando.set(null)"
+  (guardado)="alGuardarActividad()"
+/>
+
+<app-actividad-detalle-modal
+  [actividad]="actividadDetalle()"
+  [nombreHito]="hito()?.nombre ?? ''"
+  [puedeEscribir]="puedeEscribir()"
+  [esUnicaEnCronograma]="esActividadUnica(actividadDetalle())"
+  (cerrar)="actividadDetalle.set(null)"
+  (editar)="abrirEditarActividad($event)"
+  (cancelarActividad)="actividadParaCancelar.set($event)"
+  (eliminar)="actividadParaEliminar.set($event)"
+/>
+
+<!-- MODAL CONFIRMAR CANCELAR ACTIVIDAD -->
+@if (actividadParaCancelar(); as act) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-cancelar-actividad"
+      class="w-full max-w-[480px] rounded-lg bg-surface border border-border shadow-modal p-6 space-y-4"
+    >
+      <h2 id="titulo-cancelar-actividad" class="text-lg font-semibold text-text">
+        ¿Cancelar la actividad «{{ act.nombre }}»?
+      </h2>
+      <p class="text-sm text-text-muted">
+        Se conservará el registro con estado <strong>Cancelada</strong> y esta acción no se puede
+        revertir.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          [disabled]="cancelandoActividad()"
+          class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg"
+          (click)="actividadParaCancelar.set(null)"
+        >
+          Mantener actividad
+        </button>
+        <button
+          type="button"
+          [disabled]="cancelandoActividad()"
+          class="min-h-11 md:min-h-9 px-4 rounded-md bg-danger text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+          (click)="confirmarCancelarActividad()"
+        >
+          {{ cancelandoActividad() ? 'Cancelando…' : 'Cancelar actividad' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL CONFIRMAR ELIMINAR ACTIVIDAD -->
+@if (actividadParaEliminar(); as act) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-eliminar-actividad"
+      class="w-full max-w-[480px] rounded-lg bg-surface border border-border shadow-modal p-6 space-y-4"
+    >
+      <h2 id="titulo-eliminar-actividad" class="text-lg font-semibold text-text">
+        ¿Eliminar la actividad «{{ act.nombre }}»?
+      </h2>
+      <p class="text-sm text-text-muted">
+        Se borrará de forma definitiva y no se puede deshacer.
+        @if (act.estado === 'Activa') {
+          Si solo no se realizará, puedes
+          <button
+            type="button"
+            class="text-primary font-medium underline"
+            (click)="actividadParaEliminar.set(null); actividadParaCancelar.set(act)"
+          >
+            cancelar la actividad
+          </button>
+          para conservar el registro.
+        }
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          [disabled]="eliminandoActividad()"
+          class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg"
+          (click)="actividadParaEliminar.set(null)"
+        >
+          Conservar
+        </button>
+        <button
+          type="button"
+          [disabled]="eliminandoActividad()"
+          class="min-h-11 md:min-h-9 px-4 rounded-md bg-danger text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+          (click)="confirmarEliminarActividad()"
+        >
+          {{ eliminandoActividad() ? 'Eliminando…' : 'Eliminar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL CONFIRMAR ELIMINAR CRONOGRAMA -->
+@if (cronogramaParaEliminar(); as cron) {
+  <div class="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-eliminar-cronograma"
+      class="w-full max-w-[480px] rounded-lg bg-surface border border-border shadow-modal p-6 space-y-4"
+    >
+      <h2 id="titulo-eliminar-cronograma" class="text-lg font-semibold text-text">
+        ¿Eliminar el cronograma «{{ cron.nombre }}»?
+      </h2>
+      <p class="text-sm text-text-muted">
+        Se eliminarán también sus <strong>{{ cron.conteoActividades.total }}</strong>
+        {{ cron.conteoActividades.total === 1 ? 'actividad' : 'actividades' }} de forma definitiva.
+        Esta acción no se puede deshacer.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          [disabled]="eliminandoCronograma()"
+          class="min-h-11 md:min-h-9 px-4 rounded-md border border-border-strong bg-surface text-sm font-medium text-text hover:bg-bg"
+          (click)="cronogramaParaEliminar.set(null)"
+        >
+          Conservar
+        </button>
+        <button
+          type="button"
+          [disabled]="eliminandoCronograma()"
+          class="min-h-11 md:min-h-9 px-4 rounded-md bg-danger text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+          (click)="confirmarEliminarCronograma()"
+        >
+          {{ eliminandoCronograma() ? 'Eliminando…' : 'Eliminar cronograma' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

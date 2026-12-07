@@ -20,7 +20,7 @@ Ejecutas tareas acotadas de backend en `rutas-venezuela-backend/` (y scripts pro
 - **ESM:** Imports relativos terminan en `.js`; usar `import.meta.dirname` en lugar de `__dirname`.
 - **TypeORM (`synchronize: false`):** El esquema vive en `sql/`. Las entidades solo mapean tablas existentes.
 - **Paginación en servidor:** Formato estándar `{ data, meta: { page, limit, total, totalPages, sortBy, order } }` con `sortBy` validado contra lista blanca y filtros como query params.
-- **Seguridad:** `JwtAuthGuard` + `RolesGuard` + `@Roles(...)` en endpoints protegidos.
+- **Seguridad:** `AuthBasicaGuard` + `RolesGuard` + `@Roles(...)` (headers `X-Usuario-Id` y `X-Rol`, sin JWT ni encriptación según `D-21`) en endpoints protegidos.
 - **AI-TDD con Vitest:** Escribe pruebas con `vi.fn()` cubriendo los criterios de aceptación de la spec. Ejecuta `npm run build`, `npm run lint` y `npm test` antes de reportar.
 - **Idioma:** Nombres de dominio, comentarios y mensajes de error en español.
 

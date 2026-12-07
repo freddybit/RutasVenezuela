@@ -1,0 +1,158 @@
+<main class="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      <a routerLink="/ra" class="font-medium text-primary hover:underline">Volver al simulador</a>
+      <h1 class="text-2xl font-semibold">Puntos de anclaje</h1>
+    </div>
+    @if (modo() === 'lista') {
+      <button
+        type="button"
+        class="rounded-md bg-primary px-4 py-2 text-white disabled:opacity-50"
+        [disabled]="ocupado() || !hitos().length"
+        (click)="abrir('crear')"
+      >
+        Nuevo punto
+      </button>
+    }
+  </header>
+
+  @if (cargandoHitos()) {
+    <p role="status">Cargando catálogo de hitos…</p>
+  }
+  @if (errorHitos()) {
+    <div role="alert" class="rounded-md bg-danger-bg p-3 text-danger">
+      No se pudo cargar el catálogo de hitos. {{ errorHitos() }}
+      <button type="button" class="underline" (click)="cargarHitos()">Reintentar</button>
+    </div>
+  } @else if (!cargandoHitos() && !hitos().length) {
+    <p role="status">Registra un hito en el catálogo para asociarle un punto de anclaje.</p>
+  }
+  @if (aviso()) {
+    <p role="status" class="rounded-md bg-primary-soft p-3">{{ aviso() }}</p>
+  }
+
+  @switch (modo()) {
+    @case ('lista') {
+      <form
+        class="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-4"
+        (ngSubmit)="aplicarFiltros()"
+      >
+        <label class="grid gap-1 font-medium"
+          >Hito
+          <select
+            name="hitoFiltro"
+            [(ngModel)]="idHitoFiltro"
+            class="rounded-md border border-border bg-surface p-2"
+          >
+            <option [ngValue]="null">Todos los hitos</option>
+            @for (hito of hitos(); track hito.id) {
+              <option [ngValue]="hito.id">{{ hito.nombre }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid gap-1 font-medium"
+          >Radio mínimo (m)
+          <input
+            type="text"
+            inputmode="decimal"
+            name="radioMin"
+            [(ngModel)]="radioMinTexto"
+            class="w-36 rounded-md border border-border p-2"
+          />
+        </label>
+        <label class="grid gap-1 font-medium"
+          >Radio máximo (m)
+          <input
+            type="text"
+            inputmode="decimal"
+            name="radioMax"
+            [(ngModel)]="radioMaxTexto"
+            class="w-36 rounded-md border border-border p-2"
+          />
+        </label>
+        <button type="submit" class="rounded-md border border-primary px-3 py-2 text-primary">
+          Aplicar filtros
+        </button>
+        <button type="button" class="px-3 py-2 text-text-muted" (click)="limpiarFiltros()">
+          Limpiar
+        </button>
+        @if (errorFiltro()) {
+          <p role="alert" class="w-full text-danger">{{ errorFiltro() }}</p>
+        }
+      </form>
+      @if (errorAccion()) {
+        <p role="alert" class="text-danger">{{ errorAccion() }}</p>
+      }
+      @if (ocupado()) {
+        <p role="status">Cargando punto…</p>
+      }
+      <app-data-table
+        tituloTabla="Anclajes por hito"
+        [datos]="filas()"
+        [columnas]="columnas"
+        [total]="total()"
+        [page]="consulta().page ?? 1"
+        [limit]="consulta().limit ?? 20"
+        [sortBy]="consulta().sortBy ?? 'id'"
+        [order]="consulta().order ?? 'ASC'"
+        [busqueda]="consulta().recurso ?? ''"
+        placeholderBusqueda="Buscar por código o referencia de recurso"
+        [tieneFiltrosActivos]="
+          !!consulta().idHito ||
+          consulta().radioMin !== undefined ||
+          consulta().radioMax !== undefined
+        "
+        [cargando]="cargando()"
+        [error]="errorTabla()"
+        mensajeVacio="Aún no hay puntos de anclaje."
+        (cambioBusqueda)="cambiarConsulta({ page: 1, recurso: $event })"
+        (cambioOrden)="cambiarOrden($event)"
+        (cambioPaginacion)="paginar($event)"
+        (limpiarFiltros)="limpiarFiltros()"
+        (reintentar)="recargar()"
+      />
+    }
+    @case ('eliminar') {
+      @if (seleccionado(); as punto) {
+        <section class="space-y-3 rounded-xl border border-border bg-surface p-5">
+          <h2 class="text-lg font-semibold">Eliminar punto #{{ punto.id }}</h2>
+          <p>
+            Se eliminará el anclaje de {{ punto.nombreHito }} asociado a
+            <strong class="break-all">{{ punto.recursoTridimensional }}</strong>.
+          </p>
+          @if (errorAccion()) {
+            <p role="alert" class="text-danger">{{ errorAccion() }}</p>
+          }
+          <div class="flex gap-3">
+            <button
+              type="button"
+              [disabled]="ocupado()"
+              class="rounded-md bg-danger px-4 py-2 text-white"
+              (click)="eliminar()"
+            >
+              Confirmar eliminación
+            </button>
+            <button
+              type="button"
+              [disabled]="ocupado()"
+              class="rounded-md border border-border px-4 py-2"
+              (click)="volver()"
+            >
+              Cancelar
+            </button>
+          </div>
+        </section>
+      }
+    }
+    @default {
+      <app-punto-form
+        [punto]="seleccionado()"
+        [hitos]="hitos()"
+        [guardando]="ocupado()"
+        [errorServidor]="errorAccion()"
+        (guardar)="guardar($event)"
+        (cancelar)="volver()"
+      />
+    }
+  }
+</main>

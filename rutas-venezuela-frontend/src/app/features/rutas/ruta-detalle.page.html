@@ -1,0 +1,340 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <a
+        routerLink="/rutas"
+        class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+        <span>Volver al catálogo de rutas</span>
+      </a>
+      <h1 class="text-2xl font-bold text-text mt-1">
+        {{ ruta()?.nombreRecorrido ?? 'Detalle de ruta turística' }}
+      </h1>
+    </div>
+
+    @if (ruta(); as r) {
+      @if (esVisitante()) {
+        <button
+          type="button"
+          (click)="alternarFavorita()"
+          class="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md border border-border bg-surface px-3.5 py-1.5 text-sm font-medium hover:bg-bg"
+        >
+          <span
+            class="material-symbols-outlined text-[18px]"
+            [class.text-accent]="r.esFavorita"
+            aria-hidden="true"
+          >
+            {{ r.esFavorita ? 'star' : 'star_outline' }}
+          </span>
+          <span>{{ r.esFavorita ? 'En favoritas' : 'Guardar en favoritas' }}</span>
+        </button>
+      }
+    }
+  </div>
+
+  @if (toastExito(); as toast) {
+    <div
+      role="status"
+      class="flex items-center gap-2 rounded-md border border-success/30 bg-success-bg px-4 py-3 text-sm text-success"
+    >
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+      <span>{{ toast }}</span>
+    </div>
+  }
+
+  @if (error(); as err) {
+    <div
+      role="alert"
+      class="flex items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger"
+    >
+      <span>{{ err }}</span>
+      <button
+        type="button"
+        (click)="cargarDetalle()"
+        class="rounded-md border border-danger/40 bg-surface px-3 py-1 text-xs font-semibold"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (cargando() && !ruta()) {
+    <div class="rounded-lg border border-border bg-surface p-6 shadow-card animate-pulse space-y-4">
+      <div class="h-6 w-64 rounded bg-bg"></div>
+      <div class="h-28 rounded bg-bg"></div>
+    </div>
+  } @else if (ruta(); as data) {
+    <!-- Ficha resumen -->
+    <section class="rounded-xl border border-border bg-surface shadow-card overflow-hidden">
+      <div class="relative h-44 sm:h-52 w-full overflow-hidden bg-bg">
+        <img
+          [src]="imagenHero().src"
+          [alt]="imagenHero().alt"
+          class="h-full w-full object-cover"
+        />
+        <div
+          class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent"
+          aria-hidden="true"
+        ></div>
+        <span
+          class="absolute left-4 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-surface/90 backdrop-blur-xs px-3 py-1 text-xs font-semibold text-primary shadow-xs"
+        >
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">route</span>
+          <span>{{ imagenHero().etiqueta }}</span>
+        </span>
+      </div>
+
+      <div class="p-5 space-y-4">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="rounded-full bg-primary-soft px-2.5 py-0.5 font-semibold text-primary">
+          {{ data.esFija ? 'Ruta fija' : 'Ruta dinámica' }}
+        </span>
+        <span class="rounded-full bg-bg px-2.5 py-0.5 font-medium text-text capitalize">
+          Dificultad {{ data.nivelDificultad }}
+        </span>
+        <span
+          [class]="
+            data.estadoRuta === 'activa'
+              ? 'rounded-full bg-success-bg px-2.5 py-0.5 font-semibold text-success'
+              : 'rounded-full bg-danger-bg px-2.5 py-0.5 font-semibold text-danger'
+          "
+        >
+          {{ data.estadoRuta }}
+        </span>
+        <span class="text-text-muted">
+          {{ data.municipio }}, {{ data.estado }} · {{ data.recorridosRealizados }} recorridos realizados
+        </span>
+      </div>
+
+      @if (data.cobertura; as cob) {
+        <div class="rounded-md border border-primary/20 bg-primary-soft/40 p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span class="font-semibold text-primary">
+              Tu cobertura en este circuito ([REQ-26])
+            </span>
+            <span class="font-mono font-bold text-primary">
+              {{ cob.hitosSellados }} / {{ cob.totalHitos }} hitos ({{ cob.porcentajeAvance }}%)
+            </span>
+          </div>
+          <div class="h-2 w-full overflow-hidden rounded-full bg-border">
+            <div class="h-full bg-primary transition-all" [style.width.%]="cob.porcentajeAvance"></div>
+          </div>
+          @if (cob.hitosFaltantes.length > 0) {
+            <p class="text-xs text-text-muted">
+              Faltan por sellar:
+              @for (fal of cob.hitosFaltantes; track fal.idHito; let ultimo = $last) {
+                <span>#{{ fal.orden }} {{ fal.nombreHito }}{{ ultimo ? '' : ', ' }}</span>
+              }
+            </p>
+          } @else {
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-semibold text-success">
+                {{
+                  cob.recorridoCompletado
+                    ? '¡Recorrido completado y registrado en tu pasaporte!'
+                    : '¡Ya tienes sello presencial válido en todos los hitos de esta ruta!'
+                }}
+              </p>
+              @if (esVisitante() && !cob.recorridoCompletado) {
+                <button
+                  type="button"
+                  (click)="completarRecorrido()"
+                  [disabled]="completandoRecorrido()"
+                  class="inline-flex min-h-8 items-center gap-1 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 px-3 text-xs font-semibold text-white"
+                >
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">task_alt</span>
+                  <span>{{ completandoRecorrido() ? 'Registrando…' : 'Completar recorrido' }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+      </div>
+    </section>
+
+    <!-- Simulador ETA + Secuencia unificada -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <section class="lg:col-span-2 rounded-lg border border-border bg-surface p-5 shadow-card space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-text">Itinerario secuencial unificado (`conforma ∪ usa`)</h2>
+          <p class="text-xs text-text-muted">
+            Orden consecutivo de paradas de transporte e hitos patrimoniales con hora estimada de llegada.
+          </p>
+        </div>
+
+        <ol class="relative pl-4 space-y-3 before:absolute before:left-[15px] before:top-4 before:bottom-4 before:w-0.5 before:bg-border">
+          @for (paso of data.secuencia; track paso.orden) {
+            <li class="relative pl-6">
+              <!-- Nodo conector de línea de tiempo -->
+              <span
+                class="absolute -left-2.5 top-3.5 inline-flex h-7 w-7 items-center justify-center rounded-full font-mono text-xs font-bold ring-4 ring-surface shadow-xs"
+                [class.bg-primary]="paso.tipo === 'hito'"
+                [class.text-white]="paso.tipo === 'hito'"
+                [class.bg-accent]="paso.tipo === 'parada'"
+                [class.text-primary]="paso.tipo === 'parada'"
+              >
+                {{ paso.orden }}
+              </span>
+
+              <div
+                class="rv-card-hover flex items-start justify-between gap-3 rounded-xl border border-border bg-bg/35 p-3.5"
+              >
+                <div class="space-y-1 min-w-0">
+                  @if (paso.tipo === 'hito') {
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
+                        location_on
+                      </span>
+                      <a
+                        [routerLink]="['/hitos', paso.idHito]"
+                        class="text-sm font-semibold text-primary hover:underline"
+                      >
+                        {{ paso.nombreHito }}
+                      </a>
+                      @if (paso.selladoPorVisitante) {
+                        <span class="inline-flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-semibold text-success">
+                          <span class="material-symbols-outlined text-[13px]" aria-hidden="true">check_circle</span>
+                          <span>Sellado</span>
+                        </span>
+                      }
+                    </div>
+                    <p class="text-xs text-text-muted">
+                      Hito patrimonial · {{ paso.parroquia }}, {{ paso.municipio }}
+                      @if (paso.categorias?.length) {
+                        <span> · {{ paso.categorias?.join(', ') }}</span>
+                      }
+                    </p>
+                  } @else {
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="material-symbols-outlined text-[16px] text-accent-text" aria-hidden="true">
+                        directions_bus
+                      </span>
+                      <p class="text-sm font-semibold text-text">
+                        Parada: {{ paso.nombreParada }}
+                      </p>
+                    </div>
+                    <p class="text-xs text-text-muted capitalize">
+                      {{ paso.modalidadTransporte }} · Frecuencia:
+                      <span class="font-mono">{{ paso.frecuenciaPromedioPaso ?? 15 }} min</span> ·
+                      {{ paso.estadoDisponibilidadParada }}
+                    </p>
+                  }
+                </div>
+
+                <span
+                  class="shrink-0 rounded-full border border-primary/20 bg-primary-soft px-2.5 py-1 font-mono text-xs font-bold text-primary"
+                >
+                  {{ paso.horaEstimadaLlegada }}
+                </span>
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <!-- Panel derecho: Simulador ETA + Vías + Guías -->
+      <aside class="space-y-5">
+        <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">schedule</span>
+            <h2 class="text-base font-bold text-text">Cálculo de ETA ([REQ-30])</h2>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label for="eta-hora" class="block font-medium text-text mb-1">Hora de salida</label>
+              <input
+                id="eta-hora"
+                type="time"
+                [ngModel]="horaSalida()"
+                (ngModelChange)="horaSalida.set($event)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2 font-mono"
+              />
+            </div>
+            <div>
+              <label for="eta-modo" class="block font-medium text-text mb-1">Modo</label>
+              <select
+                id="eta-modo"
+                [ngModel]="modoTransporte()"
+                (ngModelChange)="modoTransporte.set($event)"
+                class="w-full min-h-9 rounded-md border border-border-strong bg-surface px-2"
+              >
+                @for (m of modosTransporte; track m) {
+                  <option [value]="m">{{ m }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            (click)="recalcularEta()"
+            class="w-full min-h-9 rounded-md bg-primary hover:bg-primary-hover text-xs font-semibold text-white"
+          >
+            Simular horario y ETA
+          </button>
+
+          <dl class="space-y-1.5 border-t border-border pt-3 text-xs">
+            <div class="flex justify-between">
+              <dt class="text-text-muted">Duración base:</dt>
+              <dd class="font-mono">{{ data.eta.duracionBaseMinutos }} min</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-text-muted">Espera paradas / desvíos:</dt>
+              <dd class="font-mono">+{{ data.eta.recargoParadasMinutos + data.eta.recargoViasMinutos }} min</dd>
+            </div>
+            <div class="flex justify-between font-bold text-primary text-sm pt-1">
+              <dt>Fin estimado:</dt>
+              <dd class="font-mono">{{ data.eta.horaEstimadaFin }} ({{ data.eta.duracionEstimadaMinutos }} min)</dd>
+            </div>
+          </dl>
+
+          @if (data.eta.alertas.length > 0) {
+            <div class="rounded-md border border-warning/40 bg-warning-bg p-3 text-xs text-warning space-y-1">
+              <p class="font-semibold">Alertas viales / incidencias:</p>
+              @for (alerta of data.eta.alertas; track alerta) {
+                <p>• {{ alerta }}</p>
+              }
+            </div>
+          }
+        </section>
+
+        <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-3">
+          <h2 class="text-sm font-bold text-text">Vías desplegadas (`se_despliega`)</h2>
+          <ul class="space-y-2 text-xs">
+            @for (via of data.vias; track via.id) {
+              <li class="rounded border border-border bg-bg/40 px-3 py-2">
+                <span class="font-mono font-semibold text-text">{{ via.codigoVia }}</span>
+                <span class="text-text-muted capitalize"> · {{ via.tipoVia }} ({{ via.estadoVia }})</span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section class="rounded-lg border border-border bg-surface p-5 shadow-card space-y-3">
+          <h2 class="text-sm font-bold text-text">Guías y experiencias ([REQ-09])</h2>
+          @if (data.guias.length === 0 && data.experiencias.length === 0) {
+            <p class="text-xs text-text-muted">Sin guías o experiencias adscritas todavía.</p>
+          } @else {
+            <ul class="space-y-2 text-xs">
+              @for (guia of data.guias; track guia.id) {
+                <li class="rounded border border-border bg-bg/40 px-3 py-2">
+                  <p class="font-semibold text-text">{{ guia.rtn }} · {{ guia.acreditacion }}</p>
+                  <p class="text-text-muted">{{ guia.aniosTrayectoria }} años · {{ guia.tarifaHoraria }}/h</p>
+                </li>
+              }
+              @for (exp of data.experiencias; track exp.id) {
+                <li class="rounded border border-primary/20 bg-primary-soft/30 px-3 py-2">
+                  <p class="font-semibold text-primary">{{ exp.titulo }}</p>
+                  <p class="text-text-muted">{{ exp.comercioRazonSocial }} · Cupo {{ exp.cupoMaximoPorGrupo }}</p>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </aside>
+    </div>
+  }
+</div>
